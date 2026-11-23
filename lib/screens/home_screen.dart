@@ -68,7 +68,7 @@ class HomeScreen extends StatelessWidget {
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 12),
-            const GridView(
+            GridView(
               shrinkWrap: true,
               physics: NeverScrollableScrollPhysics(),
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
@@ -77,12 +77,12 @@ class HomeScreen extends StatelessWidget {
                 crossAxisSpacing: 12,
                 childAspectRatio: 1.55,
               ),
-              children: [
-                CategoryTile(icon: Icons.menu_book, title: 'Books'),
-                CategoryTile(icon: Icons.article_outlined, title: 'Articles'),
-                CategoryTile(icon: Icons.translate, title: 'Languages'),
-                CategoryTile(icon: Icons.public, title: 'Countries'),
-              ],
+             children: const [
+  CategoryTile(icon: Icons.menu_book, title: 'Books'),
+  CategoryTile(icon: Icons.article_outlined, title: 'Articles'),
+  CategoryTile(icon: Icons.translate, title: 'Languages'),
+  CategoryTile(icon: Icons.public, title: 'Countries'),
+],
             ),
             const SizedBox(height: 24),
             const Card(
