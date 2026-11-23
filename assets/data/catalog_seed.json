@@ -15,7 +15,8 @@
       "pageCount": 124,
       "sourcePage": 11,
       "pdfAssetPath": null,
-      "pdfRemoteId": null
+      "pdfRemoteId": null,
+      "coverImagePath": null
     },
     {
       "id": "ar-edition-002",
@@ -31,7 +32,8 @@
       "pageCount": 383,
       "sourcePage": 11,
       "pdfAssetPath": null,
-      "pdfRemoteId": null
+      "pdfRemoteId": null,
+      "coverImagePath": null
     },
     {
       "id": "ar-edition-003",
@@ -47,7 +49,8 @@
       "pageCount": 48,
       "sourcePage": 12,
       "pdfAssetPath": null,
-      "pdfRemoteId": null
+      "pdfRemoteId": null,
+      "coverImagePath": null
     },
     {
       "id": "ar-edition-004",
@@ -63,7 +66,8 @@
       "pageCount": 88,
       "sourcePage": 12,
       "pdfAssetPath": null,
-      "pdfRemoteId": null
+      "pdfRemoteId": null,
+      "coverImagePath": null
     },
     {
       "id": "ar-edition-005",
@@ -79,7 +83,8 @@
       "pageCount": 64,
       "sourcePage": 12,
       "pdfAssetPath": null,
-      "pdfRemoteId": null
+      "pdfRemoteId": null,
+      "coverImagePath": null
     },
     {
       "id": "ar-edition-006",
@@ -95,7 +100,8 @@
       "pageCount": 104,
       "sourcePage": 12,
       "pdfAssetPath": null,
-      "pdfRemoteId": null
+      "pdfRemoteId": null,
+      "coverImagePath": null
     },
     {
       "id": "ar-edition-007",
@@ -111,7 +117,8 @@
       "pageCount": 104,
       "sourcePage": 13,
       "pdfAssetPath": null,
-      "pdfRemoteId": null
+      "pdfRemoteId": null,
+      "coverImagePath": null
     },
     {
       "id": "ar-edition-008",
@@ -127,7 +134,8 @@
       "pageCount": 128,
       "sourcePage": 13,
       "pdfAssetPath": null,
-      "pdfRemoteId": null
+      "pdfRemoteId": null,
+      "coverImagePath": null
     },
     {
       "id": "ar-edition-009",
@@ -143,7 +151,8 @@
       "pageCount": 139,
       "sourcePage": 14,
       "pdfAssetPath": null,
-      "pdfRemoteId": null
+      "pdfRemoteId": null,
+      "coverImagePath": null
     },
     {
       "id": "ar-edition-010",
@@ -159,7 +168,8 @@
       "pageCount": null,
       "sourcePage": 14,
       "pdfAssetPath": null,
-      "pdfRemoteId": null
+      "pdfRemoteId": null,
+      "coverImagePath": null
     },
     {
       "id": "ar-edition-011",
@@ -175,7 +185,8 @@
       "pageCount": 94,
       "sourcePage": 15,
       "pdfAssetPath": null,
-      "pdfRemoteId": null
+      "pdfRemoteId": null,
+      "coverImagePath": null
     },
     {
       "id": "ar-edition-012",
@@ -191,7 +202,8 @@
       "pageCount": 314,
       "sourcePage": 15,
       "pdfAssetPath": null,
-      "pdfRemoteId": null
+      "pdfRemoteId": null,
+      "coverImagePath": null
     },
     {
       "id": "ar-edition-013",
@@ -207,7 +219,8 @@
       "pageCount": 175,
       "sourcePage": 16,
       "pdfAssetPath": null,
-      "pdfRemoteId": null
+      "pdfRemoteId": null,
+      "coverImagePath": null
     },
     {
       "id": "ar-edition-014",
@@ -223,7 +236,8 @@
       "pageCount": 200,
       "sourcePage": 16,
       "pdfAssetPath": null,
-      "pdfRemoteId": null
+      "pdfRemoteId": null,
+      "coverImagePath": null
     },
     {
       "id": "ar-edition-015",
@@ -239,7 +253,8 @@
       "pageCount": 303,
       "sourcePage": 17,
       "pdfAssetPath": null,
-      "pdfRemoteId": null
+      "pdfRemoteId": null,
+      "coverImagePath": null
     },
     {
       "id": "ar-edition-016",
@@ -255,7 +270,8 @@
       "pageCount": 367,
       "sourcePage": 17,
       "pdfAssetPath": null,
-      "pdfRemoteId": null
+      "pdfRemoteId": null,
+      "coverImagePath": null
     },
     {
       "id": "ar-edition-017",
@@ -271,7 +287,8 @@
       "pageCount": 398,
       "sourcePage": 18,
       "pdfAssetPath": null,
-      "pdfRemoteId": null
+      "pdfRemoteId": null,
+      "coverImagePath": null
     },
     {
       "id": "ar-edition-018",
@@ -287,7 +304,8 @@
       "pageCount": 328,
       "sourcePage": 18,
       "pdfAssetPath": null,
-      "pdfRemoteId": null
+      "pdfRemoteId": null,
+      "coverImagePath": null
     },
     {
       "id": "ar-edition-019",
@@ -303,7 +321,8 @@
       "pageCount": 399,
       "sourcePage": 19,
       "pdfAssetPath": null,
-      "pdfRemoteId": null
+      "pdfRemoteId": null,
+      "coverImagePath": null
     },
     {
       "id": "ar-edition-020",
@@ -319,7 +338,8 @@
       "pageCount": 668,
       "sourcePage": 19,
       "pdfAssetPath": null,
-      "pdfRemoteId": null
+      "pdfRemoteId": null,
+      "coverImagePath": null
     },
     {
       "id": "ar-edition-021",
@@ -335,7 +355,8 @@
       "pageCount": 592,
       "sourcePage": 20,
       "pdfAssetPath": null,
-      "pdfRemoteId": null
+      "pdfRemoteId": null,
+      "coverImagePath": null
     },
     {
       "id": "ar-edition-022",
@@ -351,7 +372,8 @@
       "pageCount": null,
       "sourcePage": 20,
       "pdfAssetPath": null,
-      "pdfRemoteId": null
+      "pdfRemoteId": null,
+      "coverImagePath": null
     },
     {
       "id": "ar-edition-023",
@@ -367,7 +389,8 @@
       "pageCount": 392,
       "sourcePage": 21,
       "pdfAssetPath": null,
-      "pdfRemoteId": null
+      "pdfRemoteId": null,
+      "coverImagePath": null
     },
     {
       "id": "ar-edition-024",
@@ -383,7 +406,8 @@
       "pageCount": 48,
       "sourcePage": 21,
       "pdfAssetPath": null,
-      "pdfRemoteId": null
+      "pdfRemoteId": null,
+      "coverImagePath": null
     },
     {
       "id": "ar-edition-025",
@@ -399,7 +423,8 @@
       "pageCount": 103,
       "sourcePage": 22,
       "pdfAssetPath": null,
-      "pdfRemoteId": null
+      "pdfRemoteId": null,
+      "coverImagePath": null
     },
     {
       "id": "ar-edition-026",
@@ -415,7 +440,8 @@
       "pageCount": 133,
       "sourcePage": 22,
       "pdfAssetPath": null,
-      "pdfRemoteId": null
+      "pdfRemoteId": null,
+      "coverImagePath": null
     },
     {
       "id": "ar-edition-027",
@@ -431,7 +457,8 @@
       "pageCount": null,
       "sourcePage": 23,
       "pdfAssetPath": null,
-      "pdfRemoteId": null
+      "pdfRemoteId": null,
+      "coverImagePath": null
     }
   ]
 }

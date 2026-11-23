@@ -1,7 +1,5 @@
-# Book PDF assets
+# Book cover assets
 
-Place approved book PDF files in this directory when they are ready to be
-bundled with the application. Do not add any book PDFs yet.
+Place verified cover images in this folder and set each edition's `coverImagePath` in `assets/data/catalog_seed.json` (for example, `assets/books/ar-edition-001.jpg`).
 
-Register each added file under `flutter.assets` in `pubspec.yaml` and attach it
-to its bibliographic `Book` record using `AssetPdfSource('assets/books/name.pdf')`.
+Only use a cover when the edition/title match can be verified. Leave `coverImagePath` null when no reliable image is available; the app shows a consistent placeholder. This field is designed to support remote cover URLs in a future release.

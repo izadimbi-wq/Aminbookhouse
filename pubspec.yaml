@@ -1,7 +1,7 @@
 name: aminbookhouse
 description: A multilingual digital bibliography of translated works.
 publish_to: 'none'
-version: 0.1.7+8
+version: 0.1.8+9
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
@@ -20,9 +20,19 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^4.0.0
+  flutter_launcher_icons: ^0.14.4
 
 flutter:
   uses-material-design: true
   assets:
     - assets/books/
     - assets/data/catalog_seed.json
+    - assets/brand/amin_publication_logo.png
+    - assets/brand/app_icon.png
+
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: assets/brand/app_icon.png
+  adaptive_icon_background: "#F7F3E8"
+  adaptive_icon_foreground: assets/brand/app_icon.png

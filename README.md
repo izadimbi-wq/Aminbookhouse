@@ -2,6 +2,13 @@
 
 A multilingual digital bibliography of translated works.
 
+## Version 0.1.8 — Branding and cover-image support
+
+- Restored the approved Amin Publication logo from the project branding reference and use it in the home screen.
+- Added a branded Android launcher icon generated from the same logo during CI.
+- Added per-edition `coverImagePath` metadata, database migration, and cover display in catalog rows and book details.
+- When a verified cover is unavailable, the UI shows a consistent neutral placeholder; no unrelated or invented book cover is substituted.
+
 ## Version 0.1.7 — Local catalog foundation
 
 - Added a normalized SQLite catalog with separate `works`, `editions`, and `languages` tables.
@@ -20,4 +27,4 @@ The current seed file is `assets/data/catalog_seed.json`. Each record carries th
 
 ## Build
 
-The Android workflow in `.github/workflows/android-build.yml` creates the Android platform folder when needed, runs `flutter pub get`, `flutter analyze`, `flutter test`, and builds the release APK.
+The Android workflow in `.github/workflows/android-build.yml` creates the Android platform folder when needed, runs `flutter pub get`, generates the branded launcher icon, runs `flutter analyze` and `flutter test`, and builds the release APK. The assistant environment used for this revision does not have Flutter/Dart installed, so those Flutter checks must be confirmed by the repository CI run.

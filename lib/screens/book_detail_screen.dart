@@ -16,6 +16,19 @@ class BookDetailScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
+          Center(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: SizedBox(
+                width: 150, height: 218,
+                child: book.coverImagePath != null && book.coverImagePath!.isNotEmpty
+                    ? Image.asset(book.coverImagePath!, fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => _coverPlaceholder())
+                    : _coverPlaceholder(),
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
           Text(
             book.title,
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(
@@ -106,3 +119,14 @@ class _DetailRow extends StatelessWidget {
     );
   }
 }
+
+
+Widget _coverPlaceholder() => Container(
+  color: const Color(0xFFE9E4D8),
+  alignment: Alignment.center,
+  child: const Column(mainAxisSize: MainAxisSize.min, children: [
+    Icon(Icons.menu_book_rounded, size: 54, color: Color(0xFF17324D)),
+    SizedBox(height: 8),
+    Text('Cover unavailable', style: TextStyle(color: Color(0xFF17324D))),
+  ]),
+);

@@ -14,7 +14,7 @@ class CatalogDatabase {
 
   static final CatalogDatabase instance = CatalogDatabase._();
   static const _databaseName = 'aminbookhouse_catalog.db';
-  static const _databaseVersion = 1;
+  static const _databaseVersion = 2;
   Database? _database;
 
   Future<Database> get database async {
@@ -25,6 +25,11 @@ class CatalogDatabase {
       version: _databaseVersion,
       onConfigure: (db) async => db.execute('PRAGMA foreign_keys = ON'),
       onCreate: _createSchema,
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) {
+          await db.execute('ALTER TABLE editions ADD COLUMN cover_image_path TEXT');
+        }
+      },
     );
     await _seedCatalog(openedDatabase);
     _database = openedDatabase;
@@ -58,6 +63,7 @@ class CatalogDatabase {
         source_page INTEGER,
         pdf_asset_path TEXT,
         pdf_remote_id TEXT,
+        cover_image_path TEXT,
         FOREIGN KEY(work_id) REFERENCES works(id),
         FOREIGN KEY(language_code) REFERENCES languages(code)
       )
@@ -98,6 +104,7 @@ class CatalogDatabase {
         'source_page': row['sourcePage'],
         'pdf_asset_path': row['pdfAssetPath'],
         'pdf_remote_id': row['pdfRemoteId'],
+        'cover_image_path': row['coverImagePath'],
       }, conflictAlgorithm: ConflictAlgorithm.ignore);
     }
     await batch.commit(noResult: true);
@@ -158,6 +165,7 @@ class CatalogDatabase {
   Book _mapBook(Map<String, Object?> row) {
     final assetPath = row['pdf_asset_path'] as String?;
     final remoteId = row['pdf_remote_id'] as String?;
+    final coverImagePath = row['cover_image_path'] as String?;
     return Book(
         id: row['id'] as String,
         title: row['title'] as String,
@@ -171,6 +179,7 @@ class CatalogDatabase {
         publicationYear: row['publication_year'] as int?,
         pageCount: row['page_count'] as int?,
         sourcePage: row['source_page'] as int?,
+        coverImagePath: coverImagePath,
         pdfSource: assetPath != null
             ? AssetPdfSource(assetPath)
             : remoteId != null

@@ -125,9 +125,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
                     final book = books[index];
                     return Card(
                       child: ListTile(
-                        leading: const CircleAvatar(
-                          child: Icon(Icons.menu_book_outlined),
-                        ),
+                        leading: _BookCover(path: book.coverImagePath, size: 58),
                         title: Text(book.title, maxLines: 2,
                             overflow: TextOverflow.ellipsis),
                         subtitle: Text(
@@ -153,4 +151,31 @@ class _CatalogScreenState extends State<CatalogScreen> {
       ),
     );
   }
+}
+
+
+class _BookCover extends StatelessWidget {
+  const _BookCover({required this.path, this.size = 72});
+  final String? path;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(6),
+      child: SizedBox(
+        width: size * 0.70,
+        height: size,
+        child: path != null && path!.isNotEmpty
+            ? Image.asset(path!, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _placeholder())
+            : _placeholder(),
+      ),
+    );
+  }
+
+  Widget _placeholder() => Container(
+        color: const Color(0xFFE9E4D8),
+        alignment: Alignment.center,
+        child: const Icon(Icons.menu_book_rounded, color: Color(0xFF17324D), size: 27),
+      );
 }
