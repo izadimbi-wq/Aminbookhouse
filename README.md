@@ -4,10 +4,10 @@ A multilingual digital bibliography of translated works.
 
 ## Current source baseline
 
-Version: `0.1.11+12`  
+Version: `0.1.12+13`  
 Baseline: stable `0.1.10` source, extended without intentionally removing its existing catalog and read-only PDF behavior.
 
-## Version 0.1.11 scope
+## Version 0.1.12 scope
 
 - Preserve the existing 597 catalog records and the existing bibliographic source-page references.
 - Display bibliographic field labels in the language of each edition where a translation is provided; use English as a safe fallback for labels not yet localized. Right-to-left direction is applied to Arabic, Persian, Urdu, Pashto and Kurdish records.
@@ -29,3 +29,13 @@ The palette and day/night settings theme the app and its reading interface. They
 ## Build
 
 The GitHub Actions workflow expects exactly one `Aminbookhouse*.zip` archive in the repository root. It extracts the source, installs Flutter dependencies, generates Android launcher icons, runs `flutter analyze` and `flutter test`, then builds the release APK.
+
+## Version 0.1.12 additions
+
+- Show the live number of catalog search results, including zero results, directly below the search field.
+- Add an Advanced Search screen with separate title, author, translator and editor fields. Multiple entered fields are combined to narrow results.
+- Add a Countries section based only on verified publication-place values in the current seed catalog. The currently identifiable locations are Beirut (Lebanon), Najaf (Iraq) and Tehran (Iran); records without a publication place are not assigned to a country.
+- Make Articles open a dedicated section with an explicit empty state. The supplied bibliography contains no verified article records, so no article entries are fabricated.
+- Add nullable author and editor columns to the local edition schema. The supplied source does not currently provide these values, so searches for those fields will return results only after verified metadata is added.
+- Prepare `assets/books/pdfs/` for sample PDFs. Existing bundled-asset PDF viewing remains in-app and read-only; actual sample files will be added and tested after they are supplied.
+- Preserve the previous catalog, covers, themes, day/night mode, bibliographic labels, and existing summary behavior.

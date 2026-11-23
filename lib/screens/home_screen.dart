@@ -4,6 +4,9 @@ import '../appearance/appearance_controller.dart';
 import '../widgets/category_tile.dart';
 import 'appearance_settings_screen.dart';
 import 'catalog_screen.dart';
+import 'advanced_search_screen.dart';
+import 'articles_screen.dart';
+import 'countries_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -39,7 +42,7 @@ class HomeScreen extends StatelessWidget {
             onPressed: () => showAboutDialog(
               context: context,
               applicationName: 'Aminbookhouse',
-              applicationVersion: '0.1.11',
+              applicationVersion: '0.1.12',
               applicationLegalese: 'Digital Bibliography Library',
             ),
             icon: const Icon(Icons.info_outline),
@@ -68,7 +71,7 @@ class HomeScreen extends StatelessWidget {
             TextField(
               textInputAction: TextInputAction.search,
               decoration: InputDecoration(
-                hintText: 'Search titles, translators, publishers...',
+                hintText: 'Search titles, authors, translators, editors...',
                 prefixIcon: const Icon(Icons.search),
                 filled: true,
                 fillColor: Theme.of(context).cardColor,
@@ -79,7 +82,16 @@ class HomeScreen extends StatelessWidget {
               ),
               onSubmitted: (value) => _openCatalog(context, query: value),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 8),
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: TextButton.icon(
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AdvancedSearchScreen())),
+                icon: const Icon(Icons.manage_search),
+                label: const Text('Advanced Search'),
+              ),
+            ),
+            const SizedBox(height: 16),
             const Text('Browse the catalog',
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
             const SizedBox(height: 12),
@@ -98,7 +110,7 @@ class HomeScreen extends StatelessWidget {
                   title: 'Books',
                   onTap: () => _openCatalog(context),
                 ),
-                const CategoryTile(icon: Icons.article_outlined, title: 'Articles'),
+                CategoryTile(icon: Icons.article_outlined, title: 'Articles', onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ArticlesScreen()))),
                 CategoryTile(
                   icon: Icons.translate,
                   title: 'Languages',
@@ -107,7 +119,7 @@ class HomeScreen extends StatelessWidget {
                 CategoryTile(
                   icon: Icons.public,
                   title: 'Countries',
-                  onTap: () => _openCatalog(context),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CountriesScreen())),
                 ),
               ],
             ),

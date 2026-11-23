@@ -10,3 +10,7 @@
 - Repeated titles are retained as separate source occurrences because they may represent distinct editions.
 
 The PDF page number is preserved in each record's `sourcePage` field.
+
+## Metadata limits relevant to v0.1.12
+
+The supplied source does not identify separate author or editor values for the 597 extracted records. Those fields exist in the app database for verified future metadata, but are intentionally left empty rather than inferred. Publication place is present for only 14 records (Beirut: 10, Najaf: 2, Tehran: 2); the Countries section reports only these identifiable locations and leaves the other 583 records unassigned. The source bibliography does not include article records.

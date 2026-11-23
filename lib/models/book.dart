@@ -10,6 +10,8 @@ class Book {
     this.language,
     this.languageCode,
     this.translator,
+    this.author,
+    this.editor,
     this.publisher,
     this.publicationPlace,
     this.publicationYear,
@@ -27,6 +29,8 @@ class Book {
   final String? language;
   final String? languageCode;
   final String? translator;
+  final String? author;
+  final String? editor;
   final String? publisher;
   final String? publicationPlace;
   final int? publicationYear;

@@ -106,8 +106,12 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
               _DetailRow(label: _label('persianTitle'), value: widget.book.persianTitle!),
             if (widget.book.language != null)
               _DetailRow(label: _label('language'), value: widget.book.language!),
+            if (widget.book.author != null)
+              _DetailRow(label: 'Author', value: widget.book.author!),
             if (widget.book.translator != null)
               _DetailRow(label: _label('translator'), value: widget.book.translator!),
+            if (widget.book.editor != null)
+              _DetailRow(label: 'Editor', value: widget.book.editor!),
             if (widget.book.publicationPlace != null)
               _DetailRow(label: _label('place'), value: widget.book.publicationPlace!),
             if (widget.book.publisher != null)

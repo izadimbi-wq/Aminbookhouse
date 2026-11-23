@@ -14,7 +14,7 @@ class CatalogDatabase {
 
   static final CatalogDatabase instance = CatalogDatabase._();
   static const _databaseName = 'aminbookhouse_catalog.db';
-  static const _databaseVersion = 5;
+  static const _databaseVersion = 6;
   Database? _database;
 
   Future<Database> get database async {
@@ -26,19 +26,26 @@ class CatalogDatabase {
       onConfigure: (db) async => db.execute('PRAGMA foreign_keys = ON'),
       onCreate: _createSchema,
       onUpgrade: (db, oldVersion, newVersion) async {
-        if (oldVersion < 2) {
-          await db.execute('ALTER TABLE editions ADD COLUMN cover_image_path TEXT');
-        }
-        if (oldVersion < 5) {
-          await db.execute('ALTER TABLE editions ADD COLUMN summary_text TEXT');
-        }
         if (oldVersion < 4) {
-          // Rebuild once: v0.1.9 had a NOT NULL constraint that rejected
+          // Rebuild once: older schemas had a NOT NULL constraint that rejected
           // editions whose Persian/original title is absent in the source.
+          // _createSchema creates the complete current schema, so no later
+          // ALTER statements should run in this branch.
           await db.execute('DROP TABLE IF EXISTS editions');
           await db.execute('DROP TABLE IF EXISTS works');
           await db.execute('DROP TABLE IF EXISTS languages');
           await _createSchema(db, newVersion);
+        } else {
+          if (oldVersion < 2) {
+            await db.execute('ALTER TABLE editions ADD COLUMN cover_image_path TEXT');
+          }
+          if (oldVersion < 5) {
+            await db.execute('ALTER TABLE editions ADD COLUMN summary_text TEXT');
+          }
+          if (oldVersion < 6) {
+            await db.execute('ALTER TABLE editions ADD COLUMN author TEXT');
+            await db.execute('ALTER TABLE editions ADD COLUMN editor TEXT');
+          }
         }
       },
     );
@@ -67,6 +74,8 @@ class CatalogDatabase {
         language_code TEXT NOT NULL,
         title TEXT NOT NULL,
         translator TEXT,
+        author TEXT,
+        editor TEXT,
         publisher TEXT,
         publication_place TEXT,
         publication_year INTEGER,
@@ -132,6 +141,8 @@ class CatalogDatabase {
           'language_code': row['languageCode'],
           'title': row['title'],
           'translator': row['translator'],
+          'author': row['author'],
+          'editor': row['editor'],
           'publisher': row['publisher'],
           'publication_place': row['publicationPlace'],
           'publication_year': row['publicationYear'],
@@ -154,7 +165,7 @@ class CatalogDatabase {
     }
   }
 
-  Future<List<Book>> getBooks({String query = '', String? languageCode}) async {
+  Future<List<Book>> getBooks({String query = '', String? languageCode, String? publicationPlace}) async {
     final db = await database;
     final conditions = <String>[];
     final args = <Object?>[];
@@ -168,6 +179,10 @@ class CatalogDatabase {
       conditions.add('e.language_code = ?');
       args.add(languageCode);
     }
+    if (publicationPlace != null && publicationPlace.isNotEmpty) {
+      conditions.add('e.publication_place = ?');
+      args.add(publicationPlace);
+    }
     final where = conditions.isEmpty ? '' : 'WHERE ${conditions.join(' AND ')}';
     final rows = await db.rawQuery('''
       SELECT e.*, w.persian_title, l.name AS language_name
@@ -178,6 +193,56 @@ class CatalogDatabase {
       ORDER BY l.name COLLATE NOCASE, e.title COLLATE NOCASE, e.id
     ''', args);
     return rows.map(_mapBook).toList(growable: false);
+  }
+
+  /// Searches creator fields independently; supplied fields are combined with AND.
+  Future<List<Book>> advancedSearch({
+    String title = '',
+    String author = '',
+    String translator = '',
+    String editor = '',
+  }) async {
+    final db = await database;
+    final conditions = <String>[];
+    final args = <Object?>[];
+    void addCondition(String column, String value, {String? alternateColumn}) {
+      final normalized = value.trim();
+      if (normalized.isEmpty) return;
+      if (alternateColumn == null) {
+        conditions.add('$column LIKE ?');
+        args.add('%$normalized%');
+      } else {
+        conditions.add('($column LIKE ? OR $alternateColumn LIKE ?)');
+        args.addAll(['%$normalized%', '%$normalized%']);
+      }
+    }
+    addCondition('e.title', title, alternateColumn: 'w.persian_title');
+    addCondition('e.author', author);
+    addCondition('e.translator', translator);
+    addCondition('e.editor', editor);
+    final where = conditions.isEmpty ? '' : 'WHERE ${conditions.join(' AND ')}';
+    final rows = await db.rawQuery('''
+      SELECT e.*, w.persian_title, l.name AS language_name
+      FROM editions e
+      JOIN works w ON w.id = e.work_id
+      JOIN languages l ON l.code = e.language_code
+      $where
+      ORDER BY l.name COLLATE NOCASE, e.title COLLATE NOCASE, e.id
+    ''', args);
+    return rows.map(_mapBook).toList(growable: false);
+  }
+
+  /// Publication places are the only country-related evidence in the supplied catalog.
+  Future<List<Map<String, Object?>>> getPublicationPlaces() async {
+    final db = await database;
+    return db.rawQuery('''
+      SELECT e.publication_place AS place, COUNT(e.id) AS edition_count,
+             COUNT(DISTINCT e.language_code) AS language_count
+      FROM editions e
+      WHERE e.publication_place IS NOT NULL AND TRIM(e.publication_place) <> ''
+      GROUP BY e.publication_place
+      ORDER BY e.publication_place COLLATE NOCASE
+    ''');
   }
 
   Future<void> updateBookSummary(String id, String? summary) async {
@@ -228,6 +293,8 @@ class CatalogDatabase {
         language: row['language_name'] as String?,
         languageCode: row['language_code'] as String?,
         translator: row['translator'] as String?,
+        author: row['author'] as String?,
+        editor: row['editor'] as String?,
         publisher: row['publisher'] as String?,
         publicationPlace: row['publication_place'] as String?,
         publicationYear: row['publication_year'] as int?,

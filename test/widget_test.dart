@@ -41,6 +41,7 @@ void main() {
     expect(find.text('Articles'), findsOneWidget);
     expect(find.text('Languages'), findsOneWidget);
     expect(find.text('Countries'), findsOneWidget);
+    expect(find.text('Advanced Search'), findsOneWidget);
   });
 
   test('bibliographic labels follow the edition language and text direction', () {

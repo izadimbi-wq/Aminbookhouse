@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 import '../data/catalog_database.dart';
 import '../models/book.dart';
 import 'book_detail_screen.dart';
+import 'advanced_search_screen.dart';
 
 class CatalogScreen extends StatefulWidget {
-  const CatalogScreen({this.initialQuery = '', super.key});
+  const CatalogScreen({this.initialQuery = '', this.initialPublicationPlace, super.key});
 
   final String initialQuery;
+  final String? initialPublicationPlace;
 
   @override
   State<CatalogScreen> createState() => _CatalogScreenState();
@@ -30,6 +32,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
   Future<List<Book>> _loadBooks() => CatalogDatabase.instance.getBooks(
         query: _searchController.text,
         languageCode: _languageCode,
+        publicationPlace: widget.initialPublicationPlace,
       );
 
   void _refresh() => setState(() => _booksFuture = _loadBooks());
@@ -69,6 +72,24 @@ class _CatalogScreenState extends State<CatalogScreen> {
             ),
           ),
           Padding(
+            padding: const EdgeInsets.fromLTRB(18, 0, 18, 10),
+            child: FutureBuilder<List<Book>>(
+              future: _booksFuture,
+              builder: (context, snapshot) {
+                final count = snapshot.data?.length;
+                final label = snapshot.connectionState == ConnectionState.waiting
+                    ? 'Counting results…'
+                    : count == null
+                        ? 'Results unavailable'
+                        : '$count ${count == 1 ? 'result' : 'results'} found';
+                return Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(label, style: Theme.of(context).textTheme.bodySmall),
+                );
+              },
+            ),
+          ),
+          Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: FutureBuilder<List<Map<String, String>>>(
               future: _languagesFuture,
@@ -99,6 +120,19 @@ class _CatalogScreenState extends State<CatalogScreen> {
                   },
                 );
               },
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: TextButton.icon(
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => const AdvancedSearchScreen(),
+                )),
+                icon: const Icon(Icons.manage_search),
+                label: const Text('Advanced Search'),
+              ),
             ),
           ),
           Expanded(
