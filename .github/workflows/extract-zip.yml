@@ -20,36 +20,27 @@ jobs:
         shell: bash
         run: |
           set -e
-
           shopt -s nullglob
+
           zips=(Aminbookhouse*.zip)
 
           if [ "${#zips[@]}" -ne 1 ]; then
-            echo "Expected exactly one Aminbookhouse ZIP file."
-            echo "Found: ${#zips[@]}"
+            echo "Expected exactly one ZIP file."
             exit 1
           fi
 
-          ZIP_FILE="${zips[0]}"
           TEMP_DIR="$(mktemp -d)"
+          unzip -q "${zips[0]}" -d "$TEMP_DIR"
 
-          echo "Extracting: $ZIP_FILE"
-          unzip -q "$ZIP_FILE" -d "$TEMP_DIR"
+          cp -an "$TEMP_DIR/." .
 
-          echo "Checking extracted files..."
-          find "$TEMP_DIR" -type f
-
-          echo "Copying files into repository..."
-          cp -an "$TEMP_DIR/." "$GITHUB_WORKSPACE/"
-
-          echo "Checking project structure..."
           test -f pubspec.yaml
           test -f lib/main.dart
           test -f lib/app.dart
 
-          echo "Project files verified."
+          echo "Extraction and verification successful."
 
-      - name: Commit and push extracted files
+      - name: Commit and push project files
         shell: bash
         run: |
           set -e
@@ -57,13 +48,12 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add -Agit add -A -- . 
-          ':!.github/workflows/**'
+          git add -A -- pubspec.yaml analysis_options.yaml .gitignore README.md lib assets test
 
           if git diff --cached --quiet; then
-            echo "No new changes to commit."
+            echo "No changes to commit."
             exit 0
           fi
 
-          git commit -m "Extract Aminbookhouse Flutter project"
+          git commit -m "Add Aminbookhouse Flutter project files"
           git push origin HEAD:main
