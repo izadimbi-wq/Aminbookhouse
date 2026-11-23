@@ -17,7 +17,7 @@ class HomeScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: Row(children: [
-          Image.asset('assets/brand/amin_publication_logo.png', width: 38, height: 38),
+          Image.asset('assets/brand/amin_publication_logo.png', width: 38, height: 38, fit: BoxFit.contain),
           const SizedBox(width: 10),
           const Text('Aminbookhouse', style: TextStyle(fontWeight: FontWeight.bold)),
         ]),
@@ -27,7 +27,7 @@ class HomeScreen extends StatelessWidget {
             onPressed: () => showAboutDialog(
               context: context,
               applicationName: 'Aminbookhouse',
-              applicationVersion: '0.1.8',
+              applicationVersion: '0.1.9',
               applicationLegalese: 'Digital Bibliography Library',
             ),
             icon: const Icon(Icons.info_outline),
@@ -38,7 +38,14 @@ class HomeScreen extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            Center(child: Image.asset('assets/brand/amin_publication_logo.png', height: 132)),
+            Center(
+              child: Image.asset(
+                'assets/brand/amin_publication_logo.png',
+                height: 132,
+                fit: BoxFit.contain,
+                filterQuality: FilterQuality.high,
+              ),
+            ),
             const SizedBox(height: 14),
             const Text('Digital Bibliography Library',
                 style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold)),

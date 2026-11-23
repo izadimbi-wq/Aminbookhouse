@@ -14,7 +14,7 @@ class CatalogDatabase {
 
   static final CatalogDatabase instance = CatalogDatabase._();
   static const _databaseName = 'aminbookhouse_catalog.db';
-  static const _databaseVersion = 2;
+  static const _databaseVersion = 3;
   Database? _database;
 
   Future<Database> get database async {
@@ -28,6 +28,13 @@ class CatalogDatabase {
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
           await db.execute('ALTER TABLE editions ADD COLUMN cover_image_path TEXT');
+        }
+        if (oldVersion < 3) {
+          // Rebuild the local catalog so the expanded partial seed replaces stale rows.
+          await db.execute('DROP TABLE IF EXISTS editions');
+          await db.execute('DROP TABLE IF EXISTS works');
+          await db.execute('DROP TABLE IF EXISTS languages');
+          await _createSchema(db, newVersion);
         }
       },
     );
