@@ -15,7 +15,7 @@ void main() {
     final data = jsonDecode(source) as Map<String, dynamic>;
     final records = data['records'] as List<dynamic>;
 
-    expect(records, hasLength(27));
+    expect(records, hasLength(597));
     expect(records.first['languageCode'], 'ar');
     expect(records.every((record) => record['sourcePage'] != null), isTrue);
   });
