@@ -2,9 +2,10 @@
 
 A multilingual digital bibliography of translated works.
 
-## Version 0.1.1
+## Version 0.1.4
 
 - Flutter application starter
+- Migrated Material widgets to the official standalone `material_ui` package
 - English user interface for the first release
 - Localization dependencies included for future interface languages
 - Initial catalog navigation layout
@@ -25,7 +26,7 @@ A multilingual digital bibliography of translated works.
 
 3. Commit and push the generated platform folders and project files to the repository.
 
-The GitHub Actions workflow also generates the platform folders on its runner before analyzing, testing, and building the Android APK. It runs on pushes to any branch and can also be started manually from the Actions tab.
+The GitHub Actions workflow also generates the platform folders on its runner before analyzing, testing, and building the Android APK. It runs on pushes to `main` and can also be started manually from the Actions tab.
 
 ## Run locally
 

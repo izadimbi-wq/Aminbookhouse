@@ -1,4 +1,7 @@
-import 'package:material_ui/material_ui.dart';
+// The current Material UI package does not re-export all Flutter Material APIs.
+// Keep the stable Flutter Material library until the migration is fully supported.
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
 
 import '../widgets/category_tile.dart';
 
@@ -19,7 +22,7 @@ class HomeScreen extends StatelessWidget {
             onPressed: () => showAboutDialog(
               context: context,
               applicationName: 'Aminbookhouse',
-              applicationVersion: '0.1.1',
+              applicationVersion: '0.1.5',
               applicationLegalese: 'Digital Bibliography Library',
             ),
             icon: const Icon(Icons.info_outline),
@@ -71,18 +74,18 @@ class HomeScreen extends StatelessWidget {
             GridView(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              gridDelegate:const SliverGridDelegateWithFixedCrossAxisCount(
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 2,
                 mainAxisSpacing: 12,
                 crossAxisSpacing: 12,
                 childAspectRatio: 1.55,
               ),
-             children: const [
-  CategoryTile(icon: Icons.menu_book, title: 'Books'),
-  CategoryTile(icon: Icons.article_outlined, title: 'Articles'),
-  CategoryTile(icon: Icons.translate, title: 'Languages'),
-  CategoryTile(icon: Icons.public, title: 'Countries'),
-],
+              children: const [
+                CategoryTile(icon: Icons.menu_book, title: 'Books'),
+                CategoryTile(icon: Icons.article_outlined, title: 'Articles'),
+                CategoryTile(icon: Icons.translate, title: 'Languages'),
+                CategoryTile(icon: Icons.public, title: 'Countries'),
+              ],
             ),
             const SizedBox(height: 24),
             const Card(

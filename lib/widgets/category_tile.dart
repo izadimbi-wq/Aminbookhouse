@@ -1,4 +1,7 @@
-import 'package:material_ui/material_ui.dart';
+// The current Material UI package does not re-export all Flutter Material APIs.
+// Keep the stable Flutter Material library until the migration is fully supported.
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
 
 class CategoryTile extends StatelessWidget {
   const CategoryTile({
