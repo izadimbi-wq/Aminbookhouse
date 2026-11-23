@@ -27,7 +27,7 @@ class HomeScreen extends StatelessWidget {
             onPressed: () => showAboutDialog(
               context: context,
               applicationName: 'Aminbookhouse',
-              applicationVersion: '0.1.9',
+              applicationVersion: '0.1.10',
               applicationLegalese: 'Digital Bibliography Library',
             ),
             icon: const Icon(Icons.info_outline),
@@ -41,7 +41,7 @@ class HomeScreen extends StatelessWidget {
             Center(
               child: Image.asset(
                 'assets/brand/amin_publication_logo.png',
-                height: 132,
+                height: 154,
                 fit: BoxFit.contain,
                 filterQuality: FilterQuality.high,
               ),

@@ -14,7 +14,7 @@ class CatalogDatabase {
 
   static final CatalogDatabase instance = CatalogDatabase._();
   static const _databaseName = 'aminbookhouse_catalog.db';
-  static const _databaseVersion = 3;
+  static const _databaseVersion = 4;
   Database? _database;
 
   Future<Database> get database async {
@@ -29,8 +29,9 @@ class CatalogDatabase {
         if (oldVersion < 2) {
           await db.execute('ALTER TABLE editions ADD COLUMN cover_image_path TEXT');
         }
-        if (oldVersion < 3) {
-          // Rebuild the local catalog so the expanded partial seed replaces stale rows.
+        if (oldVersion < 4) {
+          // Rebuild once: v0.1.9 had a NOT NULL constraint that rejected
+          // editions whose Persian/original title is absent in the source.
           await db.execute('DROP TABLE IF EXISTS editions');
           await db.execute('DROP TABLE IF EXISTS works');
           await db.execute('DROP TABLE IF EXISTS languages');
@@ -53,7 +54,7 @@ class CatalogDatabase {
     await db.execute('''
       CREATE TABLE works (
         id TEXT PRIMARY KEY,
-        persian_title TEXT NOT NULL
+        persian_title TEXT
       )
     ''');
     await db.execute('''
@@ -84,37 +85,68 @@ class CatalogDatabase {
     final decoded = jsonDecode(
       await rootBundle.loadString('assets/data/catalog_seed.json'),
     ) as Map<String, dynamic>;
-    final records = decoded['records'] as List<dynamic>;
-    final batch = db.batch();
-    for (final item in records) {
-      final row = item as Map<String, dynamic>;
-      batch.insert(
-        'languages',
-        {'code': row['languageCode'], 'name': row['languageName']},
-        conflictAlgorithm: ConflictAlgorithm.ignore,
-      );
-      batch.insert(
-        'works',
-        {'id': row['workId'], 'persian_title': row['persianTitle']},
-        conflictAlgorithm: ConflictAlgorithm.ignore,
-      );
-      batch.insert('editions', {
-        'id': row['id'],
-        'work_id': row['workId'],
-        'language_code': row['languageCode'],
-        'title': row['title'],
-        'translator': row['translator'],
-        'publisher': row['publisher'],
-        'publication_place': row['publicationPlace'],
-        'publication_year': row['publicationYear'],
-        'page_count': row['pageCount'],
-        'source_page': row['sourcePage'],
-        'pdf_asset_path': row['pdfAssetPath'],
-        'pdf_remote_id': row['pdfRemoteId'],
-        'cover_image_path': row['coverImagePath'],
-      }, conflictAlgorithm: ConflictAlgorithm.ignore);
+    final records = (decoded['records'] as List<dynamic>)
+        .cast<Map<String, dynamic>>();
+
+    // Repair an incomplete database left by an earlier build, and avoid
+    // repeatedly inserting into a partially seeded catalog.
+    final existing = Sqflite.firstIntValue(
+      await db.rawQuery('SELECT COUNT(*) FROM editions'),
+    ) ?? 0;
+    if (existing == records.length) return;
+
+    await db.transaction((txn) async {
+      await txn.delete('editions');
+      await txn.delete('works');
+      await txn.delete('languages');
+
+      final languageNames = <String, String>{};
+      final workTitles = <String, String?>{};
+      for (final row in records) {
+        final code = row['languageCode'] as String;
+        languageNames.putIfAbsent(code, () => row['languageName'] as String);
+        final workId = row['workId'] as String;
+        final candidate = row['persianTitle'] as String?;
+        if (!workTitles.containsKey(workId) ||
+            ((workTitles[workId] == null || workTitles[workId]!.trim().isEmpty) &&
+                candidate != null && candidate.trim().isNotEmpty)) {
+          workTitles[workId] = candidate;
+        }
+      }
+
+      final batch = txn.batch();
+      for (final entry in languageNames.entries) {
+        batch.insert('languages', {'code': entry.key, 'name': entry.value});
+      }
+      for (final entry in workTitles.entries) {
+        batch.insert('works', {'id': entry.key, 'persian_title': entry.value});
+      }
+      for (final row in records) {
+        batch.insert('editions', {
+          'id': row['id'],
+          'work_id': row['workId'],
+          'language_code': row['languageCode'],
+          'title': row['title'],
+          'translator': row['translator'],
+          'publisher': row['publisher'],
+          'publication_place': row['publicationPlace'],
+          'publication_year': row['publicationYear'],
+          'page_count': row['pageCount'],
+          'source_page': row['sourcePage'],
+          'pdf_asset_path': row['pdfAssetPath'],
+          'pdf_remote_id': row['pdfRemoteId'],
+          'cover_image_path': row['coverImagePath'],
+        });
+      }
+      await batch.commit(noResult: true);
+    });
+
+    final seeded = Sqflite.firstIntValue(
+      await db.rawQuery('SELECT COUNT(*) FROM editions'),
+    ) ?? 0;
+    if (seeded != records.length) {
+      throw StateError('Catalog seed incomplete: expected ${records.length}, loaded $seeded.');
     }
-    await batch.commit(noResult: true);
   }
 
   Future<List<Book>> getBooks({String query = '', String? languageCode}) async {

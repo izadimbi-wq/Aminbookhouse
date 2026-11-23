@@ -18,6 +18,10 @@ void main() {
     expect(records, hasLength(597));
     expect(records.first['languageCode'], 'ar');
     expect(records.every((record) => record['sourcePage'] != null), isTrue);
+    expect(records.every((record) => (record['title'] as String).trim().isNotEmpty), isTrue);
+    // Some source entries do not provide a Persian title; these must not
+    // prevent the rest of the catalog from being imported into SQLite.
+    expect(records.any((record) => record['persianTitle'] == null), isTrue);
   });
 
   testWidgets('home screen displays the application title and sections',
