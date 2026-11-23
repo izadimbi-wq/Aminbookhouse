@@ -32,7 +32,7 @@ jobs:
           TEMP_DIR="$(mktemp -d)"
           unzip -q "${zips[0]}" -d "$TEMP_DIR"
 
-          cp -an "$TEMP_DIR/." .
+          cp -a "$TEMP_DIR/." .
 
           test -f pubspec.yaml
           test -f lib/main.dart
