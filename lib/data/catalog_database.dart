@@ -14,7 +14,7 @@ class CatalogDatabase {
 
   static final CatalogDatabase instance = CatalogDatabase._();
   static const _databaseName = 'aminbookhouse_catalog.db';
-  static const _databaseVersion = 4;
+  static const _databaseVersion = 5;
   Database? _database;
 
   Future<Database> get database async {
@@ -28,6 +28,9 @@ class CatalogDatabase {
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
           await db.execute('ALTER TABLE editions ADD COLUMN cover_image_path TEXT');
+        }
+        if (oldVersion < 5) {
+          await db.execute('ALTER TABLE editions ADD COLUMN summary_text TEXT');
         }
         if (oldVersion < 4) {
           // Rebuild once: v0.1.9 had a NOT NULL constraint that rejected
@@ -72,6 +75,7 @@ class CatalogDatabase {
         pdf_asset_path TEXT,
         pdf_remote_id TEXT,
         cover_image_path TEXT,
+        summary_text TEXT,
         FOREIGN KEY(work_id) REFERENCES works(id),
         FOREIGN KEY(language_code) REFERENCES languages(code)
       )
@@ -136,6 +140,7 @@ class CatalogDatabase {
           'pdf_asset_path': row['pdfAssetPath'],
           'pdf_remote_id': row['pdfRemoteId'],
           'cover_image_path': row['coverImagePath'],
+          'summary_text': row['summaryText'],
         });
       }
       await batch.commit(noResult: true);
@@ -173,6 +178,16 @@ class CatalogDatabase {
       ORDER BY l.name COLLATE NOCASE, e.title COLLATE NOCASE, e.id
     ''', args);
     return rows.map(_mapBook).toList(growable: false);
+  }
+
+  Future<void> updateBookSummary(String id, String? summary) async {
+    final db = await database;
+    await db.update(
+      'editions',
+      {'summary_text': summary?.trim().isEmpty == true ? null : summary?.trim()},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
   }
 
   Future<Book?> getBook(String id) async {
@@ -219,6 +234,7 @@ class CatalogDatabase {
         pageCount: row['page_count'] as int?,
         sourcePage: row['source_page'] as int?,
         coverImagePath: coverImagePath,
+        summaryText: row['summary_text'] as String?,
         pdfSource: assetPath != null
             ? AssetPdfSource(assetPath)
             : remoteId != null

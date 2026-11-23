@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../appearance/appearance_controller.dart';
 import '../widgets/category_tile.dart';
+import 'appearance_settings_screen.dart';
 import 'catalog_screen.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -23,11 +25,21 @@ class HomeScreen extends StatelessWidget {
         ]),
         actions: [
           IconButton(
+            tooltip: appAppearance.isNight ? 'Switch to day mode' : 'Switch to night mode',
+            onPressed: () => appAppearance.toggleMode(),
+            icon: Icon(appAppearance.isNight ? Icons.wb_sunny_rounded : Icons.nightlight_round),
+          ),
+          IconButton(
+            tooltip: 'Appearance settings',
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => AppearanceSettingsScreen(controller: appAppearance))),
+            icon: const Icon(Icons.palette_outlined),
+          ),
+          IconButton(
             tooltip: 'About',
             onPressed: () => showAboutDialog(
               context: context,
               applicationName: 'Aminbookhouse',
-              applicationVersion: '0.1.10',
+              applicationVersion: '0.1.11',
               applicationLegalese: 'Digital Bibliography Library',
             ),
             icon: const Icon(Icons.info_outline),
@@ -59,7 +71,7 @@ class HomeScreen extends StatelessWidget {
                 hintText: 'Search titles, translators, publishers...',
                 prefixIcon: const Icon(Icons.search),
                 filled: true,
-                fillColor: Colors.white,
+                fillColor: Theme.of(context).cardColor,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(16),
                   borderSide: BorderSide.none,

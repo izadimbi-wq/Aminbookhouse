@@ -17,6 +17,7 @@ class Book {
     this.sourcePage,
     this.pdfSource,
     this.coverImagePath,
+    this.summaryText,
   });
 
   final String id;
@@ -34,4 +35,6 @@ class Book {
   final PdfSource? pdfSource;
   /// Local cover asset now; can be mapped to a remote image URL in a later release.
   final String? coverImagePath;
+  /// User-editable summary for this specific translated edition.
+  final String? summaryText;
 }

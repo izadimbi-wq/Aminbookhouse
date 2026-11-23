@@ -1,7 +1,10 @@
+import 'dart:convert';
+
 import 'package:aminbookhouse/app.dart';
+import 'package:aminbookhouse/appearance/appearance_controller.dart';
+import 'package:aminbookhouse/l10n/bibliographic_labels.dart';
 import 'package:aminbookhouse/models/book.dart';
 import 'package:aminbookhouse/screens/book_detail_screen.dart';
-import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -22,6 +25,9 @@ void main() {
     // Some source entries do not provide a Persian title; these must not
     // prevent the rest of the catalog from being imported into SQLite.
     expect(records.any((record) => record['persianTitle'] == null), isTrue);
+    final withCovers = records.where((record) => record['coverImagePath'] != null).toList();
+    expect(withCovers.length, 567);
+    expect(withCovers.every((record) => (record['coverImagePath'] as String).startsWith('assets/books/')), isTrue);
   });
 
   testWidgets('home screen displays the application title and sections',
@@ -35,6 +41,19 @@ void main() {
     expect(find.text('Articles'), findsOneWidget);
     expect(find.text('Languages'), findsOneWidget);
     expect(find.text('Countries'), findsOneWidget);
+  });
+
+  test('bibliographic labels follow the edition language and text direction', () {
+    expect(bibliographicLabel('translator', 'ar'), 'المترجم');
+    expect(bibliographicLabel('publisher', 'ur'), 'ناشر');
+    expect(bibliographicLabel('year', 'en'), 'Publication year');
+    expect(bookTextDirection('ar'), TextDirection.rtl);
+    expect(bookTextDirection('ur'), TextDirection.rtl);
+    expect(bookTextDirection('en'), TextDirection.ltr);
+  });
+
+  test('appearance palettes are available', () {
+    expect(AppearanceController.palettes.length, greaterThanOrEqualTo(6));
   });
 
   testWidgets('book details show a clear state when no PDF is attached',
@@ -51,6 +70,8 @@ void main() {
 
     expect(find.text('Test bibliographic record'), findsOneWidget);
     expect(find.text('Read the book'), findsOneWidget);
+    expect(find.text('Book summary'), findsOneWidget);
+    expect(find.byTooltip('Add or edit summary'), findsOneWidget);
     expect(find.text('PDF file is not available yet.'), findsOneWidget);
     expect(find.text('Read PDF'), findsNothing);
   });

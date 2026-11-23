@@ -1,5 +1,7 @@
 # Book cover assets
 
-Place verified cover images in this folder and set each edition's `coverImagePath` in `assets/data/catalog_seed.json` (for example, `assets/books/ar-edition-001.jpg`).
+This release contains verified-to-source-page cover photographs extracted from the supplied bibliography PDF. The catalog seed stores each matched image path in the corresponding edition record.
 
-Only use a cover when the edition/title match can be verified. Leave `coverImagePath` null when no reliable image is available; the app shows a consistent placeholder. This field is designed to support remote cover URLs in a future release.
+567 of 597 catalog records currently have an associated cover image. The remaining 30 records intentionally keep `coverImagePath` null because the source-page match was ambiguous or no confident match was available. Do not assign a visually similar or unrelated cover.
+
+New covers should be added only after confirming the exact title and edition, then updating `assets/data/catalog_seed.json`. The app displays a consistent placeholder whenever no verified image is available.
