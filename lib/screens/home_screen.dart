@@ -1,28 +1,30 @@
-// The current Material UI package does not re-export all Flutter Material APIs.
-// Keep the stable Flutter Material library until the migration is fully supported.
-// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 import '../widgets/category_tile.dart';
+import 'catalog_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
+
+  void _openCatalog(BuildContext context, {String query = ''}) {
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => CatalogScreen(initialQuery: query),
+    ));
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          'Aminbookhouse',
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
+        title: const Text('Aminbookhouse',
+            style: TextStyle(fontWeight: FontWeight.bold)),
         actions: [
           IconButton(
             tooltip: 'About',
             onPressed: () => showAboutDialog(
               context: context,
               applicationName: 'Aminbookhouse',
-              applicationVersion: '0.1.5',
+              applicationVersion: '0.1.7',
               applicationLegalese: 'Digital Bibliography Library',
             ),
             icon: const Icon(Icons.info_outline),
@@ -33,15 +35,11 @@ class HomeScreen extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            const Text(
-              'Digital Bibliography Library',
-              style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold),
-            ),
+            const Text('Digital Bibliography Library',
+                style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold)),
             const SizedBox(height: 6),
-            Text(
-              'Explore translated publications across languages.',
-              style: TextStyle(color: Colors.grey.shade700),
-            ),
+            Text('Explore translated publications across languages.',
+                style: TextStyle(color: Colors.grey.shade700)),
             const SizedBox(height: 20),
             TextField(
               textInputAction: TextInputAction.search,
@@ -55,21 +53,11 @@ class HomeScreen extends StatelessWidget {
                   borderSide: BorderSide.none,
                 ),
               ),
-              onSubmitted: (_) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text(
-                      'Catalog search will be enabled in a later version.',
-                    ),
-                  ),
-                );
-              },
+              onSubmitted: (value) => _openCatalog(context, query: value),
             ),
             const SizedBox(height: 24),
-            const Text(
-              'Browse the catalog',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-            ),
+            const Text('Browse the catalog',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
             const SizedBox(height: 12),
             GridView(
               shrinkWrap: true,
@@ -80,28 +68,44 @@ class HomeScreen extends StatelessWidget {
                 crossAxisSpacing: 12,
                 childAspectRatio: 1.55,
               ),
-              children: const [
-                CategoryTile(icon: Icons.menu_book, title: 'Books'),
-                CategoryTile(icon: Icons.article_outlined, title: 'Articles'),
-                CategoryTile(icon: Icons.translate, title: 'Languages'),
-                CategoryTile(icon: Icons.public, title: 'Countries'),
+              children: [
+                CategoryTile(
+                  icon: Icons.menu_book,
+                  title: 'Books',
+                  onTap: () => _openCatalog(context),
+                ),
+                const CategoryTile(icon: Icons.article_outlined, title: 'Articles'),
+                CategoryTile(
+                  icon: Icons.translate,
+                  title: 'Languages',
+                  onTap: () => _openCatalog(context),
+                ),
+                CategoryTile(
+                  icon: Icons.public,
+                  title: 'Countries',
+                  onTap: () => _openCatalog(context),
+                ),
               ],
             ),
             const SizedBox(height: 24),
-            const Card(
-              child: Padding(
-                padding: EdgeInsets.all(16),
-                child: Row(
-                  children: [
-                    Icon(Icons.library_books_outlined, size: 30),
-                    SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        'The verified bibliography catalog will be added '
-                        'after structured extraction of the source PDF.',
+            Card(
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => _openCatalog(context),
+                child: const Padding(
+                  padding: EdgeInsets.all(16),
+                  child: Row(
+                    children: [
+                      Icon(Icons.library_books_outlined, size: 30),
+                      SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          'Open the catalog of translated books and browse bibliographic records.',
+                        ),
                       ),
-                    ),
-                  ],
+                      Icon(Icons.chevron_right),
+                    ],
+                  ),
                 ),
               ),
             ),

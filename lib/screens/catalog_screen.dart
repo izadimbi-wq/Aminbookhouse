@@ -1,0 +1,156 @@
+import 'package:flutter/material.dart';
+
+import '../data/catalog_database.dart';
+import '../models/book.dart';
+import 'book_detail_screen.dart';
+
+class CatalogScreen extends StatefulWidget {
+  const CatalogScreen({this.initialQuery = '', super.key});
+
+  final String initialQuery;
+
+  @override
+  State<CatalogScreen> createState() => _CatalogScreenState();
+}
+
+class _CatalogScreenState extends State<CatalogScreen> {
+  final _searchController = TextEditingController();
+  String? _languageCode;
+  late Future<List<Book>> _booksFuture;
+  late Future<List<Map<String, String>>> _languagesFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _searchController.text = widget.initialQuery;
+    _booksFuture = _loadBooks();
+    _languagesFuture = CatalogDatabase.instance.getLanguages();
+  }
+
+  Future<List<Book>> _loadBooks() => CatalogDatabase.instance.getBooks(
+        query: _searchController.text,
+        languageCode: _languageCode,
+      );
+
+  void _refresh() => setState(() => _booksFuture = _loadBooks());
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Book catalog')),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+            child: TextField(
+              controller: _searchController,
+              onChanged: (_) => _refresh(),
+              decoration: InputDecoration(
+                hintText: 'Search titles, translators, publishers...',
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: IconButton(
+                  tooltip: 'Clear search',
+                  onPressed: () {
+                    _searchController.clear();
+                    _refresh();
+                  },
+                  icon: const Icon(Icons.clear),
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: FutureBuilder<List<Map<String, String>>>(
+              future: _languagesFuture,
+              builder: (context, snapshot) {
+                final languages = snapshot.data ?? const [];
+                return DropdownButtonFormField<String?>(
+                  value: _languageCode,
+                  decoration: const InputDecoration(
+                    labelText: 'Filter by language',
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                  items: [
+                    const DropdownMenuItem<String?>(
+                      value: null,
+                      child: Text('All languages'),
+                    ),
+                    ...languages.map((language) => DropdownMenuItem<String?>(
+                          value: language['code'],
+                          child: Text('${language['name']} (${language['count']})'),
+                        )),
+                  ],
+                  onChanged: (value) {
+                    setState(() {
+                      _languageCode = value;
+                      _booksFuture = _loadBooks();
+                    });
+                  },
+                );
+              },
+            ),
+          ),
+          Expanded(
+            child: FutureBuilder<List<Book>>(
+              future: _booksFuture,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                if (snapshot.hasError) {
+                  return const Center(
+                    child: Text('The catalog could not be loaded. Please try again.'),
+                  );
+                }
+                final books = snapshot.data ?? const <Book>[];
+                if (books.isEmpty) {
+                  return const Center(child: Text('No matching books found.'));
+                }
+                return ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+                  itemCount: books.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 6),
+                  itemBuilder: (context, index) {
+                    final book = books[index];
+                    return Card(
+                      child: ListTile(
+                        leading: const CircleAvatar(
+                          child: Icon(Icons.menu_book_outlined),
+                        ),
+                        title: Text(book.title, maxLines: 2,
+                            overflow: TextOverflow.ellipsis),
+                        subtitle: Text(
+                          '${book.language ?? 'Unknown language'}\n${book.persianTitle ?? ''}',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        isThreeLine: true,
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => BookDetailScreen(book: book),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
