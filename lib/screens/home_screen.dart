@@ -42,7 +42,7 @@ class HomeScreen extends StatelessWidget {
             onPressed: () => showAboutDialog(
               context: context,
               applicationName: 'Aminbookhouse',
-              applicationVersion: '0.1.12',
+              applicationVersion: '0.1.13',
               applicationLegalese: 'Digital Bibliography Library',
             ),
             icon: const Icon(Icons.info_outline),
