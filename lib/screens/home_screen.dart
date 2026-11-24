@@ -22,7 +22,7 @@ class HomeScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: Row(children: [
-          Image.asset('assets/brand/amin_publication_logo.png', width: 38, height: 38, fit: BoxFit.contain),
+          Image.asset('assets/brand/1000175512.png', width: 38, height: 38, fit: BoxFit.contain),
           const SizedBox(width: 10),
           const Text('Aminbookhouse', style: TextStyle(fontWeight: FontWeight.bold)),
         ]),
@@ -55,7 +55,7 @@ class HomeScreen extends StatelessWidget {
           children: [
             Center(
               child: Image.asset(
-                'assets/brand/amin_publication_logo.png',
+                'assets/brand/1000175512.png',
                 height: 154,
                 fit: BoxFit.contain,
                 filterQuality: FilterQuality.high,

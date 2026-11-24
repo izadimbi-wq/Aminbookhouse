@@ -1,6 +1,7 @@
 # Aminbookhouse brand assets
 
-- `amin_publication_logo.png`: the exact user-approved Amin Publication logo with its original white background.
-- `app_icon.png`: square 1024px version of that same approved logo, used for the Android launcher icon.
+- `amin_publication_logo.png`: transparent-background, tightly cropped rendering of the exact official `1000175512.png` image retrieved from the user's Library. The artwork itself is not redrawn or substituted.
+- `app_icon.png`: square Android launcher source using the same official artwork on the approved navy background.
+- `app_icon_foreground.png`: transparent Android adaptive-icon foreground using the same official artwork.
 
-These are the only approved brand assets. Do not use alternate or decorative logo variants. Android launcher icons are generated in CI using `flutter_launcher_icons`.
+Android launcher icons are generated in CI using `flutter_launcher_icons`. Do not use alternate logo artwork.

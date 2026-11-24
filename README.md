@@ -4,7 +4,7 @@ A multilingual digital bibliography of translated works.
 
 ## Current source baseline
 
-Version: `0.1.14+15`  
+Version: `0.1.15+16`  
 Baseline: stable `0.1.10` source, extended without intentionally removing its existing catalog and read-only PDF behavior.
 
 ## Version 0.1.12 scope
@@ -47,3 +47,11 @@ The GitHub Actions workflow expects exactly one `Aminbookhouse*.zip` archive in 
 - Convert all 565 unique book-cover assets to PNG and update all 567 catalog cover references. Only near-white background pixels connected to the outer image boundary are made transparent; internal white artwork and darker shadows are retained. The 30 records without confidently matched covers continue to use the standard placeholder.
 - Keep the previously working GitHub Extract and APK build workflow files unchanged.
 - The separately approved Splash Screen image is intentionally deferred and is not added in this release, as requested.
+
+
+## Version 0.1.15 brand and launcher fixes
+
+- Remove the outer white matte from the official Amin Publication logo and save it as a tightly cropped transparent PNG; the logo artwork and lettering are retained.
+- Rebuild the standard Android launcher icon as a deep-navy square with the official logo centered and without white margins.
+- Add a transparent adaptive-icon foreground asset and point the Android launcher-icon generator to it, while keeping the existing deep-navy adaptive background.
+- Keep the book-cover assets and both existing GitHub Actions workflow files unchanged.
