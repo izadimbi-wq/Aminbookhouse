@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/catalog_database.dart';
 import '../models/book.dart';
 import 'book_detail_screen.dart';
+import '../widgets/catalog_export_actions.dart';
 
 class AdvancedSearchScreen extends StatefulWidget {
   const AdvancedSearchScreen({super.key});
@@ -62,7 +63,10 @@ class _AdvancedSearchScreenState extends State<AdvancedSearchScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Advanced Search')),
+      appBar: AppBar(
+        title: const Text('Advanced Search'),
+        actions: _results == null ? const [] : [CatalogExportActions(results: _results!)],
+      ),
       body: Column(
         children: [
           Expanded(

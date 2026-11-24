@@ -55,3 +55,22 @@ The GitHub Actions workflow expects exactly one `Aminbookhouse*.zip` archive in 
 - Rebuild the standard Android launcher icon as a deep-navy square with the official logo centered and without white margins.
 - Add a transparent adaptive-icon foreground asset and point the Android launcher-icon generator to it, while keeping the existing deep-navy adaptive background.
 - Keep the book-cover assets and both existing GitHub Actions workflow files unchanged.
+
+## Search result exports
+
+The catalog and Advanced Search result screens provide exactly three result actions: save the current filtered results as XLSX, save them as PDF, or print them. The export source is the same result list currently shown by the screen; the report includes the result count and available bibliographic fields. CSV export is not provided.
+
+## Updating bibliography data (outside the app)
+
+There is no in-app administration panel. Copy `templates/Aminbookhouse_Bibliography_Update_Template.xlsx` to the repository root and name the copy `bibliography_updates.xlsx`. Complete the `Bibliography` sheet using verified information, then push it to `main`. The `Import bibliography spreadsheet` workflow validates required fields, duplicate IDs, numeric fields and referenced local assets, then merges non-empty cells into `assets/data/catalog_seed.json` without deleting existing records or clearing values when cells are blank. The workflow commits the updated JSON back to the repository. Never place a GitHub token in the mobile app.
+
+The spreadsheet is a data-entry template, not a source of truth for unsupported or unverified metadata. Stable `id` and `workId` values must be retained when editing an existing edition.
+
+
+## Reports and launcher icon (0.1.20)
+
+- Android launcher icon resources are generated during CI from the exact supplied `Amin Logo.png` asset copied to `assets/brand/app_icon.png` and `assets/brand/app_icon_foreground.png`.
+- The in-app brand image uses the same official logo file. The splash screen is intentionally unchanged.
+- Search exports include XLSX, PDF, and Print only. PDF and Print share the same report layout.
+- Exported reports contain only the current filtered records and actual stored bibliographic values; blank metadata is left blank/omitted.
+- XLSX includes readable column widths, wrapped cells, frozen heading rows, and filters.

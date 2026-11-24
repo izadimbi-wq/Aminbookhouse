@@ -16,42 +16,54 @@ class CatalogDatabase {
   static const _databaseName = 'aminbookhouse_catalog.db';
   static const _databaseVersion = 6;
   Database? _database;
+  Future<Database>? _databaseFuture;
 
-  Future<Database> get database async {
-    if (_database != null) return _database!;
-    final directory = await getDatabasesPath();
-    final openedDatabase = await openDatabase(
-      p.join(directory, _databaseName),
-      version: _databaseVersion,
-      onConfigure: (db) async => db.execute('PRAGMA foreign_keys = ON'),
-      onCreate: _createSchema,
-      onUpgrade: (db, oldVersion, newVersion) async {
-        if (oldVersion < 4) {
-          // Rebuild once: older schemas had a NOT NULL constraint that rejected
-          // editions whose Persian/original title is absent in the source.
-          // _createSchema creates the complete current schema, so no later
-          // ALTER statements should run in this branch.
-          await db.execute('DROP TABLE IF EXISTS editions');
-          await db.execute('DROP TABLE IF EXISTS works');
-          await db.execute('DROP TABLE IF EXISTS languages');
-          await _createSchema(db, newVersion);
-        } else {
-          if (oldVersion < 2) {
-            await db.execute('ALTER TABLE editions ADD COLUMN cover_image_path TEXT');
+  Future<Database> get database {
+    if (_database != null) return Future.value(_database!);
+    return _databaseFuture ??= _openDatabase();
+  }
+
+  Future<Database> _openDatabase() async {
+    Database? openedDatabase;
+    try {
+      final directory = await getDatabasesPath();
+      openedDatabase = await openDatabase(
+        p.join(directory, _databaseName),
+        version: _databaseVersion,
+        onConfigure: (db) async => db.execute('PRAGMA foreign_keys = ON'),
+        onCreate: _createSchema,
+        onUpgrade: (db, oldVersion, newVersion) async {
+          if (oldVersion < 4) {
+            // Rebuild once: older schemas had a NOT NULL constraint that rejected
+            // editions whose Persian/original title is absent in the source.
+            // _createSchema creates the complete current schema, so no later
+            // ALTER statements should run in this branch.
+            await db.execute('DROP TABLE IF EXISTS editions');
+            await db.execute('DROP TABLE IF EXISTS works');
+            await db.execute('DROP TABLE IF EXISTS languages');
+            await _createSchema(db, newVersion);
+          } else {
+            if (oldVersion < 2) {
+              await db.execute('ALTER TABLE editions ADD COLUMN cover_image_path TEXT');
+            }
+            if (oldVersion < 5) {
+              await db.execute('ALTER TABLE editions ADD COLUMN summary_text TEXT');
+            }
+            if (oldVersion < 6) {
+              await db.execute('ALTER TABLE editions ADD COLUMN author TEXT');
+              await db.execute('ALTER TABLE editions ADD COLUMN editor TEXT');
+            }
           }
-          if (oldVersion < 5) {
-            await db.execute('ALTER TABLE editions ADD COLUMN summary_text TEXT');
-          }
-          if (oldVersion < 6) {
-            await db.execute('ALTER TABLE editions ADD COLUMN author TEXT');
-            await db.execute('ALTER TABLE editions ADD COLUMN editor TEXT');
-          }
-        }
-      },
-    );
-    await _seedCatalog(openedDatabase);
-    _database = openedDatabase;
-    return openedDatabase;
+        },
+      );
+      await _seedCatalog(openedDatabase);
+      _database = openedDatabase;
+      return openedDatabase;
+    } catch (_) {
+      if (openedDatabase != null) await openedDatabase.close();
+      _databaseFuture = null;
+      rethrow;
+    }
   }
 
   Future<void> _createSchema(Database db, int version) async {
@@ -101,23 +113,15 @@ class CatalogDatabase {
     final records = (decoded['records'] as List<dynamic>)
         .cast<Map<String, dynamic>>();
 
-    // Repair an incomplete database left by an earlier build, and avoid
-    // repeatedly inserting into a partially seeded catalog.
-    final existing = Sqflite.firstIntValue(
-      await db.rawQuery('SELECT COUNT(*) FROM editions'),
-    ) ?? 0;
-    if (existing == records.length) return;
-
+    // Apply catalog changes by stable ID on every launch. Never clear the
+    // existing database: blank source cells must not erase stored metadata
+    // or user-entered summaries.
     await db.transaction((txn) async {
-      await txn.delete('editions');
-      await txn.delete('works');
-      await txn.delete('languages');
-
       final languageNames = <String, String>{};
       final workTitles = <String, String?>{};
       for (final row in records) {
         final code = row['languageCode'] as String;
-        languageNames.putIfAbsent(code, () => row['languageName'] as String);
+        languageNames[code] = row['languageName'] as String;
         final workId = row['workId'] as String;
         final candidate = row['persianTitle'] as String?;
         if (!workTitles.containsKey(workId) ||
@@ -127,41 +131,60 @@ class CatalogDatabase {
         }
       }
 
-      final batch = txn.batch();
       for (final entry in languageNames.entries) {
-        batch.insert('languages', {'code': entry.key, 'name': entry.value});
+        await txn.rawInsert(
+          'INSERT INTO languages(code, name) VALUES(?, ?) '
+          'ON CONFLICT(code) DO UPDATE SET name = excluded.name',
+          [entry.key, entry.value],
+        );
       }
       for (final entry in workTitles.entries) {
-        batch.insert('works', {'id': entry.key, 'persian_title': entry.value});
+        await txn.rawInsert(
+          'INSERT INTO works(id, persian_title) VALUES(?, ?) '
+          'ON CONFLICT(id) DO UPDATE SET '
+          'persian_title = COALESCE(excluded.persian_title, works.persian_title)',
+          [entry.key, entry.value],
+        );
       }
+
       for (final row in records) {
-        batch.insert('editions', {
-          'id': row['id'],
-          'work_id': row['workId'],
-          'language_code': row['languageCode'],
-          'title': row['title'],
-          'translator': row['translator'],
-          'author': row['author'],
-          'editor': row['editor'],
-          'publisher': row['publisher'],
-          'publication_place': row['publicationPlace'],
-          'publication_year': row['publicationYear'],
-          'page_count': row['pageCount'],
-          'source_page': row['sourcePage'],
-          'pdf_asset_path': row['pdfAssetPath'],
-          'pdf_remote_id': row['pdfRemoteId'],
-          'cover_image_path': row['coverImagePath'],
-          'summary_text': row['summaryText'],
-        });
+        await txn.rawInsert('''
+          INSERT INTO editions(
+            id, work_id, language_code, title, translator, author, editor,
+            publisher, publication_place, publication_year, page_count,
+            source_page, pdf_asset_path, pdf_remote_id, cover_image_path,
+            summary_text
+          ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          ON CONFLICT(id) DO UPDATE SET
+            language_code = COALESCE(excluded.language_code, editions.language_code),
+            title = COALESCE(excluded.title, editions.title),
+            translator = COALESCE(excluded.translator, editions.translator),
+            author = COALESCE(excluded.author, editions.author),
+            editor = COALESCE(excluded.editor, editions.editor),
+            publisher = COALESCE(excluded.publisher, editions.publisher),
+            publication_place = COALESCE(excluded.publication_place, editions.publication_place),
+            publication_year = COALESCE(excluded.publication_year, editions.publication_year),
+            page_count = COALESCE(excluded.page_count, editions.page_count),
+            source_page = COALESCE(excluded.source_page, editions.source_page),
+            pdf_asset_path = COALESCE(excluded.pdf_asset_path, editions.pdf_asset_path),
+            pdf_remote_id = COALESCE(excluded.pdf_remote_id, editions.pdf_remote_id),
+            cover_image_path = COALESCE(excluded.cover_image_path, editions.cover_image_path),
+            summary_text = COALESCE(excluded.summary_text, editions.summary_text)
+        ''', [
+          row['id'], row['workId'], row['languageCode'], row['title'],
+          row['translator'], row['author'], row['editor'], row['publisher'],
+          row['publicationPlace'], row['publicationYear'], row['pageCount'],
+          row['sourcePage'], row['pdfAssetPath'], row['pdfRemoteId'],
+          row['coverImagePath'], row['summaryText'],
+        ]);
       }
-      await batch.commit(noResult: true);
     });
 
     final seeded = Sqflite.firstIntValue(
       await db.rawQuery('SELECT COUNT(*) FROM editions'),
     ) ?? 0;
-    if (seeded != records.length) {
-      throw StateError('Catalog seed incomplete: expected ${records.length}, loaded $seeded.');
+    if (seeded < records.length) {
+      throw StateError('Catalog seed incomplete: expected at least ${records.length}, loaded $seeded.');
     }
   }
 
@@ -170,10 +193,11 @@ class CatalogDatabase {
     final conditions = <String>[];
     final args = <Object?>[];
     if (query.trim().isNotEmpty) {
-      conditions.add('''(e.title LIKE ? OR w.persian_title LIKE ? OR
-          e.translator LIKE ? OR e.publisher LIKE ? OR e.publication_place LIKE ?)''');
+      conditions.add('''(e.title LIKE ? OR w.persian_title LIKE ? OR e.author LIKE ? OR
+          e.translator LIKE ? OR e.editor LIKE ? OR e.publisher LIKE ? OR
+          e.publication_place LIKE ?)''');
       final pattern = '%${query.trim()}%';
-      args.addAll(List<Object?>.filled(5, pattern));
+      args.addAll(List<Object?>.filled(7, pattern));
     }
     if (languageCode != null && languageCode.isNotEmpty) {
       conditions.add('e.language_code = ?');

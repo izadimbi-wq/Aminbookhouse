@@ -4,6 +4,7 @@ import '../data/catalog_database.dart';
 import '../models/book.dart';
 import 'book_detail_screen.dart';
 import 'advanced_search_screen.dart';
+import '../widgets/catalog_export_actions.dart';
 
 class CatalogScreen extends StatefulWidget {
   const CatalogScreen({this.initialQuery = '', this.initialPublicationPlace, super.key});
@@ -46,7 +47,10 @@ class _CatalogScreenState extends State<CatalogScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Book catalog')),
+      appBar: AppBar(
+        title: const Text('Book catalog'),
+        actions: [CatalogExportActions(results: _booksFuture)],
+      ),
       body: Column(
         children: [
           Padding(
