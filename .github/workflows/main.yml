@@ -26,19 +26,16 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          shopt -s nullglob
-          zips=(Aminbookhouse*.zip)
-
-          if [ "${#zips[@]}" -ne 1 ]; then
-            echo "Expected exactly one Aminbookhouse*.zip in repository root; found ${#zips[@]}"
-            printf 'Found: %s\n' "${zips[@]:-<none>}"
+          source_zip="Aminbookhouse_Final_v0.1.20+21_ANALYZE_FIX_SOURCE_GITHUB.zip"
+          if [ ! -f "$source_zip" ]; then
+            echo "Authoritative source ZIP not found: $source_zip"
             exit 1
           fi
 
-          unzip -tq "${zips[0]}"
+          unzip -tq "$source_zip"
           temp_dir="$(mktemp -d)"
           trap 'rm -rf "$temp_dir"' EXIT
-          unzip -q "${zips[0]}" -d "$temp_dir"
+          unzip -q "$source_zip" -d "$temp_dir"
 
           mapfile -t manifests < <(find "$temp_dir" -type f -name pubspec.yaml -not -path '*/.dart_tool/*')
           if [ "${#manifests[@]}" -ne 1 ]; then
@@ -57,8 +54,8 @@ jobs:
             exit 1
           fi
 
-          echo "Extracted archive: ${zips[0]}"
-          sha256sum "${zips[0]}"
+          echo "Extracted archive: $source_zip"
+          sha256sum "$source_zip"
           echo "Extracted pubspec version:"
           grep '^version:' pubspec.yaml
           echo "Extracted source imports:"

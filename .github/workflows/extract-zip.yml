@@ -20,25 +20,32 @@ jobs:
         shell: bash
         run: |
           set -e
-          shopt -s nullglob
-
-          zips=(Aminbookhouse*.zip)
-
-          if [ "${#zips[@]}" -ne 1 ]; then
-            echo "Expected exactly one ZIP file."
+          source_zip="Aminbookhouse_Final_v0.1.20+21_ANALYZE_FIX_SOURCE_GITHUB.zip"
+          if [ ! -f "$source_zip" ]; then
+            echo "Authoritative source ZIP not found: $source_zip"
             exit 1
           fi
 
           TEMP_DIR="$(mktemp -d)"
-          unzip -q "${zips[0]}" -d "$TEMP_DIR"
+          trap 'rm -rf "$TEMP_DIR"' EXIT
+          unzip -tq "$source_zip"
+          unzip -q "$source_zip" -d "$TEMP_DIR"
 
-          cp -a "$TEMP_DIR/." .
+          mapfile -t manifests < <(find "$TEMP_DIR" -type f -name pubspec.yaml -not -path '*/.dart_tool/*')
+          if [ "${#manifests[@]}" -ne 1 ]; then
+            echo "Expected exactly one pubspec.yaml in the ZIP; found ${#manifests[@]}"
+            exit 1
+          fi
+
+          project_dir="$(dirname "${manifests[0]}")"
+          cp -a "$project_dir/." .
 
           test -f pubspec.yaml
           test -f lib/main.dart
           test -f lib/app.dart
 
           echo "Extraction and verification successful."
+          echo "Source archive: $source_zip"
 
       - name: Commit and push project files
         shell: bash
