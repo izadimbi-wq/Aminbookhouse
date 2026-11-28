@@ -1,66 +1,114 @@
-name: Extract Aminbookhouse ZIP
+
+name: Aminbookhouse Flutter CI
 
 on:
+  push:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  extract:
+  build-android:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
-      - name: Find and extract ZIP
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Find and extract project ZIP
         shell: bash
         run: |
-          set -e
-          source_zip="Aminbookhouse_Final_v0.1.20+21_ANALYZE_FIX_SOURCE_GITHUB.zip"
-          if [ ! -f "$source_zip" ]; then
-            echo "Authoritative source ZIP not found: $source_zip"
+          set -euo pipefail
+
+          mapfile -d '' archives < <(find . -type f -iname '*.zip' -not -path './.git/*' -print0)
+          if [ "${#archives[@]}" -eq 0 ]; then
+            echo "No ZIP archive found in repository."
             exit 1
           fi
 
-          TEMP_DIR="$(mktemp -d)"
-          trap 'rm -rf "$TEMP_DIR"' EXIT
-          unzip -tq "$source_zip"
-          unzip -q "$source_zip" -d "$TEMP_DIR"
+          temp_dir="$(mktemp -d)"
+          trap 'rm -rf "$temp_dir"' EXIT
+          valid_archives=()
 
-          mapfile -t manifests < <(find "$TEMP_DIR" -type f -name pubspec.yaml -not -path '*/.dart_tool/*')
+          for archive in "${archives[@]}"; do
+            if ! unzip -tq "$archive" >/dev/null 2>&1; then
+              continue
+            fi
+
+            inspect_dir="$temp_dir/inspect_$(printf '%s' "$archive" | sha256sum | cut -c1-12)"
+            mkdir -p "$inspect_dir"
+            unzip -q "$archive" -d "$inspect_dir"
+
+            if find "$inspect_dir" -type f -name pubspec.yaml -print -quit | grep -q . &&
+               find "$inspect_dir" -type f -path '*/lib/main.dart' -print -quit | grep -q .; then
+              valid_archives+=("$archive")
+            fi
+            rm -rf "$inspect_dir"
+          done
+
+          if [ "${#valid_archives[@]}" -ne 1 ]; then
+            echo "Expected exactly one ZIP containing a Flutter project; found ${#valid_archives[@]}."
+            printf 'Discovered ZIP: %s\n' "${archives[@]}"
+            exit 1
+          fi
+
+          source_zip="${valid_archives[0]}"
+          extract_dir="$temp_dir/project"
+          mkdir -p "$extract_dir"
+          unzip -q "$source_zip" -d "$extract_dir"
+
+          mapfile -t manifests < <(find "$extract_dir" -type f -name pubspec.yaml)
           if [ "${#manifests[@]}" -ne 1 ]; then
-            echo "Expected exactly one pubspec.yaml in the ZIP; found ${#manifests[@]}"
+            echo "Expected exactly one pubspec.yaml; found ${#manifests[@]}."
             exit 1
           fi
 
           project_dir="$(dirname "${manifests[0]}")"
-          cp -a "$project_dir/." .
+          cp -a "$project_dir/." "$GITHUB_WORKSPACE/"
 
           test -f pubspec.yaml
           test -f lib/main.dart
           test -f lib/app.dart
 
-          echo "Extraction and verification successful."
-          echo "Source archive: $source_zip"
-
-      - name: Commit and push project files
-        shell: bash
-        run: |
-          set -e
-
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-          git add -A -- pubspec.yaml analysis_options.yaml .gitignore README.md lib assets test
-
-          if git diff --cached --quiet; then
-            echo "No changes to commit."
-            exit 0
+          if grep -RIn --include='*.dart' 'package:material_ui/' lib; then
+            echo "Unsupported material_ui imports found."
+            exit 1
           fi
 
-          git commit -m "Add Aminbookhouse Flutter project files"
-          git push origin HEAD:main
+          echo "Extracted: $source_zip"
+          sha256sum "$source_zip"
+          grep '^version:' pubspec.yaml
+
+      - name: Generate Android platform files if missing
+        shell: bash
+        run: |
+          if [ ! -d android ]; then
+            flutter create . --platforms=android --project-name aminbookhouse
+          fi
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Run tests
+        run: flutter test
+
+      - name: Build release APK
+        run: flutter build apk --release
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: aminbookhouse-release-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
