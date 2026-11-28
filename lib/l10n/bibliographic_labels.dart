@@ -36,3 +36,12 @@ TextDirection bookTextDirection(String? languageCode) =>
     const {'ar', 'ur', 'fa', 'ps', 'ku', 'ku-sor'}.contains(languageCode)
         ? TextDirection.rtl
         : TextDirection.ltr;
+
+/// Uses the bundled Arabic-script font consistently in every book-list/detail
+/// surface. Urdu glyphs are rendered with the same shaping-capable font while
+/// a dedicated Nastaliq font can be added as a later asset without changing
+/// the direction logic.
+String? bookFontFamily(String? languageCode) =>
+    const {'ar', 'ur', 'fa', 'ps', 'ku', 'ku-sor'}.contains(languageCode)
+        ? 'NotoSansArabic'
+        : null;
