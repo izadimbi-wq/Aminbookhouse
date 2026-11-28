@@ -10,8 +10,7 @@ import 'subjects_screen.dart';
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
-  // Keep this value synchronized with the version in pubspec.yaml.
-  static const _version = '0.1.23+24';
+  static const _version = '0.1.24+25';
   static const _updated = '2026-11-28';
 
   void _openCatalog(BuildContext context, {String query = ''}) {
@@ -31,12 +30,12 @@ class HomeScreen extends StatelessWidget {
       context: context,
       applicationName: 'Aminbookhouse',
       applicationVersion: _version,
-      applicationLegalese: 'Digital Bibliography Library\nLast updated: $_updated',
+      applicationLegalese:
+          'Digital Bibliography Library\nLast updated: $_updated',
     );
   }
 
   void _openReports(BuildContext context) {
-    // The catalog screen already provides real PDF, XLSX and print exports.
     _openCatalog(context);
   }
 
@@ -187,9 +186,13 @@ class HomeScreen extends StatelessWidget {
                 childAspectRatio: 1.55,
               ),
               children: [
-                CategoryTile(icon: Icons.menu_book, title: 'Books',
+                CategoryTile(
+                    icon: Icons.menu_book,
+                    title: 'Books',
                     onTap: () => _openCatalog(context)),
-                CategoryTile(icon: Icons.translate, title: 'Languages',
+                CategoryTile(
+                    icon: Icons.translate,
+                    title: 'Languages',
                     onTap: () => _openCatalog(context)),
                 CategoryTile(
                   icon: Icons.tag,
