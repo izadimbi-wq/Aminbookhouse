@@ -58,7 +58,7 @@ void main() {
       expect(find.text('Books'), findsOneWidget);
       expect(find.text('Languages'), findsOneWidget);
       expect(find.text('موضوعات و هشتگ‌ها'), findsOneWidget);
-      expect(find.text('Advanced Search'), findsOneWidget);
+      expect(find.text('Advanced Search'), findsNWidgets(2));
 
       // Removed sections must not appear.
       expect(find.text('Articles'), findsNothing);
