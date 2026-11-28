@@ -5,11 +5,13 @@ import '../widgets/category_tile.dart';
 import 'appearance_settings_screen.dart';
 import 'catalog_screen.dart';
 import 'advanced_search_screen.dart';
-import 'articles_screen.dart';
-import 'countries_screen.dart';
+import 'subjects_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
+
+  static const _version = '0.1.21+22';
+  static const _updated = '2026-11-28';
 
   void _openCatalog(BuildContext context, {String query = ''}) {
     Navigator.of(context).push(MaterialPageRoute<void>(
@@ -17,49 +19,96 @@ class HomeScreen extends StatelessWidget {
     ));
   }
 
+  void _openAppearance(BuildContext context) {
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => AppearanceSettingsScreen(controller: appAppearance),
+    ));
+  }
+
+  void _showAbout(BuildContext context) {
+    showAboutDialog(
+      context: context,
+      applicationName: 'Aminbookhouse',
+      applicationVersion: _version,
+      applicationLegalese: 'Digital Bibliography Library\nLast updated: $_updated',
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: Row(children: [
-          Image.asset('assets/brand/amin_publication_logo.png', width: 38, height: 38, fit: BoxFit.contain),
+          Image.asset('assets/brand/amin_publication_logo.png',
+              width: 38, height: 38, fit: BoxFit.contain),
           const SizedBox(width: 10),
-          const Text('Aminbookhouse', style: TextStyle(fontWeight: FontWeight.bold)),
+          const Text('Aminbookhouse',
+              style: TextStyle(fontWeight: FontWeight.bold)),
         ]),
-        actions: [
-          IconButton(
-            tooltip: appAppearance.isNight ? 'Switch to day mode' : 'Switch to night mode',
-            onPressed: () => appAppearance.toggleMode(),
-            icon: Icon(appAppearance.isNight ? Icons.wb_sunny_rounded : Icons.nightlight_round),
+      ),
+      drawer: Drawer(
+        child: SafeArea(
+          child: ListView(
+            padding: EdgeInsets.zero,
+            children: [
+              DrawerHeader(
+                decoration: BoxDecoration(color: Theme.of(context).colorScheme.primaryContainer),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    Image.asset('assets/brand/amin_publication_logo.png',
+                        height: 58, fit: BoxFit.contain),
+                    const SizedBox(height: 8),
+                    const Text('Aminbookhouse', style: TextStyle(fontWeight: FontWeight.bold)),
+                    const Text('نسخه $_version'),
+                  ],
+                ),
+              ),
+              ListTile(
+                leading: const Icon(Icons.assessment_outlined),
+                title: const Text('گزارش‌ها'),
+                subtitle: const Text('خروجی PDF، Excel و چاپ نتایج'),
+                onTap: () {
+                  Navigator.pop(context);
+                  _openCatalog(context);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.palette_outlined),
+                title: const Text('تنظیمات زمینه برنامه'),
+                onTap: () {
+                  Navigator.pop(context);
+                  _openAppearance(context);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.info_outline),
+                title: const Text('اطلاعات نسخه و آخرین به‌روزرسانی'),
+                subtitle: const Text('آخرین به‌روزرسانی: $_updated'),
+                onTap: () {
+                  Navigator.pop(context);
+                  _showAbout(context);
+                },
+              ),
+              const Divider(),
+              ListTile(
+                leading: Icon(appAppearance.isNight ? Icons.wb_sunny_outlined : Icons.dark_mode_outlined),
+                title: Text(appAppearance.isNight ? 'حالت روز' : 'حالت شب'),
+                onTap: () => appAppearance.toggleMode(),
+              ),
+            ],
           ),
-          IconButton(
-            tooltip: 'Appearance settings',
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => AppearanceSettingsScreen(controller: appAppearance))),
-            icon: const Icon(Icons.palette_outlined),
-          ),
-          IconButton(
-            tooltip: 'About',
-            onPressed: () => showAboutDialog(
-              context: context,
-              applicationName: 'Aminbookhouse',
-              applicationVersion: '0.1.20',
-              applicationLegalese: 'Digital Bibliography Library',
-            ),
-            icon: const Icon(Icons.info_outline),
-          ),
-        ],
+        ),
       ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
             Center(
-              child: Image.asset(
-                'assets/brand/amin_publication_logo.png',
-                height: 154,
-                fit: BoxFit.contain,
-                filterQuality: FilterQuality.high,
-              ),
+              child: Image.asset('assets/brand/amin_publication_logo.png',
+                  height: 154, fit: BoxFit.contain,
+                  filterQuality: FilterQuality.high),
             ),
             const SizedBox(height: 14),
             const Text('Digital Bibliography Library',
@@ -86,7 +135,9 @@ class HomeScreen extends StatelessWidget {
             Align(
               alignment: AlignmentDirectional.centerEnd,
               child: TextButton.icon(
-                onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AdvancedSearchScreen())),
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => const AdvancedSearchScreen(),
+                )),
                 icon: const Icon(Icons.manage_search),
                 label: const Text('Advanced Search'),
               ),
@@ -105,22 +156,18 @@ class HomeScreen extends StatelessWidget {
                 childAspectRatio: 1.55,
               ),
               children: [
-                CategoryTile(
-                  icon: Icons.menu_book,
-                  title: 'Books',
-                  onTap: () => _openCatalog(context),
-                ),
-                CategoryTile(icon: Icons.article_outlined, title: 'Articles', onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ArticlesScreen()))),
-                CategoryTile(
-                  icon: Icons.translate,
-                  title: 'Languages',
-                  onTap: () => _openCatalog(context),
-                ),
-                CategoryTile(
-                  icon: Icons.public,
-                  title: 'Countries',
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CountriesScreen())),
-                ),
+                CategoryTile(icon: Icons.menu_book, title: 'Books',
+                    onTap: () => _openCatalog(context)),
+                CategoryTile(icon: Icons.translate, title: 'Languages',
+                    onTap: () => _openCatalog(context)),
+                CategoryTile(icon: Icons.tag, title: 'موضوعات و هشتگ‌ها',
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                      builder: (_) => const SubjectsScreen(),
+                    ))),
+                CategoryTile(icon: Icons.manage_search, title: 'Advanced Search',
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                      builder: (_) => const AdvancedSearchScreen(),
+                    ))),
               ],
             ),
             const SizedBox(height: 24),
@@ -130,18 +177,12 @@ class HomeScreen extends StatelessWidget {
                 onTap: () => _openCatalog(context),
                 child: const Padding(
                   padding: EdgeInsets.all(16),
-                  child: Row(
-                    children: [
-                      Icon(Icons.library_books_outlined, size: 30),
-                      SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          'Open the catalog of translated books and browse bibliographic records.',
-                        ),
-                      ),
-                      Icon(Icons.chevron_right),
-                    ],
-                  ),
+                  child: Row(children: [
+                    Icon(Icons.library_books_outlined, size: 30),
+                    SizedBox(width: 12),
+                    Expanded(child: Text('Open the catalog of translated books and browse bibliographic records.')),
+                    Icon(Icons.chevron_right),
+                  ]),
                 ),
               ),
             ),
