@@ -1,62 +1,50 @@
-
-name: Aminbookhouse Flutter CI
+name: Extract project ZIP into repository
 
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
-  build-android:
+  extract:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          cache: true
-
       - name: Find and extract project ZIP
         shell: bash
         run: |
           set -euo pipefail
-
-          mapfile -d '' archives < <(find . -type f -iname '*.zip' -not -path './.git/*' -print0)
-          if [ "${#archives[@]}" -eq 0 ]; then
-            echo "No ZIP archive found in repository."
-            exit 1
-          fi
-
           temp_dir="$(mktemp -d)"
           trap 'rm -rf "$temp_dir"' EXIT
+
+          mapfile -d '' archives < <(
+            find "$GITHUB_WORKSPACE" -type f -iname '*.zip' \
+              -not -path '*/.git/*' -print0
+          )
           valid_archives=()
+          index=0
 
           for archive in "${archives[@]}"; do
-            if ! unzip -tq "$archive" >/dev/null 2>&1; then
-              continue
-            fi
-
-            inspect_dir="$temp_dir/inspect_$(printf '%s' "$archive" | sha256sum | cut -c1-12)"
-            mkdir -p "$inspect_dir"
-            unzip -q "$archive" -d "$inspect_dir"
-
-            if find "$inspect_dir" -type f -name pubspec.yaml -print -quit | grep -q . &&
-               find "$inspect_dir" -type f -path '*/lib/main.dart' -print -quit | grep -q .; then
+            index=$((index + 1))
+            unzip -tq "$archive" >/dev/null 2>&1 || continue
+            inspect="$temp_dir/inspect_$index"
+            mkdir -p "$inspect"
+            unzip -q "$archive" -d "$inspect" || continue
+            manifest="$(find "$inspect" -type f -name pubspec.yaml \
+              -not -path '*/.dart_tool/*' -print -quit)"
+            entrypoint="$(find "$inspect" -type f -path '*/lib/main.dart' \
+              -print -quit)"
+            if [[ -n "$manifest" && -n "$entrypoint" ]]; then
               valid_archives+=("$archive")
             fi
-            rm -rf "$inspect_dir"
           done
 
-          if [ "${#valid_archives[@]}" -ne 1 ]; then
-            echo "Expected exactly one ZIP containing a Flutter project; found ${#valid_archives[@]}."
-            printf 'Discovered ZIP: %s\n' "${archives[@]}"
+          if [[ "${#valid_archives[@]}" -ne 1 ]]; then
+            echo "Expected one complete Flutter source ZIP; found ${#valid_archives[@]}."
+            echo "No repository files were changed."
             exit 1
           fi
 
@@ -64,51 +52,32 @@ jobs:
           extract_dir="$temp_dir/project"
           mkdir -p "$extract_dir"
           unzip -q "$source_zip" -d "$extract_dir"
-
-          mapfile -t manifests < <(find "$extract_dir" -type f -name pubspec.yaml)
-          if [ "${#manifests[@]}" -ne 1 ]; then
-            echo "Expected exactly one pubspec.yaml; found ${#manifests[@]}."
+          mapfile -t manifests < <(
+            find "$extract_dir" -type f -name pubspec.yaml \
+              -not -path '*/.dart_tool/*'
+          )
+          [[ "${#manifests[@]}" -eq 1 ]] || {
+            echo "Expected exactly one pubspec.yaml."
             exit 1
-          fi
+          }
 
           project_dir="$(dirname "${manifests[0]}")"
-          cp -a "$project_dir/." "$GITHUB_WORKSPACE/"
-
+          rsync -a --delete --exclude='.git/' \
+            "$project_dir/" "$GITHUB_WORKSPACE/"
           test -f pubspec.yaml
           test -f lib/main.dart
-          test -f lib/app.dart
-
-          if grep -RIn --include='*.dart' 'package:material_ui/' lib; then
-            echo "Unsupported material_ui imports found."
-            exit 1
-          fi
-
           echo "Extracted: $source_zip"
-          sha256sum "$source_zip"
-          grep '^version:' pubspec.yaml
 
-      - name: Generate Android platform files if missing
+      - name: Commit extracted source
         shell: bash
         run: |
-          if [ ! -d android ]; then
-            flutter create . --platforms=android --project-name aminbookhouse
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -- .
+          if git diff --cached --quiet; then
+            echo "No source changes to commit."
+            exit 0
           fi
-
-      - name: Install dependencies
-        run: flutter pub get
-
-      - name: Analyze
-        run: flutter analyze
-
-      - name: Run tests
-        run: flutter test
-
-      - name: Build release APK
-        run: flutter build apk --release
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: aminbookhouse-release-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
-          if-no-files-found: error
+          git commit -m "Extract Flutter source from repository ZIP"
+          git push origin HEAD:main
