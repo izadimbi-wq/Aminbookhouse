@@ -77,7 +77,7 @@ void main() {
       expect(find.text('Reports & Export'), findsOneWidget);
       expect(find.text('Settings'), findsOneWidget);
       expect(find.text('About'), findsOneWidget);
-      expect(find.text('Version 0.1.25+26'), findsOneWidget);
+      expect(find.text('Version 0.1.26+27'), findsOneWidget);
       expect(find.text('Last updated: 2026-11-28'), findsOneWidget);
     },
   );
