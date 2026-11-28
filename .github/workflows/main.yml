@@ -82,7 +82,6 @@ jobs:
             fi
 
             project_dir="$(dirname "${manifests[0]}")"
-            # Copy files without deleting unrelated repository content.
             cp -a "$project_dir/." "$GITHUB_WORKSPACE/"
             echo "Extracted project from: $source_zip"
             sha256sum "$source_zip"
@@ -105,6 +104,9 @@ jobs:
 
       - name: Install dependencies
         run: flutter pub get
+
+      - name: Generate Android launcher icons from the official Aminbookhouse logo
+        run: dart run flutter_launcher_icons
 
       - name: Analyze
         run: flutter analyze
