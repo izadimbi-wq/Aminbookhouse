@@ -10,7 +10,8 @@ import 'subjects_screen.dart';
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
-  static const _version = '0.1.21+22';
+  // Keep this value synchronized with the version in pubspec.yaml.
+  static const _version = '0.1.23+24';
   static const _updated = '2026-11-28';
 
   void _openCatalog(BuildContext context, {String query = ''}) {
@@ -34,16 +35,33 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
+  void _openReports(BuildContext context) {
+    // The catalog screen already provides real PDF, XLSX and print exports.
+    _openCatalog(context);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: false,
+        leading: Builder(
+          builder: (drawerContext) => IconButton(
+            tooltip: 'Open navigation menu',
+            icon: const Icon(Icons.menu),
+            onPressed: () => Scaffold.of(drawerContext).openDrawer(),
+          ),
+        ),
         title: Row(children: [
           Image.asset('assets/brand/amin_publication_logo.png',
               width: 38, height: 38, fit: BoxFit.contain),
           const SizedBox(width: 10),
-          const Text('Aminbookhouse',
-              style: TextStyle(fontWeight: FontWeight.bold)),
+          const Flexible(
+            child: Text('Aminbookhouse',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontWeight: FontWeight.bold)),
+          ),
         ]),
       ),
       drawer: Drawer(
@@ -52,7 +70,9 @@ class HomeScreen extends StatelessWidget {
             padding: EdgeInsets.zero,
             children: [
               DrawerHeader(
-                decoration: BoxDecoration(color: Theme.of(context).colorScheme.primaryContainer),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.primaryContainer,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.end,
@@ -60,18 +80,24 @@ class HomeScreen extends StatelessWidget {
                     Image.asset('assets/brand/amin_publication_logo.png',
                         height: 58, fit: BoxFit.contain),
                     const SizedBox(height: 8),
-                    const Text('Aminbookhouse', style: TextStyle(fontWeight: FontWeight.bold)),
+                    const Text('Aminbookhouse',
+                        style: TextStyle(fontWeight: FontWeight.bold)),
                     const Text('نسخه $_version'),
                   ],
                 ),
               ),
               ListTile(
+                leading: const Icon(Icons.home_outlined),
+                title: const Text('صفحه اصلی'),
+                onTap: () => Navigator.pop(context),
+              ),
+              ListTile(
                 leading: const Icon(Icons.assessment_outlined),
                 title: const Text('گزارش‌ها'),
-                subtitle: const Text('خروجی PDF، Excel و چاپ نتایج'),
+                subtitle: const Text('خروجی PDF، Excel و چاپ'),
                 onTap: () {
                   Navigator.pop(context);
-                  _openCatalog(context);
+                  _openReports(context);
                 },
               ),
               ListTile(
@@ -93,7 +119,9 @@ class HomeScreen extends StatelessWidget {
               ),
               const Divider(),
               ListTile(
-                leading: Icon(appAppearance.isNight ? Icons.wb_sunny_outlined : Icons.dark_mode_outlined),
+                leading: Icon(appAppearance.isNight
+                    ? Icons.wb_sunny_outlined
+                    : Icons.dark_mode_outlined),
                 title: Text(appAppearance.isNight ? 'حالت روز' : 'حالت شب'),
                 onTap: () => appAppearance.toggleMode(),
               ),
@@ -107,7 +135,8 @@ class HomeScreen extends StatelessWidget {
           children: [
             Center(
               child: Image.asset('assets/brand/amin_publication_logo.png',
-                  height: 154, fit: BoxFit.contain,
+                  height: 154,
+                  fit: BoxFit.contain,
                   filterQuality: FilterQuality.high),
             ),
             const SizedBox(height: 14),
@@ -135,9 +164,11 @@ class HomeScreen extends StatelessWidget {
             Align(
               alignment: AlignmentDirectional.centerEnd,
               child: TextButton.icon(
-                onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                  builder: (_) => const AdvancedSearchScreen(),
-                )),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const AdvancedSearchScreen(),
+                  ),
+                ),
                 icon: const Icon(Icons.manage_search),
                 label: const Text('Advanced Search'),
               ),
@@ -160,14 +191,24 @@ class HomeScreen extends StatelessWidget {
                     onTap: () => _openCatalog(context)),
                 CategoryTile(icon: Icons.translate, title: 'Languages',
                     onTap: () => _openCatalog(context)),
-                CategoryTile(icon: Icons.tag, title: 'موضوعات و هشتگ‌ها',
-                    onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                CategoryTile(
+                  icon: Icons.tag,
+                  title: 'موضوعات و هشتگ‌ها',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
                       builder: (_) => const SubjectsScreen(),
-                    ))),
-                CategoryTile(icon: Icons.manage_search, title: 'Advanced Search',
-                    onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                    ),
+                  ),
+                ),
+                CategoryTile(
+                  icon: Icons.manage_search,
+                  title: 'Advanced Search',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
                       builder: (_) => const AdvancedSearchScreen(),
-                    ))),
+                    ),
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 24),
@@ -180,7 +221,11 @@ class HomeScreen extends StatelessWidget {
                   child: Row(children: [
                     Icon(Icons.library_books_outlined, size: 30),
                     SizedBox(width: 12),
-                    Expanded(child: Text('Open the catalog of translated books and browse bibliographic records.')),
+                    Expanded(
+                      child: Text(
+                        'Open the catalog of translated books and browse bibliographic records.',
+                      ),
+                    ),
                     Icon(Icons.chevron_right),
                   ]),
                 ),
