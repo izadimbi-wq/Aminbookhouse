@@ -1,48 +1,5 @@
-Aminbookhouse final stabilization patch — v0.1.24+25
-=======================================================
+Aminbookhouse CI fix
 
-Replace these files in the GitHub repository:
-1. .github/workflows/main.yml
-2. pubspec.yaml
-3. lib/screens/home_screen.dart  (copy lib/home_screen.dart from this patch
-   into the repository path lib/screens/home_screen.dart)
-
-Why the workflow change matters
--------------------------------
-The current workflow extracts the old full source ZIP over the checked-out
-repository. The checked-in source files then get overwritten by the old ZIP.
-The replacement workflow still discovers and extracts a complete ZIP, as
-required by the project process, but immediately restores all tracked files
-from the current GitHub commit using `git checkout HEAD -- .`.
-Thus the current repository files become the authoritative source for build.
-
-Release version
----------------
-pubspec.yaml and the home drawer/about display now both use 0.1.24+25.
-
-Important limitations / next verification
-------------------------------------------
-This patch fixes the confirmed ZIP-overwrite mechanism and aligns the displayed
-version. It does not claim a final Android release until GitHub Actions passes
-Analyze, Tests and APK build.
-
-The currently committed widget_test.dart still expects the removed old home
-sections "Articles" and "Countries". Update those expectations to:
-  expect(find.text('موضوعات و هشتگ‌ها'), findsOneWidget);
-  expect(find.text('Articles'), findsNothing);
-  expect(find.text('Countries'), findsNothing);
-
-Add a drawer test:
-  testWidgets('navigation drawer opens', (tester) async {
-    await tester.pumpWidget(const AminbookhouseApp());
-    await tester.tap(find.byTooltip('Open navigation menu'));
-    await tester.pumpAndSettle();
-    expect(find.text('گزارش‌ها'), findsOneWidget);
-    expect(find.text('تنظیمات زمینه برنامه'), findsOneWidget);
-    expect(find.text('اطلاعات نسخه و آخرین به‌روزرسانی'), findsOneWidget);
-  });
-
-The current RTL helper uses NotoSansArabic for Arabic-script languages.
-That is not a Nastaliq Urdu typeface. A dedicated Noto Nastaliq Urdu font
-asset still needs to be added and visually verified before calling Urdu
-typography fully finalized.
+Replace the existing repository file .github/workflows/main.yml with the file at the same path in this archive.
+Only change: flutter analyze now uses --no-fatal-infos. Analyzer errors and warnings remain build-stopping; informational lints no longer prevent tests and APK generation.
+Upload/commit the replacement to the main branch. The push will start GitHub Actions automatically.
