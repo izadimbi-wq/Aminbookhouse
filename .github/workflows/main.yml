@@ -22,7 +22,9 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Discover and extract the Flutter project ZIP
+      # The repository ZIP is extracted as requested, but tracked files
+      # committed directly to GitHub always take precedence over old ZIP files.
+      - name: Discover and extract the complete Flutter source ZIP
         shell: bash
         run: |
           set -euo pipefail
@@ -38,32 +40,22 @@ jobs:
           index=0
           for archive in "${archives[@]}"; do
             index=$((index + 1))
-            if ! unzip -tq "$archive" >/dev/null 2>&1; then
-              echo "Skipping invalid ZIP: $archive"
-              continue
-            fi
-
+            unzip -tq "$archive" >/dev/null 2>&1 || continue
             inspect_dir="$temp_dir/inspect_$index"
             mkdir -p "$inspect_dir"
-            if ! unzip -q "$archive" -d "$inspect_dir"; then
-              continue
-            fi
+            unzip -q "$archive" -d "$inspect_dir" || continue
 
             manifest="$(find "$inspect_dir" -type f -name pubspec.yaml \
               -not -path '*/.dart_tool/*' -print -quit)"
             entrypoint="$(find "$inspect_dir" -type f -path '*/lib/main.dart' \
               -print -quit)"
-
             if [[ -n "$manifest" && -n "$entrypoint" ]]; then
               valid_archives+=("$archive")
-              echo "Complete Flutter source archive: $archive"
-            else
-              echo "Not a full Flutter source archive: $archive"
             fi
           done
 
           if [[ "${#valid_archives[@]}" -gt 1 ]]; then
-            echo "More than one full Flutter ZIP found; refusing to guess."
+            echo "More than one complete Flutter source ZIP found; refusing to guess."
             printf ' - %s\n' "${valid_archives[@]}"
             exit 1
           elif [[ "${#valid_archives[@]}" -eq 1 ]]; then
@@ -76,24 +68,32 @@ jobs:
               find "$extract_dir" -type f -name pubspec.yaml \
                 -not -path '*/.dart_tool/*'
             )
-            if [[ "${#manifests[@]}" -ne 1 ]]; then
-              echo "Expected exactly one pubspec.yaml; found ${#manifests[@]}."
+            [[ "${#manifests[@]}" -eq 1 ]] || {
+              echo "Expected exactly one pubspec.yaml."
               exit 1
-            fi
+            }
 
             project_dir="$(dirname "${manifests[0]}")"
             cp -a "$project_dir/." "$GITHUB_WORKSPACE/"
-            echo "Extracted project from: $source_zip"
+            echo "Extracted source archive: $source_zip"
             sha256sum "$source_zip"
           else
-            echo "No complete Flutter ZIP found; using source already checked out."
+            echo "No complete source ZIP found; using repository source."
           fi
+
+          # CRITICAL: restore every tracked file from the checked-out commit.
+          # This prevents an older ZIP archive from overwriting newer source.
+          git checkout HEAD -- .
 
           test -f pubspec.yaml
           test -f lib/main.dart
           test -f lib/app.dart
-          echo "Project version:"
+          echo "Effective source version:"
           grep '^version:' pubspec.yaml
+          echo "Effective source commit:"
+          git rev-parse HEAD
+          echo "Home screen source hash:"
+          sha256sum lib/screens/home_screen.dart
 
       - name: Generate Android platform files if missing
         shell: bash
@@ -117,9 +117,19 @@ jobs:
       - name: Build release APK
         run: flutter build apk --release
 
+      - name: Verify APK exists and report size
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk="build/app/outputs/flutter-apk/app-release.apk"
+          test -s "$apk"
+          ls -lh "$apk"
+          sha256sum "$apk"
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: aminbookhouse-release-apk
+          name: aminbookhouse-release-apk-v0.1.24-25
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
+          retention-days: 30
