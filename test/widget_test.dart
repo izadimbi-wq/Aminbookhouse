@@ -54,10 +54,10 @@ void main() {
 
       expect(find.text('Aminbookhouse'), findsOneWidget);
       expect(find.text('Digital Bibliography Library'), findsOneWidget);
-      expect(find.text('Browse the catalog'), findsOneWidget);
+      expect(find.text('Browse the Catalog'), findsOneWidget);
       expect(find.text('Books'), findsOneWidget);
       expect(find.text('Languages'), findsOneWidget);
-      expect(find.text('موضوعات و هشتگ‌ها'), findsOneWidget);
+      expect(find.text('Subjects & Hashtags'), findsOneWidget);
       expect(find.text('Advanced Search'), findsNWidgets(2));
 
       // Removed sections must not appear.
@@ -74,12 +74,11 @@ void main() {
       await tester.tap(find.byTooltip('Open navigation menu'));
       await tester.pumpAndSettle();
 
-      expect(find.text('گزارش‌ها'), findsOneWidget);
-      expect(find.text('تنظیمات زمینه برنامه'), findsOneWidget);
-      expect(
-        find.text('اطلاعات نسخه و آخرین به‌روزرسانی'),
-        findsOneWidget,
-      );
+      expect(find.text('Reports & Export'), findsOneWidget);
+      expect(find.text('Settings'), findsOneWidget);
+      expect(find.text('About'), findsOneWidget);
+      expect(find.text('Version 0.1.25+26'), findsOneWidget);
+      expect(find.text('Last updated: 2026-11-28'), findsOneWidget);
     },
   );
 
