@@ -79,7 +79,15 @@ class HomeScreen extends StatelessWidget {
         const SizedBox(height: 6), const Text('Browse the Catalog', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)), const SizedBox(height: 10),
         GridView(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, mainAxisSpacing: 9, crossAxisSpacing: 9, childAspectRatio: compact ? 1.9 : 1.7), children: [
           CategoryTile(icon: Icons.menu_book, title: 'Books', onTap: () => _openCatalog(context)),
-          CategoryTile(icon: Icons.translate, title: 'Languages', onTap: () => _openCatalog(context)),
+          CategoryTile(
+  icon: Icons.translate,
+  title: 'Languages',
+  onTap: () => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => const LanguageScreen(),
+    ),
+  ),
+),
           CategoryTile(icon: Icons.tag, title: 'Subjects & Hashtags', onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SubjectsScreen()))),
           CategoryTile(icon: Icons.manage_search, title: 'Advanced Search', onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AdvancedSearchScreen()))),
         ]),
