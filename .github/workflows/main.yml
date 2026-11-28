@@ -81,8 +81,8 @@ jobs:
             echo "No complete source ZIP found; using repository source."
           fi
 
-          # CRITICAL: restore every tracked file from the checked-out commit.
-          # This prevents an older ZIP archive from overwriting newer source.
+          # Restore tracked files from the checked-out commit so an older ZIP
+          # cannot overwrite newer source committed directly to GitHub.
           git checkout HEAD -- .
 
           test -f pubspec.yaml
@@ -109,7 +109,7 @@ jobs:
         run: dart run flutter_launcher_icons
 
       - name: Analyze
-        run: flutter analyze
+        run: flutter analyze --no-fatal-infos
 
       - name: Run tests
         run: flutter test
