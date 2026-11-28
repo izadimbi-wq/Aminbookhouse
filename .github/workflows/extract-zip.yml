@@ -1,4 +1,4 @@
-name: Extract project ZIP into repository
+name: Extract Flutter project ZIP safely
 
 on:
   workflow_dispatch:
@@ -13,7 +13,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Find and extract project ZIP
+      - name: Find and extract the complete project ZIP
         shell: bash
         run: |
           set -euo pipefail
@@ -30,12 +30,13 @@ jobs:
           for archive in "${archives[@]}"; do
             index=$((index + 1))
             unzip -tq "$archive" >/dev/null 2>&1 || continue
-            inspect="$temp_dir/inspect_$index"
-            mkdir -p "$inspect"
-            unzip -q "$archive" -d "$inspect" || continue
-            manifest="$(find "$inspect" -type f -name pubspec.yaml \
+            inspect_dir="$temp_dir/inspect_$index"
+            mkdir -p "$inspect_dir"
+            unzip -q "$archive" -d "$inspect_dir" || continue
+
+            manifest="$(find "$inspect_dir" -type f -name pubspec.yaml \
               -not -path '*/.dart_tool/*' -print -quit)"
-            entrypoint="$(find "$inspect" -type f -path '*/lib/main.dart' \
+            entrypoint="$(find "$inspect_dir" -type f -path '*/lib/main.dart' \
               -print -quit)"
             if [[ -n "$manifest" && -n "$entrypoint" ]]; then
               valid_archives+=("$archive")
@@ -43,7 +44,7 @@ jobs:
           done
 
           if [[ "${#valid_archives[@]}" -ne 1 ]]; then
-            echo "Expected one complete Flutter source ZIP; found ${#valid_archives[@]}."
+            echo "Expected exactly one complete Flutter source ZIP; found ${#valid_archives[@]}."
             echo "No repository files were changed."
             exit 1
           fi
@@ -52,6 +53,7 @@ jobs:
           extract_dir="$temp_dir/project"
           mkdir -p "$extract_dir"
           unzip -q "$source_zip" -d "$extract_dir"
+
           mapfile -t manifests < <(
             find "$extract_dir" -type f -name pubspec.yaml \
               -not -path '*/.dart_tool/*'
@@ -62,22 +64,23 @@ jobs:
           }
 
           project_dir="$(dirname "${manifests[0]}")"
-          rsync -a --delete --exclude='.git/' \
-            "$project_dir/" "$GITHUB_WORKSPACE/"
+          # Intentionally no rsync --delete: preserve repository files not in the archive.
+          cp -a "$project_dir/." "$GITHUB_WORKSPACE/"
+
           test -f pubspec.yaml
           test -f lib/main.dart
-          echo "Extracted: $source_zip"
+          echo "Successfully extracted: $source_zip"
 
-      - name: Commit extracted source
+      - name: Commit extracted project files
         shell: bash
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A -- .
+          git add -A
           if git diff --cached --quiet; then
-            echo "No source changes to commit."
+            echo "No changes to commit."
             exit 0
           fi
-          git commit -m "Extract Flutter source from repository ZIP"
+          git commit -m "Extract Flutter project from repository ZIP"
           git push origin HEAD:main

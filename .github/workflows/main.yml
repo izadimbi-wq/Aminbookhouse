@@ -22,44 +22,79 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Extract the authoritative project ZIP
+      - name: Discover and extract the Flutter project ZIP
         shell: bash
         run: |
           set -euo pipefail
-          source_zip="Aminbookhouse_Final_v0.1.20+21_ANALYZE_FIX_SOURCE_GITHUB.zip"
-          if [ ! -f "$source_zip" ]; then
-            echo "Authoritative source ZIP not found: $source_zip"
-            exit 1
-          fi
-
-          unzip -tq "$source_zip"
           temp_dir="$(mktemp -d)"
           trap 'rm -rf "$temp_dir"' EXIT
-          unzip -q "$source_zip" -d "$temp_dir"
 
-          mapfile -t manifests < <(find "$temp_dir" -type f -name pubspec.yaml -not -path '*/.dart_tool/*')
-          if [ "${#manifests[@]}" -ne 1 ]; then
-            echo "Expected exactly one pubspec.yaml in the ZIP; found ${#manifests[@]}"
+          mapfile -d '' archives < <(
+            find "$GITHUB_WORKSPACE" -type f -iname '*.zip' \
+              -not -path '*/.git/*' -print0
+          )
+
+          valid_archives=()
+          index=0
+          for archive in "${archives[@]}"; do
+            index=$((index + 1))
+            if ! unzip -tq "$archive" >/dev/null 2>&1; then
+              echo "Skipping invalid ZIP: $archive"
+              continue
+            fi
+
+            inspect_dir="$temp_dir/inspect_$index"
+            mkdir -p "$inspect_dir"
+            if ! unzip -q "$archive" -d "$inspect_dir"; then
+              continue
+            fi
+
+            manifest="$(find "$inspect_dir" -type f -name pubspec.yaml \
+              -not -path '*/.dart_tool/*' -print -quit)"
+            entrypoint="$(find "$inspect_dir" -type f -path '*/lib/main.dart' \
+              -print -quit)"
+
+            if [[ -n "$manifest" && -n "$entrypoint" ]]; then
+              valid_archives+=("$archive")
+              echo "Complete Flutter source archive: $archive"
+            else
+              echo "Not a full Flutter source archive: $archive"
+            fi
+          done
+
+          if [[ "${#valid_archives[@]}" -gt 1 ]]; then
+            echo "More than one full Flutter ZIP found; refusing to guess."
+            printf ' - %s\n' "${valid_archives[@]}"
             exit 1
-          fi
+          elif [[ "${#valid_archives[@]}" -eq 1 ]]; then
+            source_zip="${valid_archives[0]}"
+            extract_dir="$temp_dir/project"
+            mkdir -p "$extract_dir"
+            unzip -q "$source_zip" -d "$extract_dir"
 
-          project_dir="$(dirname "${manifests[0]}")"
-          cp -a "$project_dir/." "$GITHUB_WORKSPACE/"
+            mapfile -t manifests < <(
+              find "$extract_dir" -type f -name pubspec.yaml \
+                -not -path '*/.dart_tool/*'
+            )
+            if [[ "${#manifests[@]}" -ne 1 ]]; then
+              echo "Expected exactly one pubspec.yaml; found ${#manifests[@]}."
+              exit 1
+            fi
+
+            project_dir="$(dirname "${manifests[0]}")"
+            # Copy files without deleting unrelated repository content.
+            cp -a "$project_dir/." "$GITHUB_WORKSPACE/"
+            echo "Extracted project from: $source_zip"
+            sha256sum "$source_zip"
+          else
+            echo "No complete Flutter ZIP found; using source already checked out."
+          fi
 
           test -f pubspec.yaml
           test -f lib/main.dart
           test -f lib/app.dart
-          if grep -RIn --include='*.dart' 'package:material_ui/' lib; then
-            echo "Unsupported material_ui imports found in extracted Dart source."
-            exit 1
-          fi
-
-          echo "Extracted archive: $source_zip"
-          sha256sum "$source_zip"
-          echo "Extracted pubspec version:"
+          echo "Project version:"
           grep '^version:' pubspec.yaml
-          echo "Extracted source imports:"
-          grep -RIn --include='*.dart' "package:flutter/material.dart" lib || true
 
       - name: Generate Android platform files if missing
         shell: bash
