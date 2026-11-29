@@ -1,3 +1,4 @@
+
 import '../models/book.dart';
 
 class SubjectDefinition {
@@ -6,89 +7,108 @@ class SubjectDefinition {
     required this.title,
     required this.tags,
     required this.keywords,
+    required this.languageCode,
   });
 
   final String id;
   final String title;
   final List<String> tags;
   final List<String> keywords;
+  final String languageCode;
 
   bool matches(Book book) {
-    final text = '${book.title} ${book.persianTitle ?? ''}'.toLowerCase();
-    return keywords.any((word) => text.contains(word.toLowerCase()));
+    if (book.languageCode != languageCode) return false;
+
+    final values = _subjectValues(book.subjects);
+    return values.any(
+      (value) => keywords.any(
+        (keyword) => _normalize(value) == _normalize(keyword),
+      ),
+    );
   }
 }
 
-/// Controlled subject vocabulary. Matching uses only words present in the
-/// catalog title fields; no book is assigned a subject from outside metadata.
-const subjectDefinitions = <SubjectDefinition>[
-  SubjectDefinition(
-    id: 'quran',
-    title: 'قرآن و معارف اسلامی',
-    tags: ['#قرآن', '#توحید', '#اسلام', '#معارف_اسلامی'],
-    keywords: ['قرآن', 'quran', 'qur’an', 'qur an', 'monotheism', 'توحید', 'اسلام', 'islam'],
-  ),
-  SubjectDefinition(
-    id: 'ahl_al_bayt',
-    title: 'اهل‌بیت و تاریخ اسلام',
-    tags: ['#اهل_بیت', '#پیامبر', '#امام_علی', '#تاریخ_اسلام'],
-    keywords: ['اهل بیت', 'ahl al-bayt', 'prophet', 'پیامبر', 'امام علی', 'imam ali', 'حسین', 'حسن', 'history of islam'],
-  ),
-  SubjectDefinition(
-    id: 'leadership',
-    title: 'رهبری و اندیشه سیاسی',
-    tags: ['#رهبری', '#ولایت', '#اندیشه_سیاسی', '#حکومت'],
-    keywords: ['رهبری', 'leadership', 'ولایت', 'حکومت', 'government', 'political thought', 'اندیشه سیاسی'],
-  ),
-  SubjectDefinition(
-    id: 'revolution',
-    title: 'انقلاب اسلامی',
-    tags: ['#انقلاب_اسلامی', '#امام_خمینی', '#بیداری_اسلامی'],
-    keywords: ['انقلاب اسلامی', 'islamic revolution', 'امام خمینی', 'خمینی', 'خمین', 'islamic awakening'],
-  ),
-  SubjectDefinition(
-    id: 'palestine',
-    title: 'فلسطین و مقاومت',
-    tags: ['#فلسطین', '#قدس', '#مقاومت', '#غزه'],
-    keywords: ['فلسطین', 'palestine', 'قدس', 'jerusalem', 'غزه', 'gaza', 'مقاومت', 'resistance', 'الاقصی', 'aqsa'],
-  ),
-  SubjectDefinition(
-    id: 'women_family',
-    title: 'زن، خانواده و جامعه',
-    tags: ['#زن', '#خانواده', '#حقوق_زن', '#جامعه'],
-    keywords: ['زن', 'women', 'woman', 'femme', 'family', 'خانواده', 'حقوق المرأة', 'حقوق زن'],
-  ),
-  SubjectDefinition(
-    id: 'youth_education',
-    title: 'جوانان و تربیت',
-    tags: ['#جوانان', '#تربیت', '#آموزش', '#دانشجو'],
-    keywords: ['جوان', 'youth', 'جوانان', 'تربیت', 'education', 'آموزش', 'دانشجو', 'student'],
-  ),
-  SubjectDefinition(
-    id: 'ethics_spirituality',
-    title: 'اخلاق و معنویت',
-    tags: ['#اخلاق', '#معنویت', '#عرفان', '#عبادت'],
-    keywords: ['اخلاق', 'ethics', 'معنویت', 'spiritual', 'عرفان', 'عبادت', 'worship', 'prayer'],
-  ),
-  SubjectDefinition(
-    id: 'economy_justice',
-    title: 'اقتصاد و عدالت',
-    tags: ['#اقتصاد', '#عدالت', '#کار', '#پیشرفت'],
-    keywords: ['اقتصاد', 'economy', 'عدالت', 'justice', 'کار', 'work', 'پیشرفت', 'development'],
-  ),
-  SubjectDefinition(
-    id: 'international',
-    title: 'روابط بین‌الملل و جهان اسلام',
-    tags: ['#روابط_بین_الملل', '#جهان_اسلام', '#وحدت'],
-    keywords: ['بین الملل', 'international', 'جهان اسلام', 'muslim world', 'وحدت', 'unity', 'foreign policy'],
-  ),
-];
+String _normalize(String value) {
+  return value
+      .trim()
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .replaceAll(RegExp(r'^#+'), '')
+      .toLowerCase();
+}
+
+/// Subjects are read from the bibliographic subjects field.
+/// No Persian fallback vocabulary or title-based guessing is used.
+List<String> _subjectValues(String? raw) {
+  if (raw == null || raw.trim().isEmpty) return const [];
+
+  final value = raw.trim();
+
+  // Support JSON arrays stored as text, as well as common spreadsheet separators.
+  if (value.startsWith('[') && value.endsWith(']')) {
+    try {
+      final inner = value.substring(1, value.length - 1);
+      return inner
+          .split(',')
+          .map((item) => item.trim())
+          .map((item) => item.replaceAll(RegExp(r'''^["']|["']$'''), ''))
+          .where((item) => item.isNotEmpty)
+          .toList(growable: false);
+    } catch (_) {
+      // Fall through to delimiter-based parsing.
+    }
+  }
+
+  return value
+      .split(RegExp(r'[,;|\n\r]+'))
+      .map((item) => item.trim())
+      .where((item) => item.isNotEmpty)
+      .toList(growable: false);
+}
 
 Map<SubjectDefinition, List<Book>> classifyBooks(List<Book> books) {
-  final result = <SubjectDefinition, List<Book>>{};
-  for (final subject in subjectDefinitions) {
-    final matches = books.where(subject.matches).toList(growable: false);
-    if (matches.isNotEmpty) result[subject] = matches;
+  final grouped = <String, List<Book>>{};
+  final labels = <String, String>{};
+  final languages = <String, String>{};
+
+  for (final book in books) {
+    final languageCode = (book.languageCode ?? '').trim().toLowerCase();
+    if (languageCode.isEmpty) continue;
+
+    for (final subject in _subjectValues(book.subjects)) {
+      final normalized = _normalize(subject);
+      if (normalized.isEmpty) continue;
+
+      final key = '$languageCode::$normalized';
+      grouped.putIfAbsent(key, () => <Book>[]);
+
+      if (!grouped[key]!.any((item) => item.id == book.id)) {
+        grouped[key]!.add(book);
+      }
+
+      labels[key] = subject.trim();
+      languages[key] = languageCode;
+    }
   }
+
+  final result = <SubjectDefinition, List<Book>>{};
+
+  final keys = grouped.keys.toList()
+    ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+
+  for (final key in keys) {
+    final label = labels[key]!;
+    final languageCode = languages[key]!;
+
+    final definition = SubjectDefinition(
+      id: key,
+      title: label,
+      tags: [label.startsWith('#') ? label : '#$label'],
+      keywords: [label],
+      languageCode: languageCode,
+    );
+
+    result[definition] = List<Book>.unmodifiable(grouped[key]!);
+  }
+
   return result;
 }
