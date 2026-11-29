@@ -5,6 +5,7 @@ class Book {
   const Book({
     required this.id,
     required this.title,
+    this.catalogId,
     this.originalTitle,
     this.persianTitle,
     this.language,
@@ -23,7 +24,15 @@ class Book {
     this.subjects,
   });
 
+  /// Internal database identifier.
+  ///
+  /// This ID remains unchanged to preserve database relations,
+  /// saved summaries, and existing PDF mappings.
   final String id;
+
+  /// Short public catalog identifier, such as AR001 or EN001.
+  final String? catalogId;
+
   final String title;
   final String? originalTitle;
   final String? persianTitle;
