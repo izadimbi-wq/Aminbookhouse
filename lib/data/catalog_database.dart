@@ -224,7 +224,9 @@ class CatalogDatabase {
       }
 
       final match = RegExp(
-        '^${RegExp.escape(prefix)}(\\d{3,4})$',
+     final match = RegExp(
+  '^${RegExp.escape(prefix)}(\\d{3,4})\$',
+).firstMatch(current);
       ).firstMatch(current);
       if (match == null) {
         throw StateError(
@@ -281,7 +283,9 @@ class CatalogDatabase {
 
       final currentCatalogId = (row['catalog_id'] as String?)?.trim();
       if (currentCatalogId == null || currentCatalogId.isEmpty) continue;
-
+final pattern = RegExp(
+  '^${RegExp.escape(prefix)}(\\d{3})\$',
+);
       final pattern = RegExp(
         '^${RegExp.escape(prefix)}(\\d{3})$',
       );
