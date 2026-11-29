@@ -157,10 +157,10 @@ void main() {
   });
 
   testWidgets(
-    'book details hide summary section when no summary exists',
+    'book details never expose internal ID when public ID is missing',
     (WidgetTester tester) async {
       const book = Book(
-        id: 'test-book',
+        id: 'internal-test-book',
         title: 'Test bibliographic record',
         language: 'English',
       );
@@ -171,13 +171,10 @@ void main() {
         ),
       );
 
-      expect(
-        find.text('Test bibliographic record'),
-        findsOneWidget,
-      );
-
+      expect(find.text('Test bibliographic record'), findsOneWidget);
       expect(find.text('Book ID'), findsOneWidget);
-      expect(find.text('test-book'), findsOneWidget);
+      expect(find.text('Not assigned'), findsOneWidget);
+      expect(find.text('internal-test-book'), findsNothing);
 
       expect(find.text('Read the book'), findsOneWidget);
       expect(find.text('Summary & Description'), findsNothing);
@@ -194,6 +191,29 @@ void main() {
       );
 
       expect(find.text('Read PDF'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'book details display public catalog ID instead of internal ID',
+    (WidgetTester tester) async {
+      const book = Book(
+        id: 'internal-ar-edition-001',
+        catalogId: 'AR0001',
+        title: 'Arabic edition',
+        language: 'Arabic',
+        languageCode: 'ar',
+      );
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: BookDetailScreen(book: book),
+        ),
+      );
+
+      expect(find.text('Book ID'), findsOneWidget);
+      expect(find.text('AR0001'), findsOneWidget);
+      expect(find.text('internal-ar-edition-001'), findsNothing);
     },
   );
 
@@ -216,6 +236,7 @@ void main() {
       await tester.ensureVisible(
         find.text('This is a test book summary.'),
       );
+
       await tester.pumpAndSettle();
 
       expect(find.text('Summary & Description'), findsOneWidget);
