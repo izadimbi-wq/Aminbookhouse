@@ -14,9 +14,9 @@ import 'subjects_screen.dart';
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
-  static const _version = '0.1.26+27';
-  static const _updated = '2026-11-28';
-  static const _logo = 'assets/brand/amin_publication_logo.png';
+  static const _version = '0.1.27+28';
+  static const _updated = '2026-11-29';
+  static const _logo = 'assets/brand/1000175512.png';
 
   void _openCatalog(BuildContext context, {String query = ''}) {
     Navigator.of(context).push(
@@ -85,11 +85,18 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final compact = MediaQuery.sizeOf(context).height < 760;
+    final screen = MediaQuery.sizeOf(context);
+    final height = screen.height;
+    final compact = height < 760;
+    final veryCompact = height < 680;
+
+    final horizontalPadding = veryCompact ? 12.0 : compact ? 14.0 : 18.0;
+    final logoHeight = veryCompact ? 76.0 : compact ? 92.0 : 112.0;
+    final sectionGap = veryCompact ? 8.0 : compact ? 10.0 : 14.0;
 
     return Scaffold(
       appBar: AppBar(
-        toolbarHeight: 56,
+        toolbarHeight: 54,
         automaticallyImplyLeading: false,
         leading: Builder(
           builder: (ctx) => IconButton(
@@ -107,6 +114,8 @@ class HomeScreen extends StatelessWidget {
               height: 34,
               fit: BoxFit.contain,
               filterQuality: FilterQuality.high,
+              errorBuilder: (_, __, ___) =>
+                  const Icon(Icons.menu_book, size: 30),
             ),
             const SizedBox(width: 8),
             const Flexible(
@@ -143,6 +152,8 @@ class HomeScreen extends StatelessWidget {
                       height: 48,
                       fit: BoxFit.contain,
                       filterQuality: FilterQuality.high,
+                      errorBuilder: (_, __, ___) =>
+                          const Icon(Icons.menu_book, size: 42),
                     ),
                     const SizedBox(height: 6),
                     const Text(
@@ -153,23 +164,18 @@ class HomeScreen extends StatelessWidget {
                   ],
                 ),
               ),
-
               ListTile(
                 leading: const Icon(Icons.home_outlined),
                 title: const Text('Home'),
                 onTap: () => Navigator.pop(context),
               ),
-
               ExpansionTile(
                 leading: const Icon(Icons.assessment_outlined),
                 title: const Text('Reports & Export'),
                 children: [
                   ListTile(
                     contentPadding:
-                        const EdgeInsetsDirectional.only(
-                      start: 72,
-                      end: 16,
-                    ),
+                        const EdgeInsetsDirectional.only(start: 72, end: 16),
                     leading: const Icon(Icons.table_chart_outlined),
                     title: const Text('Excel Export'),
                     onTap: () {
@@ -179,10 +185,7 @@ class HomeScreen extends StatelessWidget {
                   ),
                   ListTile(
                     contentPadding:
-                        const EdgeInsetsDirectional.only(
-                      start: 72,
-                      end: 16,
-                    ),
+                        const EdgeInsetsDirectional.only(start: 72, end: 16),
                     leading: const Icon(Icons.picture_as_pdf_outlined),
                     title: const Text('PDF Export'),
                     onTap: () {
@@ -192,10 +195,7 @@ class HomeScreen extends StatelessWidget {
                   ),
                   ListTile(
                     contentPadding:
-                        const EdgeInsetsDirectional.only(
-                      start: 72,
-                      end: 16,
-                    ),
+                        const EdgeInsetsDirectional.only(start: 72, end: 16),
                     leading: const Icon(Icons.print_outlined),
                     title: const Text('Print'),
                     onTap: () {
@@ -205,7 +205,6 @@ class HomeScreen extends StatelessWidget {
                   ),
                 ],
               ),
-
               ListTile(
                 leading: const Icon(Icons.palette_outlined),
                 title: const Text('Settings'),
@@ -214,19 +213,16 @@ class HomeScreen extends StatelessWidget {
                   _openAppearance(context);
                 },
               ),
-
               ListTile(
                 leading: const Icon(Icons.info_outline),
                 title: const Text('About'),
-                subtitle: const Text('Last updated: 2026-11-28'),
+                subtitle: const Text('Last updated: 2026-11-29'),
                 onTap: () {
                   Navigator.pop(context);
                   _showAbout(context);
                 },
               ),
-
               const Divider(),
-
               ListTile(
                 leading: Icon(
                   appAppearance.isNight
@@ -244,161 +240,164 @@ class HomeScreen extends StatelessWidget {
       ),
 
       body: SafeArea(
-        child: ListView(
-          padding: EdgeInsets.all(compact ? 14 : 18),
-          children: [
-            Center(
-              child: Image.asset(
-                _logo,
-                height: compact ? 104 : 124,
-                fit: BoxFit.contain,
-                filterQuality: FilterQuality.high,
-              ),
-            ),
-
-            SizedBox(height: compact ? 8 : 12),
-
-            const Text(
-              'Digital Bibliography Library',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 21,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-
-            const SizedBox(height: 5),
-
-            Text(
-              'Explore translated publications across languages.',
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
-
-            SizedBox(height: compact ? 14 : 18),
-
-            TextField(
-              textInputAction: TextInputAction.search,
-              decoration: InputDecoration(
-                hintText:
-                    'Search titles, authors, translators, editors...',
-                prefixIcon: const Icon(Icons.search),
-                filled: true,
-                fillColor: Theme.of(context).cardColor,
-                isDense: true,
-                contentPadding:
-                    const EdgeInsets.symmetric(vertical: 12),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: BorderSide.none,
-                ),
-              ),
-              onSubmitted: (v) => _openCatalog(context, query: v),
-            ),
-
-            Align(
-              alignment: AlignmentDirectional.centerEnd,
-              child: TextButton.icon(
-                onPressed: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const AdvancedSearchScreen(),
-                    ),
-                  );
-                },
-                icon: const Icon(Icons.manage_search, size: 19),
-                label: const Text('Advanced Search'),
-              ),
-            ),
-
-            const SizedBox(height: 6),
-
-            const Text(
-              'Browse the Catalog',
-              style: TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-
-            const SizedBox(height: 10),
-
-            GridView(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              gridDelegate:
-                  SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                mainAxisSpacing: 9,
-                crossAxisSpacing: 9,
-                childAspectRatio: compact ? 1.9 : 1.7,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return ListView(
+              padding: EdgeInsets.symmetric(
+                horizontal: horizontalPadding,
+                vertical: veryCompact ? 8 : 12,
               ),
               children: [
-                CategoryTile(
-                  icon: Icons.menu_book,
-                  title: 'Books',
-                  onTap: () => _openCatalog(context),
-                ),
-                CategoryTile(
-                  icon: Icons.translate,
-                  title: 'Languages',
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const LanguageScreen(),
-                      ),
-                    );
-                  },
-                ),
-                CategoryTile(
-                  icon: Icons.tag,
-                  title: 'Subjects & Hashtags',
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const SubjectsScreen(),
-                      ),
-                    );
-                  },
-                ),
-                CategoryTile(
-                  icon: Icons.manage_search,
-                  title: 'Advanced Search',
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const AdvancedSearchScreen(),
-                      ),
-                    );
-                  },
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 12),
-
-            Card(
-              child: InkWell(
-                borderRadius: BorderRadius.circular(12),
-                onTap: () => _openCatalog(context),
-                child: const Padding(
-                  padding: EdgeInsets.all(13),
-                  child: Row(
-                    children: [
-                      Icon(Icons.library_books_outlined, size: 26),
-                      SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          'Open the catalog of translated books and browse bibliographic records.',
+                Center(
+                  child: Image.asset(
+                    _logo,
+                    height: logoHeight,
+                    fit: BoxFit.contain,
+                    filterQuality: FilterQuality.high,
+                    errorBuilder: (_, __, ___) =>
+                        SizedBox(
+                          height: logoHeight,
+                          child: const Icon(Icons.menu_book, size: 64),
                         ),
-                      ),
-                      Icon(Icons.chevron_right),
-                    ],
                   ),
                 ),
-              ),
-            ),
-          ],
+                SizedBox(height: sectionGap * 0.65),
+                Text(
+                  'Digital Bibliography Library',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: veryCompact ? 18 : compact ? 19 : 21,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Explore translated publications across languages.',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+                SizedBox(height: sectionGap),
+                TextField(
+                  textInputAction: TextInputAction.search,
+                  decoration: InputDecoration(
+                    hintText:
+                        'Search titles, authors, translators, editors...',
+                    prefixIcon: const Icon(Icons.search),
+                    filled: true,
+                    fillColor: Theme.of(context).cardColor,
+                    isDense: true,
+                    contentPadding:
+                        const EdgeInsets.symmetric(vertical: 10),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                  onSubmitted: (v) => _openCatalog(context, query: v),
+                ),
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: TextButton.icon(
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const AdvancedSearchScreen(),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.manage_search, size: 19),
+                    label: const Text('Advanced Search'),
+                  ),
+                ),
+                SizedBox(height: veryCompact ? 0 : 4),
+                Text(
+                  'Browse the Catalog',
+                  style: TextStyle(
+                    fontSize: compact ? 16 : 17,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                SizedBox(height: sectionGap * 0.65),
+                GridView(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  gridDelegate:
+                      SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    mainAxisSpacing: veryCompact ? 6 : 9,
+                    crossAxisSpacing: 9,
+                    childAspectRatio: veryCompact
+                        ? 2.15
+                        : compact
+                            ? 1.95
+                            : 1.7,
+                  ),
+                  children: [
+                    CategoryTile(
+                      icon: Icons.menu_book,
+                      title: 'Books',
+                      onTap: () => _openCatalog(context),
+                    ),
+                    CategoryTile(
+                      icon: Icons.translate,
+                      title: 'Languages',
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const LanguageScreen(),
+                          ),
+                        );
+                      },
+                    ),
+                    CategoryTile(
+                      icon: Icons.tag,
+                      title: 'Subjects & Hashtags',
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const SubjectsScreen(),
+                          ),
+                        );
+                      },
+                    ),
+                    CategoryTile(
+                      icon: Icons.manage_search,
+                      title: 'Advanced Search',
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const AdvancedSearchScreen(),
+                          ),
+                        );
+                      },
+                    ),
+                  ],
+                ),
+                SizedBox(height: sectionGap * 0.7),
+                Card(
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () => _openCatalog(context),
+                    child: Padding(
+                      padding: EdgeInsets.all(veryCompact ? 10 : 13),
+                      child: const Row(
+                        children: [
+                          Icon(Icons.library_books_outlined, size: 26),
+                          SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'Open the catalog of translated books and browse bibliographic records.',
+                            ),
+                          ),
+                          Icon(Icons.chevron_right),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );
