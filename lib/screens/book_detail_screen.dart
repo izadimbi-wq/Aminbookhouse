@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../models/book.dart';
@@ -190,6 +189,11 @@ class BookDetailScreen extends StatelessWidget {
     final subjects = _subjectList();
     final summary = book.summaryText?.trim();
 
+    // Display the short catalog ID while preserving the internal ID.
+    final displayedBookId = book.catalogId?.trim().isNotEmpty == true
+        ? book.catalogId!.trim()
+        : book.id;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Book details'),
@@ -230,7 +234,7 @@ class BookDetailScreen extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               SelectableText(
-                book.id,
+                displayedBookId,
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
