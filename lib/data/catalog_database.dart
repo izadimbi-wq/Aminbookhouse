@@ -229,6 +229,42 @@ class CatalogDatabase {
           row['subjects'],
         ]);
       }
+
+      // PDF asset paths for selected editions.
+      final pdfAssetOverrides = <String, String>{
+        // Palestine — Kazakh
+        'kk-edition-0bd1e20551b9':
+            'lib/pdf/خون دل قزاق.PDF',
+
+        // Blood and Heart — Swahili (first record for testing)
+        'sw-edition-438823b46176':
+            'lib/pdf/منتخب خون دل سواحیلی.PDF',
+
+        // Blood and Heart — Hausa
+        'ha-edition-46aa3f372ccf':
+            'lib/pdf/منتخب خون دل هوسا.PDF',
+
+        // Blood and Heart — Pashto
+        'ps-edition-d06bc92ca25f':
+            'lib/pdf/منتخب خون دل پشتو.PDF',
+
+        // Blood and Heart — Kurdish
+        'ku-sor-edition-2df82ba222a8':
+            'lib/pdf/منتخب خون دل کوردی.PDF',
+
+        // Blood and Heart — English
+        'en-edition-2687e35a5d30':
+            'lib/pdf/منتخب سلول شماره ۱۴ .PDF',
+      };
+
+      for (final entry in pdfAssetOverrides.entries) {
+        await txn.update(
+          'editions',
+          {'pdf_asset_path': entry.value},
+          where: 'id = ?',
+          whereArgs: [entry.key],
+        );
+      }
     });
 
     final seeded = Sqflite.firstIntValue(
