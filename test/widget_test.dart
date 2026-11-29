@@ -1,6 +1,12 @@
-expect(
-  find.text('PDF file is not available yet.'),
-  findsOneWidget,
-);
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
 
-expect(find.text('Read PDF'), findsNothing);
+import 'package:aminbookhouse/app.dart';
+
+void main() {
+  testWidgets('Aminbookhouse application builds its MaterialApp', (tester) async {
+    await tester.pumpWidget(const AminbookhouseApp());
+
+    expect(find.byType(MaterialApp), findsOneWidget);
+  });
+}
