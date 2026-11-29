@@ -14,13 +14,23 @@ class BookDetailScreen extends StatelessWidget {
 
   final Book book;
 
-  void _search(BuildContext context, String value) {
-    final query = value.trim();
-    if (query.isEmpty) return;
+  void _openSearch(
+    BuildContext context,
+    String value, {
+    String? languageCode,
+    String? publicationPlace,
+  }) {
+    if (value.trim().isEmpty) return;
 
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => CatalogScreen(initialQuery: query),
+        builder: (_) => CatalogScreen(
+          initialQuery: languageCode != null || publicationPlace != null
+              ? ''
+              : value.trim(),
+          initialLanguageCode: languageCode,
+          initialPublicationPlace: publicationPlace,
+        ),
       ),
     );
   }
@@ -29,6 +39,8 @@ class BookDetailScreen extends StatelessWidget {
     BuildContext context, {
     required String label,
     required String value,
+    String? languageCode,
+    String? publicationPlace,
     bool rtl = false,
   }) {
     return Padding(
@@ -47,18 +59,20 @@ class BookDetailScreen extends StatelessWidget {
           ),
           Expanded(
             child: InkWell(
-              onTap: () => _search(context, value),
-              child: Padding(
-                padding: const EdgeInsets.only(bottom: 3),
-                child: Text(
-                  value,
-                  textDirection: rtl ? TextDirection.rtl : null,
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.primary,
-                    decoration: TextDecoration.underline,
-                    decorationColor:
-                        Theme.of(context).colorScheme.primary,
-                  ),
+              onTap: () => _openSearch(
+                context,
+                value,
+                languageCode: languageCode,
+                publicationPlace: publicationPlace,
+              ),
+              child: Text(
+                value,
+                textDirection: rtl ? TextDirection.rtl : null,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.primary,
+                  decoration: TextDecoration.underline,
+                  decorationColor:
+                      Theme.of(context).colorScheme.primary,
                 ),
               ),
             ),
@@ -147,27 +161,26 @@ class BookDetailScreen extends StatelessWidget {
                   ),
                 ),
               ),
+
               const SizedBox(height: 20),
+
               Text(
                 'Book ID',
-                style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      color: Theme.of(context).colorScheme.secondary,
-                    ),
+                style: Theme.of(context).textTheme.labelLarge,
               ),
               const SizedBox(height: 4),
               SelectableText(
                 book.id,
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.bold,
-                      letterSpacing: 0.5,
                     ),
               ),
+
               const SizedBox(height: 20),
+
               Text(
                 'Title',
-                style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      color: Theme.of(context).colorScheme.secondary,
-                    ),
+                style: Theme.of(context).textTheme.labelLarge,
               ),
               const SizedBox(height: 5),
               Text(
@@ -177,6 +190,7 @@ class BookDetailScreen extends StatelessWidget {
                       fontWeight: FontWeight.bold,
                     ),
               ),
+
               if (book.persianTitle != null &&
                   book.persianTitle!.trim().isNotEmpty)
                 _plainRow(
@@ -184,76 +198,85 @@ class BookDetailScreen extends StatelessWidget {
                   label: 'Persian title',
                   value: book.persianTitle!,
                 ),
-              const SizedBox(height: 18),
+
+              const SizedBox(height: 22),
+
               Text(
                 'Bibliographic Information',
                 style: Theme.of(context).textTheme.titleLarge,
               ),
+
               if (book.language != null &&
                   book.language!.trim().isNotEmpty)
                 _linkedRow(
                   context,
                   label: 'Language',
                   value: book.language!,
+                  languageCode: book.languageCode,
                 ),
-              if (book.author != null &&
-                  book.author!.trim().isNotEmpty)
+
+              if (book.author?.trim().isNotEmpty == true)
                 _linkedRow(
                   context,
                   label: 'Author',
                   value: book.author!,
                   rtl: rtl,
                 ),
-              if (book.translator != null &&
-                  book.translator!.trim().isNotEmpty)
+
+              if (book.translator?.trim().isNotEmpty == true)
                 _linkedRow(
                   context,
                   label: 'Translator',
                   value: book.translator!,
                   rtl: rtl,
                 ),
-              if (book.editor != null &&
-                  book.editor!.trim().isNotEmpty)
+
+              if (book.editor?.trim().isNotEmpty == true)
                 _linkedRow(
                   context,
                   label: 'Editor',
                   value: book.editor!,
                   rtl: rtl,
                 ),
-              if (book.publisher != null &&
-                  book.publisher!.trim().isNotEmpty)
+
+              if (book.publisher?.trim().isNotEmpty == true)
                 _linkedRow(
                   context,
                   label: 'Publisher',
                   value: book.publisher!,
                   rtl: rtl,
                 ),
-              if (book.publicationPlace != null &&
-                  book.publicationPlace!.trim().isNotEmpty)
+
+              if (book.publicationPlace?.trim().isNotEmpty == true)
                 _linkedRow(
                   context,
                   label: 'Publication place',
                   value: book.publicationPlace!,
+                  publicationPlace: book.publicationPlace,
                   rtl: rtl,
                 ),
+
               if (book.publicationYear != null)
                 _linkedRow(
                   context,
                   label: 'Publication year',
                   value: '${book.publicationYear}',
                 ),
+
               if (book.pageCount != null)
                 _plainRow(
                   context,
                   label: 'Pages',
                   value: '${book.pageCount}',
                 ),
+
               if (book.sourcePage != null)
                 _plainRow(
                   context,
                   label: 'Source page',
                   value: '${book.sourcePage}',
                 ),
+
               if (subjects.isNotEmpty) ...[
                 const SizedBox(height: 24),
                 Text(
@@ -275,11 +298,15 @@ class BookDetailScreen extends StatelessWidget {
                         tag,
                         textDirection: direction,
                       ),
-                      onPressed: () => _search(context, subject),
+                      onPressed: () => _openSearch(
+                        context,
+                        subject,
+                      ),
                     );
                   }).toList(),
                 ),
               ],
+
               if (summary != null && summary.isNotEmpty) ...[
                 const SizedBox(height: 26),
                 Text(
@@ -296,12 +323,15 @@ class BookDetailScreen extends StatelessWidget {
                       ?.copyWith(height: 1.75),
                 ),
               ],
+
               const SizedBox(height: 28),
+
               Text(
                 'Read the book',
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               const SizedBox(height: 10),
+
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
