@@ -123,6 +123,66 @@ class BookDetailScreen extends StatelessWidget {
         .toList();
   }
 
+  void _openPdf(BuildContext context) {
+    final source = book.pdfSource;
+    if (source == null) return;
+
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => PdfReaderScreen(
+          title: book.title,
+          source: source,
+        ),
+      ),
+    );
+  }
+
+  Widget _readingOptions(BuildContext context) {
+    final hasPdf = book.pdfSource != null;
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: hasPdf ? () => _openPdf(context) : null,
+                icon: Icon(
+                  hasPdf
+                      ? Icons.picture_as_pdf
+                      : Icons.picture_as_pdf_outlined,
+                  size: 25,
+                ),
+                label: const Text('PDF'),
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 15),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: null,
+                icon: const Icon(
+                  Icons.headphones_outlined,
+                  size: 25,
+                ),
+                label: const Text('Audiobook'),
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 15),
+                  disabledForegroundColor:
+                      colorScheme.onSurface.withValues(alpha: 0.45),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final direction = bookTextDirection(book.languageCode);
@@ -270,13 +330,6 @@ class BookDetailScreen extends StatelessWidget {
                   value: '${book.pageCount}',
                 ),
 
-              if (book.sourcePage != null)
-                _plainRow(
-                  context,
-                  label: 'Source page',
-                  value: '${book.sourcePage}',
-                ),
-
               if (subjects.isNotEmpty) ...[
                 const SizedBox(height: 24),
                 Text(
@@ -332,48 +385,7 @@ class BookDetailScreen extends StatelessWidget {
               ),
               const SizedBox(height: 10),
 
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: book.pdfSource == null
-                      ? const Row(
-                          children: [
-                            Icon(
-                              Icons.picture_as_pdf_outlined,
-                              size: 30,
-                            ),
-                            SizedBox(width: 12),
-                            Expanded(
-                              child: Text(
-                                'PDF file is not available yet.',
-                              ),
-                            ),
-                          ],
-                        )
-                      : ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          leading: const Icon(
-                            Icons.picture_as_pdf,
-                            size: 30,
-                          ),
-                          title: const Text('Read PDF'),
-                          subtitle: const Text(
-                            'Read-only · Opens inside the app',
-                          ),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => PdfReaderScreen(
-                                  title: book.title,
-                                  source: book.pdfSource!,
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                ),
-              ),
+              _readingOptions(context),
             ],
           ),
         ),
