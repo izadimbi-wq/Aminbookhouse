@@ -1,3 +1,4 @@
+
 import 'dart:convert';
 
 import 'package:aminbookhouse/app.dart';
@@ -178,10 +179,10 @@ void main() {
         ),
       );
 
-      await tester.scrollUntilVisible(
+      await tester.ensureVisible(
         find.text('This is a test book summary.'),
-        250,
       );
+      await tester.pumpAndSettle();
 
       expect(find.text('Summary & Description'), findsOneWidget);
       expect(
