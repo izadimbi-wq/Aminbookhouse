@@ -14,7 +14,6 @@ class CatalogDatabase {
   static const _databaseName = 'aminbookhouse_catalog.db';
   static const _databaseVersion = 10;
 
-  /// Prefixes used to create language-specific public catalog IDs.
   static const Map<String, String> _languagePrefixes = {
     'ar': 'AR',
     'en': 'EN',
@@ -54,10 +53,8 @@ class CatalogDatabase {
 
   Future<Database> _openDatabase() async {
     Database? openedDatabase;
-
     try {
       final directory = await getDatabasesPath();
-
       openedDatabase = await openDatabase(
         p.join(directory, _databaseName),
         version: _databaseVersion,
@@ -66,21 +63,15 @@ class CatalogDatabase {
         },
         onCreate: _createSchema,
         onUpgrade: (db, oldVersion, newVersion) async {
-          // Additive migration: preserve existing catalog tables and user data.
           await _createSchema(db, newVersion);
           await _migrateCatalogIdsToThreeDigits(db);
         },
       );
-
       await _seedCatalog(openedDatabase);
-
       _database = openedDatabase;
       return openedDatabase;
     } catch (_) {
-      if (openedDatabase != null) {
-        await openedDatabase.close();
-      }
-
+      if (openedDatabase != null) await openedDatabase.close();
       _databaseFuture = null;
       rethrow;
     }
@@ -131,38 +122,29 @@ class CatalogDatabase {
     await db.execute(
       'CREATE INDEX IF NOT EXISTS editions_work_idx ON editions(work_id)',
     );
-
     await db.execute(
       'CREATE INDEX IF NOT EXISTS editions_language_idx ON editions(language_code)',
     );
-
     await db.execute(
       'CREATE INDEX IF NOT EXISTS editions_title_idx ON editions(title)',
     );
-
     await db.execute(
       'CREATE INDEX IF NOT EXISTS editions_id_idx ON editions(id)',
     );
-
     await db.execute(
       'CREATE INDEX IF NOT EXISTS editions_publisher_idx ON editions(publisher)',
     );
-
     await db.execute(
       'CREATE INDEX IF NOT EXISTS editions_author_idx ON editions(author)',
     );
-
     await db.execute(
-      'CREATE UNIQUE INDEX IF NOT EXISTS editions_catalog_id_idx '
-      'ON editions(catalog_id)',
+      'CREATE UNIQUE INDEX IF NOT EXISTS editions_catalog_id_idx ON editions(catalog_id)',
     );
   }
 
-  /// Adds columns introduced by later app versions without deleting user data.
   Future<void> _ensureEditionColumns(DatabaseExecutor db) async {
     final info = await db.rawQuery('PRAGMA table_info(editions)');
     final existing = info.map((row) => row['name'] as String).toSet();
-
     const columns = <String, String>{
       'catalog_id': 'TEXT',
       'cover_image_path': 'TEXT',
@@ -182,24 +164,19 @@ class CatalogDatabase {
 
   String _catalogId(String languageCode, int number) {
     final prefix = _languagePrefixes[languageCode];
-
     if (prefix == null) {
       throw StateError(
         'No catalog ID prefix configured for language: $languageCode',
       );
     }
-
     if (number < 1 || number > 999) {
       throw StateError(
         'Catalog ID sequence is out of range for $languageCode: $number',
       );
     }
-
     return '$prefix${number.toString().padLeft(3, '0')}';
   }
 
-  /// Converts existing four-digit public IDs to the agreed three-digit format.
-  /// Internal edition IDs are deliberately left unchanged.
   Future<void> _migrateCatalogIdsToThreeDigits(DatabaseExecutor db) async {
     final rows = await db.query(
       'editions',
@@ -223,16 +200,17 @@ class CatalogDatabase {
         );
       }
 
-        final match = RegExp(
+      final match = RegExp(
         '^${RegExp.escape(prefix)}(\\d{3,4})\$',
       ).firstMatch(current);
+      if (match == null) {
+        throw StateError(
           'Invalid catalog ID "$current" for language $languageCode. '
-          'Expected $prefix followed by three digits.',
+          'Expected $prefix followed by three or four digits.',
         );
       }
 
-      final number = int.parse(match.group(1)!);
-      final target = _catalogId(languageCode, number);
+      final target = _catalogId(languageCode, int.parse(match.group(1)!));
       final previousOwner = targetOwners[target];
       if (previousOwner != null && previousOwner != internalId) {
         throw StateError(
@@ -241,10 +219,7 @@ class CatalogDatabase {
         );
       }
       targetOwners[target] = internalId;
-
-      if (target != current) {
-        updates.add(MapEntry(internalId, target));
-      }
+      if (target != current) updates.add(MapEntry(internalId, target));
     }
 
     for (final update in updates) {
@@ -257,8 +232,6 @@ class CatalogDatabase {
     }
   }
 
-  /// Assigns IDs to every edition that does not yet have a public ID.
-  /// Existing valid three-digit IDs are never replaced.
   Future<void> _assignMissingCatalogIds(Transaction txn) async {
     final rows = await txn.query(
       'editions',
@@ -267,7 +240,6 @@ class CatalogDatabase {
     );
     final nextNumbers = <String, int>{};
 
-    // Validate existing IDs and find the highest number per language.
     for (final row in rows) {
       final languageCode = row['language_code'] as String;
       final prefix = _languagePrefixes[languageCode];
@@ -277,16 +249,16 @@ class CatalogDatabase {
         );
       }
 
-      final currentCatalogId = (row['catalog_id'] as String?)?.trim();
-      if (currentCatalogId == null || currentCatalogId.isEmpty) continue;
-final pattern = RegExp(
-  '^${RegExp.escape(prefix)}(\\d{3})\$',
-);
+      final current = (row['catalog_id'] as String?)?.trim();
+      if (current == null || current.isEmpty) continue;
+
       final pattern = RegExp(
-            final pattern = RegExp(
         '^${RegExp.escape(prefix)}(\\d{3})\$',
       );
-      final match = pattern.firstMatch(currentCatalogId);
+      final match = pattern.firstMatch(current);
+      if (match == null) {
+        throw StateError(
+          'Invalid catalog ID "$current" for language $languageCode. '
           'Expected $prefix followed by three digits.',
         );
       }
@@ -297,23 +269,21 @@ final pattern = RegExp(
       }
     }
 
-    // Assign IDs to all missing rows, including editions absent from the seed.
     for (final row in rows) {
-      final currentCatalogId = (row['catalog_id'] as String?)?.trim();
-      if (currentCatalogId != null && currentCatalogId.isNotEmpty) continue;
+      final current = (row['catalog_id'] as String?)?.trim();
+      if (current != null && current.isNotEmpty) continue;
 
       final internalId = row['id'] as String;
       final languageCode = row['language_code'] as String;
       final nextNumber = (nextNumbers[languageCode] ?? 0) + 1;
-      final newCatalogId = _catalogId(languageCode, nextNumber);
+      final newId = _catalogId(languageCode, nextNumber);
 
       await txn.update(
         'editions',
-        {'catalog_id': newCatalogId},
+        {'catalog_id': newId},
         where: 'id = ? AND (catalog_id IS NULL OR TRIM(catalog_id) = ?)',
         whereArgs: [internalId, ''],
       );
-
       nextNumbers[languageCode] = nextNumber;
     }
   }
@@ -322,7 +292,6 @@ final pattern = RegExp(
     final decoded = jsonDecode(
       await rootBundle.loadString('assets/data/catalog_seed.json'),
     ) as Map<String, dynamic>;
-
     final records = (decoded['records'] as List<dynamic>)
         .cast<Map<String, dynamic>>();
 
@@ -331,18 +300,17 @@ final pattern = RegExp(
       final workTitles = <String, String?>{};
 
       for (final row in records) {
-        final code = row['languageCode'] as String;
-        languageNames[code] = row['languageName'] as String;
+        final languageCode = row['languageCode'] as String;
+        languageNames[languageCode] = row['languageName'] as String;
 
         final workId = row['workId'] as String;
-        final candidate = row['persianTitle'] as String?;
-
+        final persianTitle = row['persianTitle'] as String?;
         if (!workTitles.containsKey(workId) ||
             ((workTitles[workId] == null ||
                     workTitles[workId]!.trim().isEmpty) &&
-                candidate != null &&
-                candidate.trim().isNotEmpty)) {
-          workTitles[workId] = candidate;
+                persianTitle != null &&
+                persianTitle.trim().isNotEmpty)) {
+          workTitles[workId] = persianTitle;
         }
       }
 
@@ -371,7 +339,6 @@ final pattern = RegExp(
             source_page, pdf_asset_path, pdf_remote_id, cover_image_path,
             summary_text, subjects
           ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-
           ON CONFLICT(id) DO UPDATE SET
             language_code = COALESCE(excluded.language_code, editions.language_code),
             title = COALESCE(excluded.title, editions.title),
@@ -409,34 +376,15 @@ final pattern = RegExp(
         ]);
       }
 
-      // Ensure every edition, including records outside the seed, has an ID.
       await _assignMissingCatalogIds(txn);
 
-      // PDF asset paths for selected editions.
       final pdfAssetOverrides = <String, String>{
-        // Blood and Heart — Kazakh
-        'kk-edition-0bd1e20551b9':
-            'lib/pdf/خون دل قزاق.PDF',
-
-        // Blood and Heart — Swahili (first record for testing)
-        'sw-edition-438823b46176':
-            'lib/pdf/منتخب خون دل سواحیلی.PDF',
-
-        // Blood and Heart — Hausa
-        'ha-edition-46aa3f372ccf':
-            'lib/pdf/منتخب خون دل هوسا.PDF',
-
-        // Blood and Heart — Pashto
-        'ps-edition-d06bc92ca25f':
-            'lib/pdf/منتخب خون دل پشتو.PDF',
-
-        // Blood and Heart — Kurdish
-        'ku-sor-edition-2df82ba222a8':
-            'lib/pdf/منتخب خون دل کوردی.PDF',
-
-        // Blood and Heart — English
-        'en-edition-2687e35a5d30':
-            'lib/pdf/منتخب سلول شماره ۱۴ .PDF',
+        'kk-edition-0bd1e20551b9': 'lib/pdf/خون دل قزاق.PDF',
+        'sw-edition-438823b46176': 'lib/pdf/منتخب خون دل سواحیلی.PDF',
+        'ha-edition-46aa3f372ccf': 'lib/pdf/منتخب خون دل هوسا.PDF',
+        'ps-edition-d06bc92ca25f': 'lib/pdf/منتخب خون دل پشتو.PDF',
+        'ku-sor-edition-2df82ba222a8': 'lib/pdf/منتخب خون دل کوردی.PDF',
+        'en-edition-2687e35a5d30': 'lib/pdf/منتخب سلول شماره ۱۴ .PDF',
       };
 
       for (final entry in pdfAssetOverrides.entries) {
@@ -450,9 +398,9 @@ final pattern = RegExp(
     });
 
     final seeded = Sqflite.firstIntValue(
-      await db.rawQuery('SELECT COUNT(*) FROM editions'),
-    ) ?? 0;
-
+          await db.rawQuery('SELECT COUNT(*) FROM editions'),
+        ) ??
+        0;
     if (seeded < records.length) {
       throw StateError(
         'Catalog seed incomplete: expected at least ${records.length}, loaded $seeded.',
@@ -460,12 +408,12 @@ final pattern = RegExp(
     }
 
     final missingIds = Sqflite.firstIntValue(
-      await db.rawQuery(
-        'SELECT COUNT(*) FROM editions '
-        'WHERE catalog_id IS NULL OR TRIM(catalog_id) = ""',
-      ),
-    ) ?? 0;
-
+          await db.rawQuery(
+            'SELECT COUNT(*) FROM editions '
+            'WHERE catalog_id IS NULL OR TRIM(catalog_id) = ""',
+          ),
+        ) ??
+        0;
     if (missingIds > 0) {
       throw StateError(
         'Catalog ID assignment incomplete: $missingIds editions have no catalog ID.',
@@ -484,25 +432,15 @@ final pattern = RegExp(
 
     if (query.trim().isNotEmpty) {
       final pattern = '%${query.trim()}%';
-
       conditions.add('''
         (
-          e.id LIKE ? OR
-          e.catalog_id LIKE ? OR
-          e.title LIKE ? OR
-          w.persian_title LIKE ? OR
-          e.author LIKE ? OR
-          e.translator LIKE ? OR
-          e.editor LIKE ? OR
-          e.publisher LIKE ? OR
-          e.publication_place LIKE ? OR
-          e.subjects LIKE ? OR
-          l.name LIKE ? OR
-          e.language_code LIKE ? OR
+          e.id LIKE ? OR e.catalog_id LIKE ? OR e.title LIKE ? OR
+          w.persian_title LIKE ? OR e.author LIKE ? OR e.translator LIKE ? OR
+          e.editor LIKE ? OR e.publisher LIKE ? OR e.publication_place LIKE ? OR
+          e.subjects LIKE ? OR l.name LIKE ? OR e.language_code LIKE ? OR
           CAST(e.publication_year AS TEXT) LIKE ?
         )
       ''');
-
       args.addAll(List<Object?>.filled(13, pattern));
     }
 
@@ -510,17 +448,12 @@ final pattern = RegExp(
       conditions.add('e.language_code = ?');
       args.add(languageCode);
     }
-
-    if (publicationPlace != null &&
-        publicationPlace.isNotEmpty) {
+    if (publicationPlace != null && publicationPlace.isNotEmpty) {
       conditions.add('e.publication_place = ?');
       args.add(publicationPlace);
     }
 
-    final where = conditions.isEmpty
-        ? ''
-        : 'WHERE ${conditions.join(' AND ')}';
-
+    final where = conditions.isEmpty ? '' : 'WHERE ${conditions.join(' AND ')}';
     final rows = await db.rawQuery('''
       SELECT e.*, w.persian_title, l.name AS language_name
       FROM editions e
@@ -552,34 +485,20 @@ final pattern = RegExp(
     }) {
       final normalized = value.trim();
       if (normalized.isEmpty) return;
-
       if (alternateColumn == null) {
         conditions.add('$column LIKE ?');
         args.add('%$normalized%');
       } else {
-        conditions.add(
-          '($column LIKE ? OR $alternateColumn LIKE ?)',
-        );
-        args.addAll([
-          '%$normalized%',
-          '%$normalized%',
-        ]);
+        conditions.add('($column LIKE ? OR $alternateColumn LIKE ?)');
+        args.addAll(['%$normalized%', '%$normalized%']);
       }
     }
 
-    addCondition(
-      'e.title',
-      title,
-      alternateColumn: 'w.persian_title',
-    );
+    addCondition('e.title', title, alternateColumn: 'w.persian_title');
 
     final creator = authors.trim();
-
     if (creator.isNotEmpty) {
-      conditions.add(
-        '(e.author LIKE ? OR e.translator LIKE ? OR e.editor LIKE ?)',
-      );
-
+      conditions.add('(e.author LIKE ? OR e.translator LIKE ? OR e.editor LIKE ?)');
       final pattern = '%$creator%';
       args.addAll([pattern, pattern, pattern]);
     }
@@ -589,43 +508,29 @@ final pattern = RegExp(
     addCondition('e.subjects', subjects);
 
     final yearQuery = years.trim();
-
     if (yearQuery.isNotEmpty) {
-      final range = RegExp(
-        r'^(\d{1,4})\s*-\s*(\d{1,4})$',
-      ).firstMatch(yearQuery);
-
+      final range = RegExp(r'^(\d{1,4})\s*-\s*(\d{1,4})$').firstMatch(yearQuery);
       if (range != null) {
         final first = int.parse(range.group(1)!);
         final second = int.parse(range.group(2)!);
-
-        conditions.add(
-          'e.publication_year BETWEEN ? AND ?',
-        );
-
+        conditions.add('e.publication_year BETWEEN ? AND ?');
         args.addAll([
           first < second ? first : second,
           first > second ? first : second,
         ]);
       } else {
         final year = int.tryParse(yearQuery);
-
         if (year != null) {
           conditions.add('e.publication_year = ?');
           args.add(year);
         } else {
-          conditions.add(
-            'CAST(e.publication_year AS TEXT) LIKE ?',
-          );
+          conditions.add('CAST(e.publication_year AS TEXT) LIKE ?');
           args.add('%$yearQuery%');
         }
       }
     }
 
-    final where = conditions.isEmpty
-        ? ''
-        : 'WHERE ${conditions.join(' AND ')}';
-
+    final where = conditions.isEmpty ? '' : 'WHERE ${conditions.join(' AND ')}';
     final rows = await db.rawQuery('''
       SELECT e.*, w.persian_title, l.name AS language_name
       FROM editions e
@@ -640,7 +545,6 @@ final pattern = RegExp(
 
   Future<List<Map<String, Object?>>> getPublicationPlaces() async {
     final db = await database;
-
     return db.rawQuery('''
       SELECT e.publication_place AS place,
              COUNT(e.id) AS edition_count,
@@ -655,14 +559,11 @@ final pattern = RegExp(
 
   Future<void> updateBookSummary(String id, String? summary) async {
     final db = await database;
-
     await db.update(
       'editions',
       {
         'summary_text':
-            summary?.trim().isEmpty == true
-                ? null
-                : summary?.trim(),
+            summary?.trim().isEmpty == true ? null : summary?.trim(),
       },
       where: 'id = ?',
       whereArgs: [id],
@@ -671,7 +572,6 @@ final pattern = RegExp(
 
   Future<Book?> getBook(String id) async {
     final db = await database;
-
     final rows = await db.rawQuery('''
       SELECT e.*, w.persian_title, l.name AS language_name
       FROM editions e
@@ -686,7 +586,6 @@ final pattern = RegExp(
 
   Future<List<Map<String, String>>> getLanguages() async {
     final db = await database;
-
     final rows = await db.rawQuery('''
       SELECT l.code, l.name, COUNT(e.id) AS edition_count
       FROM languages l
@@ -695,11 +594,13 @@ final pattern = RegExp(
       ORDER BY l.name COLLATE NOCASE
     ''');
 
-    return rows.map((row) => {
-      'code': row['code'] as String,
-      'name': row['name'] as String,
-      'count': '${row['edition_count']}',
-    }).toList(growable: false);
+    return rows
+        .map((row) => {
+              'code': row['code'] as String,
+              'name': row['name'] as String,
+              'count': '${row['edition_count']}',
+            })
+        .toList(growable: false);
   }
 
   Book _mapBook(Map<String, Object?> row) {
