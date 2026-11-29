@@ -223,13 +223,9 @@ class CatalogDatabase {
         );
       }
 
-      final match = RegExp(
-     final match = RegExp(
-  '^${RegExp.escape(prefix)}(\\d{3,4})\$',
-).firstMatch(current);
+        final match = RegExp(
+        '^${RegExp.escape(prefix)}(\\d{3,4})\$',
       ).firstMatch(current);
-      if (match == null) {
-        throw StateError(
           'Invalid catalog ID "$current" for language $languageCode. '
           'Expected $prefix followed by three digits.',
         );
