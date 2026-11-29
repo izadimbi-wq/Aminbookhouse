@@ -12,7 +12,7 @@ class CatalogDatabase {
 
   static final CatalogDatabase instance = CatalogDatabase._();
   static const _databaseName = 'aminbookhouse_catalog.db';
-  static const _databaseVersion = 9;
+  static const _databaseVersion = 10;
 
   /// Prefixes used to create language-specific public catalog IDs.
   static const Map<String, String> _languagePrefixes = {
@@ -66,54 +66,9 @@ class CatalogDatabase {
         },
         onCreate: _createSchema,
         onUpgrade: (db, oldVersion, newVersion) async {
-          if (oldVersion < 4) {
-            await db.execute('DROP TABLE IF EXISTS editions');
-            await db.execute('DROP TABLE IF EXISTS works');
-            await db.execute('DROP TABLE IF EXISTS languages');
-            await _createSchema(db, newVersion);
-          } else {
-            if (oldVersion < 2) {
-              await db.execute(
-                'ALTER TABLE editions ADD COLUMN cover_image_path TEXT',
-              );
-            }
-
-            if (oldVersion < 5) {
-              await db.execute(
-                'ALTER TABLE editions ADD COLUMN summary_text TEXT',
-              );
-            }
-
-            if (oldVersion < 6) {
-              await db.execute(
-                'ALTER TABLE editions ADD COLUMN author TEXT',
-              );
-              await db.execute(
-                'ALTER TABLE editions ADD COLUMN editor TEXT',
-              );
-            }
-
-            if (oldVersion < 7) {
-              await db.execute(
-                'ALTER TABLE editions ADD COLUMN subjects TEXT',
-              );
-            }
-
-            if (oldVersion < 8) {
-              await db.execute(
-                'ALTER TABLE editions ADD COLUMN catalog_id TEXT',
-              );
-
-              await db.execute(
-                'CREATE UNIQUE INDEX editions_catalog_id_idx '
-                'ON editions(catalog_id)',
-              );
-            }
-
-            if (oldVersion < 9) {
-              await _migrateCatalogIdsToFourDigits(db);
-            }
-          }
+          // Additive migration: preserve existing catalog tables and user data.
+          await _createSchema(db, newVersion);
+          await _migrateCatalogIdsToThreeDigits(db);
         },
       );
 
@@ -133,21 +88,21 @@ class CatalogDatabase {
 
   Future<void> _createSchema(Database db, int version) async {
     await db.execute('''
-      CREATE TABLE languages (
+      CREATE TABLE IF NOT EXISTS languages (
         code TEXT PRIMARY KEY,
         name TEXT NOT NULL
       )
     ''');
 
     await db.execute('''
-      CREATE TABLE works (
+      CREATE TABLE IF NOT EXISTS works (
         id TEXT PRIMARY KEY,
         persian_title TEXT
       )
     ''');
 
     await db.execute('''
-      CREATE TABLE editions (
+      CREATE TABLE IF NOT EXISTS editions (
         id TEXT PRIMARY KEY,
         catalog_id TEXT UNIQUE,
         work_id TEXT NOT NULL,
@@ -171,34 +126,58 @@ class CatalogDatabase {
       )
     ''');
 
+    await _ensureEditionColumns(db);
+
     await db.execute(
-      'CREATE INDEX editions_work_idx ON editions(work_id)',
+      'CREATE INDEX IF NOT EXISTS editions_work_idx ON editions(work_id)',
     );
 
     await db.execute(
-      'CREATE INDEX editions_language_idx ON editions(language_code)',
+      'CREATE INDEX IF NOT EXISTS editions_language_idx ON editions(language_code)',
     );
 
     await db.execute(
-      'CREATE INDEX editions_title_idx ON editions(title)',
+      'CREATE INDEX IF NOT EXISTS editions_title_idx ON editions(title)',
     );
 
     await db.execute(
-      'CREATE INDEX editions_id_idx ON editions(id)',
+      'CREATE INDEX IF NOT EXISTS editions_id_idx ON editions(id)',
     );
 
     await db.execute(
-      'CREATE INDEX editions_publisher_idx ON editions(publisher)',
+      'CREATE INDEX IF NOT EXISTS editions_publisher_idx ON editions(publisher)',
     );
 
     await db.execute(
-      'CREATE INDEX editions_author_idx ON editions(author)',
+      'CREATE INDEX IF NOT EXISTS editions_author_idx ON editions(author)',
     );
 
     await db.execute(
-      'CREATE UNIQUE INDEX editions_catalog_id_idx '
+      'CREATE UNIQUE INDEX IF NOT EXISTS editions_catalog_id_idx '
       'ON editions(catalog_id)',
     );
+  }
+
+  /// Adds columns introduced by later app versions without deleting user data.
+  Future<void> _ensureEditionColumns(DatabaseExecutor db) async {
+    final info = await db.rawQuery('PRAGMA table_info(editions)');
+    final existing = info.map((row) => row['name'] as String).toSet();
+
+    const columns = <String, String>{
+      'catalog_id': 'TEXT',
+      'cover_image_path': 'TEXT',
+      'summary_text': 'TEXT',
+      'author': 'TEXT',
+      'editor': 'TEXT',
+      'subjects': 'TEXT',
+    };
+
+    for (final entry in columns.entries) {
+      if (existing.contains(entry.key)) continue;
+      await db.execute(
+        'ALTER TABLE editions ADD COLUMN ${entry.key} ${entry.value}',
+      );
+    }
   }
 
   String _catalogId(String languageCode, int number) {
@@ -210,59 +189,78 @@ class CatalogDatabase {
       );
     }
 
-    if (number < 1 || number > 9999) {
+    if (number < 1 || number > 999) {
       throw StateError(
         'Catalog ID sequence is out of range for $languageCode: $number',
       );
     }
 
-    return '$prefix${number.toString().padLeft(4, '0')}';
+    return '$prefix${number.toString().padLeft(3, '0')}';
   }
 
-  /// Converts legacy three-digit public IDs during the v8 -> v9 migration.
+  /// Converts existing four-digit public IDs to the agreed three-digit format.
   /// Internal edition IDs are deliberately left unchanged.
-  Future<void> _migrateCatalogIdsToFourDigits(DatabaseExecutor db) async {
+  Future<void> _migrateCatalogIdsToThreeDigits(DatabaseExecutor db) async {
     final rows = await db.query(
       'editions',
       columns: ['id', 'language_code', 'catalog_id'],
       where: 'catalog_id IS NOT NULL',
     );
 
+    final updates = <MapEntry<String, String>>[];
+    final targetOwners = <String, String>{};
+
     for (final row in rows) {
       final internalId = row['id'] as String;
       final languageCode = row['language_code'] as String;
-      final currentCatalogId = (row['catalog_id'] as String?)?.trim();
-      final prefix = _languagePrefixes[languageCode];
+      final current = (row['catalog_id'] as String?)?.trim();
+      if (current == null || current.isEmpty) continue;
 
-      if (currentCatalogId == null || currentCatalogId.isEmpty) continue;
+      final prefix = _languagePrefixes[languageCode];
       if (prefix == null) {
         throw StateError(
           'No catalog ID prefix configured for language: $languageCode',
         );
       }
 
-      final legacyPattern = RegExp(
-        '^${RegExp.escape(prefix)}(\\d{3})\$',
-      );
-      final match = legacyPattern.firstMatch(currentCatalogId);
-      if (match == null) continue;
+      final match = RegExp(
+        '^${RegExp.escape(prefix)}(\\d{3,4})$',
+      ).firstMatch(current);
+      if (match == null) {
+        throw StateError(
+          'Invalid catalog ID "$current" for language $languageCode. '
+          'Expected $prefix followed by three digits.',
+        );
+      }
 
-      final upgradedCatalogId = _catalogId(
-        languageCode,
-        int.parse(match.group(1)!),
-      );
+      final number = int.parse(match.group(1)!);
+      final target = _catalogId(languageCode, number);
+      final previousOwner = targetOwners[target];
+      if (previousOwner != null && previousOwner != internalId) {
+        throw StateError(
+          'Catalog ID migration conflict: $target is assigned to both '
+          '$previousOwner and $internalId.',
+        );
+      }
+      targetOwners[target] = internalId;
 
+      if (target != current) {
+        updates.add(MapEntry(internalId, target));
+      }
+    }
+
+    for (final update in updates) {
       await db.update(
         'editions',
-        {'catalog_id': upgradedCatalogId},
+        {'catalog_id': update.value},
         where: 'id = ?',
-        whereArgs: [internalId],
+        whereArgs: [update.key],
       );
     }
   }
 
   /// Assigns IDs to every edition that does not yet have a public ID.
-  /// Existing valid four-digit IDs are never replaced.
+  /// Existing valid three-digit IDs are never replaced.
   Future<void> _assignMissingCatalogIds(Transaction txn) async {
     final rows = await txn.query(
       'editions',
@@ -285,13 +283,13 @@ class CatalogDatabase {
       if (currentCatalogId == null || currentCatalogId.isEmpty) continue;
 
       final pattern = RegExp(
-        '^${RegExp.escape(prefix)}(\\d{4})\$',
+        '^${RegExp.escape(prefix)}(\\d{3})$',
       );
       final match = pattern.firstMatch(currentCatalogId);
       if (match == null) {
         throw StateError(
           'Invalid catalog ID "$currentCatalogId" for language $languageCode. '
-          'Expected $prefix followed by four digits.',
+          'Expected $prefix followed by three digits.',
         );
       }
 
@@ -447,8 +445,8 @@ class CatalogDatabase {
         await txn.update(
           'editions',
           {'pdf_asset_path': entry.value},
-          where: 'id = ?',
-          whereArgs: [entry.key],
+          where: 'id = ? AND (pdf_asset_path IS NULL OR TRIM(pdf_asset_path) = ?)',
+          whereArgs: [entry.key, ''],
         );
       }
     });
