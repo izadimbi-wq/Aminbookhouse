@@ -216,6 +216,11 @@ class _CatalogScreenState extends State<CatalogScreen> {
                   itemBuilder: (context, index) {
                     final book = books[index];
 
+                    final catalogId =
+                        book.catalogId?.trim().isNotEmpty == true
+                            ? book.catalogId!.trim()
+                            : 'Not assigned';
+
                     return Card(
                       child: ListTile(
                         leading: _BookCover(
@@ -228,9 +233,10 @@ class _CatalogScreenState extends State<CatalogScreen> {
                           overflow: TextOverflow.ellipsis,
                         ),
                         subtitle: Text(
+                          'Book ID: $catalogId\n'
                           '${book.language ?? 'Unknown language'}\n'
                           '${book.persianTitle ?? ''}',
-                          maxLines: 2,
+                          maxLines: 3,
                           overflow: TextOverflow.ellipsis,
                         ),
                         isThreeLine: true,
