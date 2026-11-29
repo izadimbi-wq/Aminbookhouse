@@ -18,12 +18,18 @@ void main() {
     final source = await rootBundle.loadString(
       'assets/data/catalog_seed.json',
     );
+
     final data = jsonDecode(source) as Map<String, dynamic>;
     final records = data['records'] as List<dynamic>;
 
     expect(records, hasLength(597));
     expect(records.first['languageCode'], 'ar');
-    expect(records.every((record) => record['sourcePage'] != null), isTrue);
+
+    expect(
+      records.every((record) => record['sourcePage'] != null),
+      isTrue,
+    );
+
     expect(
       records.every(
         (record) => (record['title'] as String).trim().isNotEmpty,
@@ -31,13 +37,17 @@ void main() {
       isTrue,
     );
 
-    expect(records.any((record) => record['persianTitle'] == null), isTrue);
+    expect(
+      records.any((record) => record['persianTitle'] == null),
+      isTrue,
+    );
 
     final withCovers = records
         .where((record) => record['coverImagePath'] != null)
         .toList();
 
     expect(withCovers.length, 567);
+
     expect(
       withCovers.every(
         (record) => (record['coverImagePath'] as String)
@@ -45,6 +55,14 @@ void main() {
       ),
       isTrue,
     );
+  });
+
+  test('official transparent logo source is included in assets', () async {
+    final image = await rootBundle.load(
+      'assets/brand/1000175512.png',
+    );
+
+    expect(image.lengthInBytes, greaterThan(100));
   });
 
   testWidgets(
@@ -60,7 +78,6 @@ void main() {
       expect(find.text('Subjects & Hashtags'), findsOneWidget);
       expect(find.text('Advanced Search'), findsNWidgets(2));
 
-      // Removed sections must not appear.
       expect(find.text('Articles'), findsNothing);
       expect(find.text('Countries'), findsNothing);
     },
@@ -71,14 +88,17 @@ void main() {
     (WidgetTester tester) async {
       await tester.pumpWidget(const AminbookhouseApp());
 
-      await tester.tap(find.byTooltip('Open navigation menu'));
+      await tester.tap(
+        find.byTooltip('Open navigation menu'),
+      );
+
       await tester.pumpAndSettle();
 
       expect(find.text('Reports & Export'), findsOneWidget);
       expect(find.text('Settings'), findsOneWidget);
       expect(find.text('About'), findsOneWidget);
-      expect(find.text('Version 0.1.26+27'), findsOneWidget);
-      expect(find.text('Last updated: 2026-11-28'), findsOneWidget);
+      expect(find.text('Version 0.1.27+28'), findsOneWidget);
+      expect(find.text('Last updated: 2026-11-29'), findsOneWidget);
     },
   );
 
@@ -96,7 +116,10 @@ void main() {
   );
 
   test('appearance palettes are available', () {
-    expect(AppearanceController.palettes.length, greaterThanOrEqualTo(6));
+    expect(
+      AppearanceController.palettes.length,
+      greaterThanOrEqualTo(6),
+    );
   });
 
   testWidgets(
@@ -114,11 +137,23 @@ void main() {
         ),
       );
 
-      expect(find.text('Test bibliographic record'), findsOneWidget);
+      expect(
+        find.text('Test bibliographic record'),
+        findsOneWidget,
+      );
+
       expect(find.text('Read the book'), findsOneWidget);
       expect(find.text('Book summary'), findsOneWidget);
-      expect(find.byTooltip('Add or edit summary'), findsOneWidget);
-      expect(find.text('PDF file is not available yet.'), findsOneWidget);
+      expect(
+        find.byTooltip('Add or edit summary'),
+        findsOneWidget,
+      );
+
+      expect(
+        find.text('PDF file is not available yet.'),
+        findsOneWidget,
+      );
+
       expect(find.text('Read PDF'), findsNothing);
     },
   );
