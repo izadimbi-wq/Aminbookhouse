@@ -283,12 +283,10 @@ final pattern = RegExp(
   '^${RegExp.escape(prefix)}(\\d{3})\$',
 );
       final pattern = RegExp(
-        '^${RegExp.escape(prefix)}(\\d{3})$',
+            final pattern = RegExp(
+        '^${RegExp.escape(prefix)}(\\d{3})\$',
       );
       final match = pattern.firstMatch(currentCatalogId);
-      if (match == null) {
-        throw StateError(
-          'Invalid catalog ID "$currentCatalogId" for language $languageCode. '
           'Expected $prefix followed by three digits.',
         );
       }
