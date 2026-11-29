@@ -1,4 +1,3 @@
-
 import 'dart:convert';
 
 import 'package:aminbookhouse/app.dart';
@@ -123,7 +122,7 @@ void main() {
   });
 
   testWidgets(
-    'book details show a clear state when no PDF is attached',
+    'book details hide summary section when no summary exists',
     (WidgetTester tester) async {
       const book = Book(
         id: 'test-book',
@@ -142,11 +141,16 @@ void main() {
         findsOneWidget,
       );
 
+      expect(find.text('Book ID'), findsOneWidget);
+      expect(find.text('test-book'), findsOneWidget);
+
       expect(find.text('Read the book'), findsOneWidget);
-      expect(find.text('Book summary'), findsOneWidget);
+      expect(find.text('Summary & Description'), findsNothing);
+      expect(find.text('Book summary'), findsNothing);
+
       expect(
         find.byTooltip('Add or edit summary'),
-        findsOneWidget,
+        findsNothing,
       );
 
       expect(
@@ -155,6 +159,40 @@ void main() {
       );
 
       expect(find.text('Read PDF'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'book details display summary when summary data exists',
+    (WidgetTester tester) async {
+      const book = Book(
+        id: 'test-book-with-summary',
+        title: 'Book with summary',
+        language: 'English',
+        summaryText: 'This is a test book summary.',
+      );
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: BookDetailScreen(book: book),
+        ),
+      );
+
+      await tester.scrollUntilVisible(
+        find.text('This is a test book summary.'),
+        250,
+      );
+
+      expect(find.text('Summary & Description'), findsOneWidget);
+      expect(
+        find.text('This is a test book summary.'),
+        findsOneWidget,
+      );
+
+      expect(
+        find.byTooltip('Add or edit summary'),
+        findsNothing,
+      );
     },
   );
 }
