@@ -30,7 +30,7 @@ class Book {
   /// saved summaries, and existing PDF mappings.
   final String id;
 
-  /// Short public catalog identifier, such as AR001 or EN001.
+  /// Four-digit public catalog identifier, such as AR0001 or EN0001.
   final String? catalogId;
 
   final String title;
