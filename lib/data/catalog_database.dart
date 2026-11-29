@@ -128,6 +128,15 @@ class CatalogDatabase {
     await db.execute(
       'CREATE INDEX editions_title_idx ON editions(title)',
     );
+    await db.execute(
+      'CREATE INDEX editions_id_idx ON editions(id)',
+    );
+    await db.execute(
+      'CREATE INDEX editions_publisher_idx ON editions(publisher)',
+    );
+    await db.execute(
+      'CREATE INDEX editions_author_idx ON editions(author)',
+    );
   }
 
   Future<void> _seedCatalog(Database db) async {
@@ -243,15 +252,26 @@ class CatalogDatabase {
     final args = <Object?>[];
 
     if (query.trim().isNotEmpty) {
+      final pattern = '%${query.trim()}%';
+
       conditions.add('''
-        (e.title LIKE ? OR w.persian_title LIKE ? OR
-         e.author LIKE ? OR e.translator LIKE ? OR
-         e.editor LIKE ? OR e.publisher LIKE ? OR
-         e.publication_place LIKE ?)
+        (
+          e.id LIKE ? OR
+          e.title LIKE ? OR
+          w.persian_title LIKE ? OR
+          e.author LIKE ? OR
+          e.translator LIKE ? OR
+          e.editor LIKE ? OR
+          e.publisher LIKE ? OR
+          e.publication_place LIKE ? OR
+          e.subjects LIKE ? OR
+          l.name LIKE ? OR
+          e.language_code LIKE ? OR
+          CAST(e.publication_year AS TEXT) LIKE ?
+        )
       ''');
 
-      final pattern = '%${query.trim()}%';
-      args.addAll(List<Object?>.filled(7, pattern));
+      args.addAll(List<Object?>.filled(12, pattern));
     }
 
     if (languageCode != null && languageCode.isNotEmpty) {
@@ -259,7 +279,8 @@ class CatalogDatabase {
       args.add(languageCode);
     }
 
-    if (publicationPlace != null && publicationPlace.isNotEmpty) {
+    if (publicationPlace != null &&
+        publicationPlace.isNotEmpty) {
       conditions.add('e.publication_place = ?');
       args.add(publicationPlace);
     }
@@ -292,8 +313,11 @@ class CatalogDatabase {
     final conditions = <String>[];
     final args = <Object?>[];
 
-    void addCondition(String column, String value,
-        {String? alternateColumn}) {
+    void addCondition(
+      String column,
+      String value, {
+      String? alternateColumn,
+    }) {
       final normalized = value.trim();
       if (normalized.isEmpty) return;
 
@@ -301,7 +325,9 @@ class CatalogDatabase {
         conditions.add('$column LIKE ?');
         args.add('%$normalized%');
       } else {
-        conditions.add('($column LIKE ? OR $alternateColumn LIKE ?)');
+        conditions.add(
+          '($column LIKE ? OR $alternateColumn LIKE ?)',
+        );
         args.addAll([
           '%$normalized%',
           '%$normalized%',
@@ -340,7 +366,9 @@ class CatalogDatabase {
         final first = int.parse(range.group(1)!);
         final second = int.parse(range.group(2)!);
 
-        conditions.add('e.publication_year BETWEEN ? AND ?');
+        conditions.add(
+          'e.publication_year BETWEEN ? AND ?',
+        );
 
         args.addAll([
           first < second ? first : second,
@@ -399,7 +427,9 @@ class CatalogDatabase {
       'editions',
       {
         'summary_text':
-            summary?.trim().isEmpty == true ? null : summary?.trim(),
+            summary?.trim().isEmpty == true
+                ? null
+                : summary?.trim(),
       },
       where: 'id = ?',
       whereArgs: [id],
