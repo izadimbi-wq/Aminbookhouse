@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 
 import '../models/book.dart';
@@ -189,10 +190,10 @@ class BookDetailScreen extends StatelessWidget {
     final subjects = _subjectList();
     final summary = book.summaryText?.trim();
 
-    // Display the short catalog ID while preserving the internal ID.
+    // Public ID only. Internal database IDs must never be exposed.
     final displayedBookId = book.catalogId?.trim().isNotEmpty == true
         ? book.catalogId!.trim()
-        : book.id;
+        : 'Not assigned';
 
     return Scaffold(
       appBar: AppBar(
