@@ -65,6 +65,40 @@ void main() {
     expect(image.lengthInBytes, greaterThan(100));
   });
 
+  test('all bundled PDF files are accessible and valid PDF assets', () async {
+    const pdfAssets = <String>[
+      'lib/pdf/خون دل قزاق.PDF',
+      'lib/pdf/منتخب خون دل هوسا.PDF',
+      'lib/pdf/منتخب سلول شماره ۱۴ .PDF',
+      'lib/pdf/منتخب خون دل سواحیلی.PDF',
+      'lib/pdf/منتخب خون دل پشتو.PDF',
+      'lib/pdf/منتخب خون دل کوردی.PDF',
+    ];
+
+    for (final assetPath in pdfAssets) {
+      final data = await rootBundle.load(assetPath);
+
+      expect(
+        data.lengthInBytes,
+        greaterThan(1000),
+        reason: 'PDF asset is missing or unexpectedly small: $assetPath',
+      );
+
+      final signature = String.fromCharCodes(
+        data.buffer.asUint8List(
+          data.offsetInBytes,
+          5,
+        ),
+      );
+
+      expect(
+        signature,
+        '%PDF-',
+        reason: 'Invalid PDF header for asset: $assetPath',
+      );
+    }
+  });
+
   testWidgets(
     'home screen displays the updated application sections',
     (WidgetTester tester) async {
