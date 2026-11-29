@@ -1,4 +1,3 @@
-
 name: aminbookhouse
 description: A multilingual digital bibliography of translated works.
 publish_to: 'none'
@@ -33,6 +32,10 @@ flutter:
   assets:
     - assets/books/
     - assets/books/pdfs/
+    - lib/pdf/خون دل قزاق.PDF
+    - lib/pdf/منتخب خون دل هوسا.PDF
+    - lib/pdf/منتخب سلول شماره ۱۴ .PDF
+    - lib/pdf/منتخب خون دل سواحیلی.PDF
     - assets/data/catalog_seed.json
     - assets/brand/
     - assets/fonts/
