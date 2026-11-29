@@ -12,7 +12,7 @@ class CatalogDatabase {
 
   static final CatalogDatabase instance = CatalogDatabase._();
   static const _databaseName = 'aminbookhouse_catalog.db';
-  static const _databaseVersion = 10;
+  static const _databaseVersion = 11;
 
   static const Map<String, String> _languagePrefixes = {
     'ar': 'AR',
@@ -43,6 +43,80 @@ class CatalogDatabase {
     'el': 'EL',
   };
 
+  // The supplied Persian description is shown on all 23 catalog records
+  // belonging to this title. It is intentionally kept in Persian.
+  static const String _memoirSummary = '''کتاب پانزده فصل دارد و از زبان شخصِ آیت الله خامنه‌ای بیان شده و ماهیتِ خاطره‌ای و مستند دارد. به همین خاطر از شیرینی دوچندانی برخوردار شده است. فصل‌های کتاب نیز هر کدام با عناوینی تقسیم‌بندی شده است که خبر از محتوای هر فصل می‌دهد.
+
+فصل اول: آن روزها (حجره طبقه دوم - امام جماعت مسجد بازار - لهجه نجفی - معلم سخت گیر - آن روز درخشان - آموزش قرآن - لباس روحانیت - شما دیگر چرا سید؟! - جنگ شایعه‌ها)
+
+فصل دوم: در محضر اساتید (مدارس و مراحل تحصیل حوزوی - پدری که استاد بود - علاقه‌مندی‌های من)
+
+فصل سوم: ساحل دجله (علاقه به زبان عربی - بیان فصیح و عامیانه - ترجمه از عربی - فراگیری ادبیات عرب - ابوذيه - جواهری شاعر)
+
+فصل چهارم: شراره نخستین (پیشاهنگ جهان - شوق دیدار نواب - شعله فروزان - با فرزندان رسول خدا چنین می‌کنند - نخستین اقدام سیاسی - اندیشه ایجاد دگرگونی - خط مبارزه و خط آگاهی‌بخشی)
+
+فصل پنجم: آتشفشان انقلاب (حاج آقا روح‌الله - انقلاب چگونه آغاز شد - امسال عید نداریم - نقشه امام برای ماه محرم)
+
+فصل ششم: سایه خورشید (روزهای نخست نهضت - مسئولیت‌های تشکیلاتی - زندان‌های طاغوت)
+
+فصل هفتم: حماسه اشک (افشاگری علیه رژیم - قلعه عَلَم - گریه‌ی سیاسی - اولین تجربه بازداشت - زندان پادگان - آشیخ! ریشت را تراشیدند؟! - پسرم! به تو افتخار می‌کنم)
+
+فصل هشتم: قلعه سرخ (فعالیت‌های تشکیلاتی - ایستگاه‌های مسیر زاهدان - شيخ مزدور - مادر هاشم و مادر قاسم - آخوندهای درباری - مرا از چه می‌ترسانی؟! - اولین تجربه‌ام با ساواک - اولین سفر با هواپیما - سفینه غزل - پادگان سلطنت‌آباد - آن روز برفی - استوار زمانی - زندانیان عرب نزد ساواک - مجالس رمضانی در زندان - زندانی ساده‌لوح - استوار ساقی - زندانی‌های مشهور - آقا سید جدت با ما است - دیدار با امام پس از زندان)
+
+فصل نهم: کاخ سفید (شکست مضاعف - کتاب هدفمند - تو تحت تعقیبی - تعقیب تا بازداشت - زندانی‌های نظامی - منبر حسینی در زندان - پسرم مرا نشناخت - یادداشت‌های ناتمام)
+
+فصل دهم: فرش پوسیده (صدای فلسطین - قدرشناسی از همسر مقاوم - خيال می‌كردم خانه‌ات با اثاث است! - فرشى ارزان‌تر از گليم - كتاب صلح امام حسن (عليه‌السّلام))
+
+فصل یازدهم: دادگاه نظامی (مادری مثل شیر - در اتاق بازجویی - علاقه‌ی متضاد - به جدّت قسم می‌کشمت - ماقوت - دفاعیه در دادگاه نظامی - رفتار عجیب یک دوست نزدیک - مواضع و مبارزه روحانیون - دادگاه تجدید نظر)
+
+فصل دوازدهم: سلول شماره ۱۴ (اسم رمز - تشکیلات لو رفت - یادداشت‌ها و نوشته‌هایم را غارت کردند - زندان سیاسی‌ها در مشهد - بالابردن روحیه زندانی‌ها - عينک ممنوع! - روی تخت شکنجه - سلول محبوب من! - زندانبان دیروز زندانی امروز - این‌گونه قرآن به دست آوردم - شیخ حسود - شاگردانم را شکنجه کردند - جشن‌های ۲۵۰۰ ساله)
+
+فصل سیزدهم: کد رمز (امامت مسجد - تدریس و سخنرانی - سفر به مازندران - کاش دعوت جوان‌ها را قبول کرده بودم - انتقال به تهران با قطار - در زندان کمیته مشترک - ناله شکنجه‌دیدگان - مادر - مورس - زندانی با هوش - زندانی خبیث - کسی مانند تو ندیدم! - شعاع نور - خواب شگفت‌آور - خمینی مشهد! - خواب من و همبندم - تو یوسف می‌شوی! - عزّت اسلام - تو آزادی!)
+
+فصل چهاردهم: سیل در تبعید (درگذشت حاج آقا مصطفی خمینی - عقاب.. عقاب.. گرفتیمش! - تبعید و نه زندان - آقا برای من استخاره بگیرید! - انقطاع إلى الله - تجدید دیدار با دوستان - آشنایی و همکاری با اهل سنت - میلاد پیامبر (صلی الله علیه و آله) نماد وحدت ما - سیل و تربت امام حسین (علیه السلام) - مرکز امدادرسانی - محبوبیت مردمیِ تبعیدی‌ها)
+
+فصل پانزدهم: پیروزی بعد از سختی (اتومبیلم- در مسیر تبعیدگاه جدید - نماز در قهوه‌خانه - جیرفت - پیر تبعیدی‌ها - نخستین خبرهای انقلاب - آزادی از تبعید)
+
+چرا باید این کتاب را بخوانیم؟
+
+همه‌ی ما نام آیت الله خامنه‌ای را بیشتر از زمانی به یاد می‌آوریم که ایشان پس از آیت‌الله خمینی (ره) در جایگاه رهبری ایران قرار گرفتند. این مسئله ممکن است دیگر ابعاد شخصیتی ایشان را کم‌رنگ کند؛ مثلاً شناخت خانواده‌ی ایشان و مخصوصاً مادر و پدر گرامی‌شان، در شناخت ایشان مؤثر بوده و مخاطب با خواندن کتاب متوجه می‌شود که این شخصیت برجسته نتیجه‌ی پروراندن والدینی مؤمن، کوشا و اصیل بوده است.
+
+با خواندن کتاب «خون دلی که لعل شد» همراه می‌شویم با تمام لحظاتی که یک انسان مبارز تمام سختی‌ها را به جان خریده تا امروز بتواند با افتخار از آن‌ها یاد کند. این کتاب به ما می‌آموزد که شروع کردن و پروراندن یک قصد و هدف، اگرچه مهم است، اما چگونگیِ پایداری و تاب‌آوردن در مسیرِ رسیدن به این هدف از اهمیت بیشتری برخوردار است.
+
+دانلود کتاب خون دلی که لعل شد را به چه کسانی پیشنهاد می‌کنیم؟
+
+اگر به طور کل علاقه‌مند به دنبال‌کردن زندگی افراد برجسته هستید، این کتاب انتخاب خوبی است؛ چون چهره‌ای ایرانی و ملی را به ما معرفی می‌کند که ممکن است چندان از کم و کیف زندگی شخصی و سیاسی ایشان اخبار درستی دریافت نکرده باشیم. همچنین اگر می‌خواهید بدانید که یک رهبر مبارز و سختکوش چه راه‌های ناهموار و پرمخاطره‌ای را طی کرده و چه ظرفیت‌های داشته و با چه نوع تفکر و باورهایی تصمیمات مهم و سرنوشت‌سازی گرفته است توصیه می‌کنیم که این کتاب را مطالعه کنید؛ با خواندن این کتاب، کلیدواژه‌هایی همچون صبر، استقامت، تحمل، ایمان، پایداری و ظفر زنده می‌شود. اگر به دنبال نمونه‌ای برتر هستید تا مفهوم لعل شدنِ خون دل را تجربه و لمس کنید، حتماً این کتاب را بخوانید.
+
+موضوع: علوم سیاسی و روابط بین‌الملل، تاریخ معاصر ایران
+نویسنده: سید‌علی خامنه‌ای
+گردآورنده: محمدعلی آذرشب'''
+
+  static const List<String> _memoirEditionIds = [
+    'ar-edition-a2d0dd6b7a76',
+    'ur-edition-f23918d3afc8',
+    'es-edition-51c6b47ba565',
+    'it-edition-053486d81cd5',
+    'sv-edition-3f9282eebc97',
+    'ms-edition-150d4f52134f',
+    'en-edition-2687e35a5d30',
+    'bn-edition-769e13e5c29f',
+    'bs-edition-499b5172cb4e',
+    'az-edition-60fb7048ba22',
+    'az-edition-970620e2e948',
+    'az-edition-c7bf259344f1',
+    'az-edition-b1a8e62f3310',
+    'ps-edition-d06bc92ca25f',
+    'th-edition-b788a5c6145a',
+    'zh-edition-d295db1dc482',
+    'ru-edition-eef75cb30cde',
+    'sw-edition-438823b46176',
+    'sw-edition-d54d3c3eb5e6',
+    'fr-edition-daf29582de06',
+    'ha-edition-46aa3f372ccf',
+    'ku-sor-edition-2df82ba222a8',
+    'el-edition-8f770c870538',
+  ];
+
   Database? _database;
   Future<Database>? _databaseFuture;
 
@@ -64,7 +138,7 @@ class CatalogDatabase {
         onCreate: _createSchema,
         onUpgrade: (db, oldVersion, newVersion) async {
           await _createSchema(db, newVersion);
-          await _migrateCatalogIdsToThreeDigits(db);
+          await _migrateCatalogIdsToFourDigits(db);
         },
       );
       await _seedCatalog(openedDatabase);
@@ -169,24 +243,26 @@ class CatalogDatabase {
         'No catalog ID prefix configured for language: $languageCode',
       );
     }
-    if (number < 1 || number > 999) {
+    if (number < 1 || number > 9999) {
       throw StateError(
         'Catalog ID sequence is out of range for $languageCode: $number',
       );
     }
-    return '$prefix${number.toString().padLeft(3, '0')}';
+    return '$prefix${number.toString().padLeft(4, '0')}';
   }
 
-  Future<void> _migrateCatalogIdsToThreeDigits(DatabaseExecutor db) async {
+  Future<void> _migrateCatalogIdsToFourDigits(DatabaseExecutor db) async {
     final rows = await db.query(
       'editions',
       columns: ['id', 'language_code', 'catalog_id'],
       where: 'catalog_id IS NOT NULL',
+      orderBy: 'language_code ASC, catalog_id ASC, id ASC',
     );
 
-    final updates = <MapEntry<String, String>>[];
-    final targetOwners = <String, String>{};
+    final parsedRows = <({String id, String languageCode, int number})>[];
+    final maximumByLanguage = <String, int>{};
 
+    // Validate every existing value before changing any row.
     for (final row in rows) {
       final internalId = row['id'] as String;
       final languageCode = row['language_code'] as String;
@@ -201,27 +277,51 @@ class CatalogDatabase {
       }
 
       final match = RegExp(
-        '^${RegExp.escape(prefix)}(\\d{3,4})\$',
+        '^${RegExp.escape(prefix)}(\\d{1,4})\$',
       ).firstMatch(current);
       if (match == null) {
         throw StateError(
           'Invalid catalog ID "$current" for language $languageCode. '
-          'Expected $prefix followed by three or four digits.',
+          'Expected $prefix followed by one to four digits.',
         );
       }
 
-      final target = _catalogId(languageCode, int.parse(match.group(1)!));
-      final previousOwner = targetOwners[target];
-      if (previousOwner != null && previousOwner != internalId) {
-        throw StateError(
-          'Catalog ID migration conflict: $target is assigned to both '
-          '$previousOwner and $internalId.',
-        );
+      final number = int.parse(match.group(1)!);
+      if (number < 1 || number > 9999) {
+        throw StateError('Catalog ID number is out of range: $current');
       }
-      targetOwners[target] = internalId;
-      if (target != current) updates.add(MapEntry(internalId, target));
+      parsedRows.add((id: internalId, languageCode: languageCode, number: number));
+      final previousMaximum = maximumByLanguage[languageCode] ?? 0;
+      if (number > previousMaximum) maximumByLanguage[languageCode] = number;
     }
 
+    // Normalize IDs in two phases so the UNIQUE constraint cannot collide
+    // when an old three-digit ID and an existing four-digit ID share a number.
+    final assignedNumbers = <String, Set<int>>{};
+    final nextNumbers = Map<String, int>.from(maximumByLanguage);
+    final updates = <MapEntry<String, String>>[];
+
+    for (final row in parsedRows) {
+      final used = assignedNumbers.putIfAbsent(row.languageCode, () => <int>{});
+      var number = row.number;
+      if (used.contains(number)) {
+        number = (nextNumbers[row.languageCode] ?? 0) + 1;
+        while (used.contains(number)) {
+          number++;
+        }
+        if (number > 9999) {
+          throw StateError(
+            'No four-digit catalog ID remains for ${row.languageCode}.',
+          );
+        }
+        nextNumbers[row.languageCode] = number;
+      }
+      used.add(number);
+      updates.add(MapEntry(row.id, _catalogId(row.languageCode, number)));
+    }
+
+    if (updates.isEmpty) return;
+    await db.update('editions', {'catalog_id': null}, where: 'catalog_id IS NOT NULL');
     for (final update in updates) {
       await db.update(
         'editions',
@@ -252,14 +352,12 @@ class CatalogDatabase {
       final current = (row['catalog_id'] as String?)?.trim();
       if (current == null || current.isEmpty) continue;
 
-      final pattern = RegExp(
-        '^${RegExp.escape(prefix)}(\\d{3})\$',
-      );
+      final pattern = RegExp('^${RegExp.escape(prefix)}(\\d{4})\$');
       final match = pattern.firstMatch(current);
       if (match == null) {
         throw StateError(
           'Invalid catalog ID "$current" for language $languageCode. '
-          'Expected $prefix followed by three digits.',
+          'Expected $prefix followed by four digits.',
         );
       }
 
@@ -378,8 +476,8 @@ class CatalogDatabase {
 
       await _assignMissingCatalogIds(txn);
 
+      // Preserve every existing PDF override except the Kazakh Palestine book.
       final pdfAssetOverrides = <String, String>{
-        'kk-edition-0bd1e20551b9': 'lib/pdf/خون دل قزاق.PDF',
         'sw-edition-438823b46176': 'lib/pdf/منتخب خون دل سواحیلی.PDF',
         'ha-edition-46aa3f372ccf': 'lib/pdf/منتخب خون دل هوسا.PDF',
         'ps-edition-d06bc92ca25f': 'lib/pdf/منتخب خون دل پشتو.PDF',
@@ -395,6 +493,26 @@ class CatalogDatabase {
           whereArgs: [entry.key, ''],
         );
       }
+
+      // Explicitly clear a previously installed wrong/disabled PDF link only
+      // for the Kazakh-language Palestine record. Other PDF mappings stay intact.
+      await txn.update(
+        'editions',
+        {'pdf_asset_path': null, 'pdf_remote_id': null},
+        where: 'id = ?',
+        whereArgs: ['kk-edition-0bd1e20551b9'],
+      );
+
+      // This title has 23 edition records in the current seed catalog.
+      // Set the supplied Persian summary explicitly, including the Arabic row
+      // whose work_id differs from the other translated editions.
+      final memoirPlaceholders = List.filled(_memoirEditionIds.length, '?').join(', ');
+      await txn.update(
+        'editions',
+        {'summary_text': _memoirSummary},
+        where: 'id IN ($memoirPlaceholders)',
+        whereArgs: _memoirEditionIds,
+      );
     });
 
     final seeded = Sqflite.firstIntValue(
