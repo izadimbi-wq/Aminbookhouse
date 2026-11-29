@@ -1,8 +1,8 @@
+
+import 'package:flutter/services.dart';
 import 'package:pdfx/pdfx.dart';
 
 /// Abstraction for where a book's PDF is stored.
-/// The current release uses bundled assets; a remote implementation can be
-/// added later without changing BookDetailScreen or PdfReaderScreen.
 abstract class PdfSource {
   const PdfSource();
 
@@ -16,11 +16,19 @@ class AssetPdfSource extends PdfSource {
   final String assetPath;
 
   @override
-  Future<PdfDocument> open() => PdfDocument.openAsset(assetPath);
+  Future<PdfDocument> open() async {
+    final data = await rootBundle.load(assetPath);
+
+    final bytes = data.buffer.asUint8List(
+      data.offsetInBytes,
+      data.lengthInBytes,
+    );
+
+    return PdfDocument.openData(bytes);
+  }
 }
 
 /// Reserved for the future server-backed delivery implementation.
-/// Network access is intentionally not enabled in the current release.
 class RemotePdfSource extends PdfSource {
   const RemotePdfSource(this.resourceId);
 
