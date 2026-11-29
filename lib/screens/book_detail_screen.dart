@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/book.dart';
+import '../l10n/bibliographic_labels.dart';
 import 'catalog_screen.dart';
 import 'pdf_reader_screen.dart';
 
@@ -146,9 +147,7 @@ class BookDetailScreen extends StatelessWidget {
                   ),
                 ),
               ),
-
               const SizedBox(height: 20),
-
               Text(
                 'Book ID',
                 style: Theme.of(context).textTheme.labelLarge?.copyWith(
@@ -156,7 +155,6 @@ class BookDetailScreen extends StatelessWidget {
                     ),
               ),
               const SizedBox(height: 4),
-
               SelectableText(
                 book.id,
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
@@ -164,9 +162,7 @@ class BookDetailScreen extends StatelessWidget {
                       letterSpacing: 0.5,
                     ),
               ),
-
               const SizedBox(height: 20),
-
               Text(
                 'Title',
                 style: Theme.of(context).textTheme.labelLarge?.copyWith(
@@ -174,7 +170,6 @@ class BookDetailScreen extends StatelessWidget {
                     ),
               ),
               const SizedBox(height: 5),
-
               Text(
                 book.title,
                 textAlign: rtl ? TextAlign.right : TextAlign.left,
@@ -182,7 +177,6 @@ class BookDetailScreen extends StatelessWidget {
                       fontWeight: FontWeight.bold,
                     ),
               ),
-
               if (book.persianTitle != null &&
                   book.persianTitle!.trim().isNotEmpty)
                 _plainRow(
@@ -190,14 +184,11 @@ class BookDetailScreen extends StatelessWidget {
                   label: 'Persian title',
                   value: book.persianTitle!,
                 ),
-
               const SizedBox(height: 18),
-
               Text(
                 'Bibliographic Information',
                 style: Theme.of(context).textTheme.titleLarge,
               ),
-
               if (book.language != null &&
                   book.language!.trim().isNotEmpty)
                 _linkedRow(
@@ -205,7 +196,6 @@ class BookDetailScreen extends StatelessWidget {
                   label: 'Language',
                   value: book.language!,
                 ),
-
               if (book.author != null &&
                   book.author!.trim().isNotEmpty)
                 _linkedRow(
@@ -214,7 +204,6 @@ class BookDetailScreen extends StatelessWidget {
                   value: book.author!,
                   rtl: rtl,
                 ),
-
               if (book.translator != null &&
                   book.translator!.trim().isNotEmpty)
                 _linkedRow(
@@ -223,7 +212,6 @@ class BookDetailScreen extends StatelessWidget {
                   value: book.translator!,
                   rtl: rtl,
                 ),
-
               if (book.editor != null &&
                   book.editor!.trim().isNotEmpty)
                 _linkedRow(
@@ -232,7 +220,6 @@ class BookDetailScreen extends StatelessWidget {
                   value: book.editor!,
                   rtl: rtl,
                 ),
-
               if (book.publisher != null &&
                   book.publisher!.trim().isNotEmpty)
                 _linkedRow(
@@ -241,7 +228,6 @@ class BookDetailScreen extends StatelessWidget {
                   value: book.publisher!,
                   rtl: rtl,
                 ),
-
               if (book.publicationPlace != null &&
                   book.publicationPlace!.trim().isNotEmpty)
                 _linkedRow(
@@ -250,28 +236,24 @@ class BookDetailScreen extends StatelessWidget {
                   value: book.publicationPlace!,
                   rtl: rtl,
                 ),
-
               if (book.publicationYear != null)
                 _linkedRow(
                   context,
                   label: 'Publication year',
                   value: '${book.publicationYear}',
                 ),
-
               if (book.pageCount != null)
                 _plainRow(
                   context,
                   label: 'Pages',
                   value: '${book.pageCount}',
                 ),
-
               if (book.sourcePage != null)
                 _plainRow(
                   context,
                   label: 'Source page',
                   value: '${book.sourcePage}',
                 ),
-
               if (subjects.isNotEmpty) ...[
                 const SizedBox(height: 24),
                 Text(
@@ -298,7 +280,6 @@ class BookDetailScreen extends StatelessWidget {
                   }).toList(),
                 ),
               ],
-
               if (summary != null && summary.isNotEmpty) ...[
                 const SizedBox(height: 26),
                 Text(
@@ -315,15 +296,12 @@ class BookDetailScreen extends StatelessWidget {
                       ?.copyWith(height: 1.75),
                 ),
               ],
-
               const SizedBox(height: 28),
-
               Text(
                 'Read the book',
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               const SizedBox(height: 10),
-
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
