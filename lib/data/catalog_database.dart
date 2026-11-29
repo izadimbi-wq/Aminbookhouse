@@ -1,4 +1,3 @@
-
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
@@ -13,9 +12,9 @@ class CatalogDatabase {
 
   static final CatalogDatabase instance = CatalogDatabase._();
   static const _databaseName = 'aminbookhouse_catalog.db';
-  static const _databaseVersion = 8;
+  static const _databaseVersion = 9;
 
-  /// Prefixes used to create short, language-specific catalog IDs.
+  /// Prefixes used to create language-specific public catalog IDs.
   static const Map<String, String> _languagePrefixes = {
     'ar': 'AR',
     'en': 'EN',
@@ -109,6 +108,10 @@ class CatalogDatabase {
                 'CREATE UNIQUE INDEX editions_catalog_id_idx '
                 'ON editions(catalog_id)',
               );
+            }
+
+            if (oldVersion < 9) {
+              await _migrateCatalogIdsToFourDigits(db);
             }
           }
         },
@@ -207,70 +210,115 @@ class CatalogDatabase {
       );
     }
 
-    if (number < 1 || number > 999) {
+    if (number < 1 || number > 9999) {
       throw StateError(
         'Catalog ID sequence is out of range for $languageCode: $number',
       );
     }
 
-    return '$prefix${number.toString().padLeft(3, '0')}';
+    return '$prefix${number.toString().padLeft(4, '0')}';
   }
 
-  Future<void> _assignMissingCatalogIds(
-    Transaction txn,
-    List<Map<String, dynamic>> records,
-  ) async {
-    final nextNumbers = <String, int>{};
+  /// Converts legacy three-digit public IDs during the v8 -> v9 migration.
+  /// Internal edition IDs are deliberately left unchanged.
+  Future<void> _migrateCatalogIdsToFourDigits(DatabaseExecutor db) async {
+    final rows = await db.query(
+      'editions',
+      columns: ['id', 'language_code', 'catalog_id'],
+      where: 'catalog_id IS NOT NULL',
+    );
 
-    // Continue after the highest existing number in each language.
-    final existingRows = await txn.rawQuery('''
-      SELECT language_code, MAX(CAST(SUBSTR(catalog_id, -3) AS INTEGER))
-        AS max_number
-      FROM editions
-      WHERE catalog_id IS NOT NULL
-      GROUP BY language_code
-    ''');
-
-    for (final row in existingRows) {
-      final languageCode = row['language_code'] as String;
-      final maxNumber = (row['max_number'] as num?)?.toInt() ?? 0;
-      nextNumbers[languageCode] = maxNumber + 1;
-    }
-
-    // Assign IDs in the same order as the catalog seed.
-    // Existing IDs are never replaced.
-    for (final row in records) {
+    for (final row in rows) {
       final internalId = row['id'] as String;
-      final languageCode = row['languageCode'] as String;
+      final languageCode = row['language_code'] as String;
+      final currentCatalogId = (row['catalog_id'] as String?)?.trim();
+      final prefix = _languagePrefixes[languageCode];
 
-      final existing = await txn.query(
-        'editions',
-        columns: ['catalog_id'],
-        where: 'id = ?',
-        whereArgs: [internalId],
-        limit: 1,
-      );
-
-      if (existing.isEmpty) continue;
-
-      final currentCatalogId = existing.first['catalog_id'] as String?;
-
-      if (currentCatalogId != null &&
-          currentCatalogId.trim().isNotEmpty) {
-        continue;
+      if (currentCatalogId == null || currentCatalogId.isEmpty) continue;
+      if (prefix == null) {
+        throw StateError(
+          'No catalog ID prefix configured for language: $languageCode',
+        );
       }
 
-      final nextNumber = nextNumbers[languageCode] ?? 1;
+      final legacyPattern = RegExp(
+        '^${RegExp.escape(prefix)}(\\d{3})\$',
+      );
+      final match = legacyPattern.firstMatch(currentCatalogId);
+      if (match == null) continue;
+
+      final upgradedCatalogId = _catalogId(
+        languageCode,
+        int.parse(match.group(1)!),
+      );
+
+      await db.update(
+        'editions',
+        {'catalog_id': upgradedCatalogId},
+        where: 'id = ?',
+        whereArgs: [internalId],
+      );
+    }
+  }
+
+  /// Assigns IDs to every edition that does not yet have a public ID.
+  /// Existing valid four-digit IDs are never replaced.
+  Future<void> _assignMissingCatalogIds(Transaction txn) async {
+    final rows = await txn.query(
+      'editions',
+      columns: ['id', 'language_code', 'catalog_id'],
+      orderBy: 'language_code ASC, id ASC',
+    );
+    final nextNumbers = <String, int>{};
+
+    // Validate existing IDs and find the highest number per language.
+    for (final row in rows) {
+      final languageCode = row['language_code'] as String;
+      final prefix = _languagePrefixes[languageCode];
+      if (prefix == null) {
+        throw StateError(
+          'No catalog ID prefix configured for language: $languageCode',
+        );
+      }
+
+      final currentCatalogId = (row['catalog_id'] as String?)?.trim();
+      if (currentCatalogId == null || currentCatalogId.isEmpty) continue;
+
+      final pattern = RegExp(
+        '^${RegExp.escape(prefix)}(\\d{4})\$',
+      );
+      final match = pattern.firstMatch(currentCatalogId);
+      if (match == null) {
+        throw StateError(
+          'Invalid catalog ID "$currentCatalogId" for language $languageCode. '
+          'Expected $prefix followed by four digits.',
+        );
+      }
+
+      final number = int.parse(match.group(1)!);
+      if (number > (nextNumbers[languageCode] ?? 0)) {
+        nextNumbers[languageCode] = number;
+      }
+    }
+
+    // Assign IDs to all missing rows, including editions absent from the seed.
+    for (final row in rows) {
+      final currentCatalogId = (row['catalog_id'] as String?)?.trim();
+      if (currentCatalogId != null && currentCatalogId.isNotEmpty) continue;
+
+      final internalId = row['id'] as String;
+      final languageCode = row['language_code'] as String;
+      final nextNumber = (nextNumbers[languageCode] ?? 0) + 1;
       final newCatalogId = _catalogId(languageCode, nextNumber);
 
       await txn.update(
         'editions',
         {'catalog_id': newCatalogId},
-        where: 'id = ? AND catalog_id IS NULL',
-        whereArgs: [internalId],
+        where: 'id = ? AND (catalog_id IS NULL OR TRIM(catalog_id) = ?)',
+        whereArgs: [internalId, ''],
       );
 
-      nextNumbers[languageCode] = nextNumber + 1;
+      nextNumbers[languageCode] = nextNumber;
     }
   }
 
@@ -365,8 +413,8 @@ class CatalogDatabase {
         ]);
       }
 
-      // Assign short catalog IDs without changing existing IDs.
-      await _assignMissingCatalogIds(txn, records);
+      // Ensure every edition, including records outside the seed, has an ID.
+      await _assignMissingCatalogIds(txn);
 
       // PDF asset paths for selected editions.
       final pdfAssetOverrides = <String, String>{
