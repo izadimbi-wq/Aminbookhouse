@@ -13,7 +13,37 @@ class CatalogDatabase {
 
   static final CatalogDatabase instance = CatalogDatabase._();
   static const _databaseName = 'aminbookhouse_catalog.db';
-  static const _databaseVersion = 7;
+  static const _databaseVersion = 8;
+
+  /// Prefixes used to create short, language-specific catalog IDs.
+  static const Map<String, String> _languagePrefixes = {
+    'ar': 'AR',
+    'en': 'EN',
+    'fa': 'FA',
+    'ur': 'UR',
+    'tr': 'TR',
+    'kk': 'KK',
+    'ha': 'HA',
+    'sw': 'SW',
+    'ps': 'PS',
+    'ku': 'KU',
+    'ku-sor': 'KS',
+    'sq': 'SQ',
+    'de': 'DE',
+    'es': 'ES',
+    'it': 'IT',
+    'sv': 'SV',
+    'ms': 'MS',
+    'bn': 'BN',
+    'bs': 'BS',
+    'az': 'AZ',
+    'th': 'TH',
+    'zh': 'ZH',
+    'ru': 'RU',
+    'fr': 'FR',
+    'hi': 'HI',
+    'el': 'EL',
+  };
 
   Database? _database;
   Future<Database>? _databaseFuture;
@@ -25,8 +55,10 @@ class CatalogDatabase {
 
   Future<Database> _openDatabase() async {
     Database? openedDatabase;
+
     try {
       final directory = await getDatabasesPath();
+
       openedDatabase = await openDatabase(
         p.join(directory, _databaseName),
         version: _databaseVersion,
@@ -46,11 +78,13 @@ class CatalogDatabase {
                 'ALTER TABLE editions ADD COLUMN cover_image_path TEXT',
               );
             }
+
             if (oldVersion < 5) {
               await db.execute(
                 'ALTER TABLE editions ADD COLUMN summary_text TEXT',
               );
             }
+
             if (oldVersion < 6) {
               await db.execute(
                 'ALTER TABLE editions ADD COLUMN author TEXT',
@@ -59,9 +93,21 @@ class CatalogDatabase {
                 'ALTER TABLE editions ADD COLUMN editor TEXT',
               );
             }
+
             if (oldVersion < 7) {
               await db.execute(
                 'ALTER TABLE editions ADD COLUMN subjects TEXT',
+              );
+            }
+
+            if (oldVersion < 8) {
+              await db.execute(
+                'ALTER TABLE editions ADD COLUMN catalog_id TEXT',
+              );
+
+              await db.execute(
+                'CREATE UNIQUE INDEX editions_catalog_id_idx '
+                'ON editions(catalog_id)',
               );
             }
           }
@@ -69,12 +115,14 @@ class CatalogDatabase {
       );
 
       await _seedCatalog(openedDatabase);
+
       _database = openedDatabase;
       return openedDatabase;
     } catch (_) {
       if (openedDatabase != null) {
         await openedDatabase.close();
       }
+
       _databaseFuture = null;
       rethrow;
     }
@@ -98,6 +146,7 @@ class CatalogDatabase {
     await db.execute('''
       CREATE TABLE editions (
         id TEXT PRIMARY KEY,
+        catalog_id TEXT UNIQUE,
         work_id TEXT NOT NULL,
         language_code TEXT NOT NULL,
         title TEXT NOT NULL,
@@ -122,21 +171,107 @@ class CatalogDatabase {
     await db.execute(
       'CREATE INDEX editions_work_idx ON editions(work_id)',
     );
+
     await db.execute(
       'CREATE INDEX editions_language_idx ON editions(language_code)',
     );
+
     await db.execute(
       'CREATE INDEX editions_title_idx ON editions(title)',
     );
+
     await db.execute(
       'CREATE INDEX editions_id_idx ON editions(id)',
     );
+
     await db.execute(
       'CREATE INDEX editions_publisher_idx ON editions(publisher)',
     );
+
     await db.execute(
       'CREATE INDEX editions_author_idx ON editions(author)',
     );
+
+    await db.execute(
+      'CREATE UNIQUE INDEX editions_catalog_id_idx '
+      'ON editions(catalog_id)',
+    );
+  }
+
+  String _catalogId(String languageCode, int number) {
+    final prefix = _languagePrefixes[languageCode];
+
+    if (prefix == null) {
+      throw StateError(
+        'No catalog ID prefix configured for language: $languageCode',
+      );
+    }
+
+    if (number < 1 || number > 999) {
+      throw StateError(
+        'Catalog ID sequence is out of range for $languageCode: $number',
+      );
+    }
+
+    return '$prefix${number.toString().padLeft(3, '0')}';
+  }
+
+  Future<void> _assignMissingCatalogIds(
+    Transaction txn,
+    List<Map<String, dynamic>> records,
+  ) async {
+    final nextNumbers = <String, int>{};
+
+    // Continue after the highest existing number in each language.
+    final existingRows = await txn.rawQuery('''
+      SELECT language_code, MAX(CAST(SUBSTR(catalog_id, -3) AS INTEGER))
+        AS max_number
+      FROM editions
+      WHERE catalog_id IS NOT NULL
+      GROUP BY language_code
+    ''');
+
+    for (final row in existingRows) {
+      final languageCode = row['language_code'] as String;
+      final maxNumber = (row['max_number'] as num?)?.toInt() ?? 0;
+      nextNumbers[languageCode] = maxNumber + 1;
+    }
+
+    // Assign IDs in the same order as the catalog seed.
+    // Existing IDs are never replaced.
+    for (final row in records) {
+      final internalId = row['id'] as String;
+      final languageCode = row['languageCode'] as String;
+
+      final existing = await txn.query(
+        'editions',
+        columns: ['catalog_id'],
+        where: 'id = ?',
+        whereArgs: [internalId],
+        limit: 1,
+      );
+
+      if (existing.isEmpty) continue;
+
+      final currentCatalogId = existing.first['catalog_id'] as String?;
+
+      if (currentCatalogId != null &&
+          currentCatalogId.trim().isNotEmpty) {
+        continue;
+      }
+
+      final nextNumber = nextNumbers[languageCode] ?? 1;
+      final newCatalogId = _catalogId(languageCode, nextNumber);
+
+      await txn.update(
+        'editions',
+        {'catalog_id': newCatalogId},
+        where: 'id = ? AND catalog_id IS NULL',
+        whereArgs: [internalId],
+      );
+
+      nextNumbers[languageCode] = nextNumber + 1;
+    }
   }
 
   Future<void> _seedCatalog(Database db) async {
@@ -230,9 +365,12 @@ class CatalogDatabase {
         ]);
       }
 
+      // Assign short catalog IDs without changing existing IDs.
+      await _assignMissingCatalogIds(txn, records);
+
       // PDF asset paths for selected editions.
       final pdfAssetOverrides = <String, String>{
-        // Palestine — Kazakh
+        // Blood and Heart — Kazakh
         'kk-edition-0bd1e20551b9':
             'lib/pdf/خون دل قزاق.PDF',
 
@@ -276,6 +414,19 @@ class CatalogDatabase {
         'Catalog seed incomplete: expected at least ${records.length}, loaded $seeded.',
       );
     }
+
+    final missingIds = Sqflite.firstIntValue(
+      await db.rawQuery(
+        'SELECT COUNT(*) FROM editions '
+        'WHERE catalog_id IS NULL OR TRIM(catalog_id) = ""',
+      ),
+    ) ?? 0;
+
+    if (missingIds > 0) {
+      throw StateError(
+        'Catalog ID assignment incomplete: $missingIds editions have no catalog ID.',
+      );
+    }
   }
 
   Future<List<Book>> getBooks({
@@ -293,6 +444,7 @@ class CatalogDatabase {
       conditions.add('''
         (
           e.id LIKE ? OR
+          e.catalog_id LIKE ? OR
           e.title LIKE ? OR
           w.persian_title LIKE ? OR
           e.author LIKE ? OR
@@ -307,7 +459,7 @@ class CatalogDatabase {
         )
       ''');
 
-      args.addAll(List<Object?>.filled(12, pattern));
+      args.addAll(List<Object?>.filled(13, pattern));
     }
 
     if (languageCode != null && languageCode.isNotEmpty) {
@@ -378,6 +530,7 @@ class CatalogDatabase {
     );
 
     final creator = authors.trim();
+
     if (creator.isNotEmpty) {
       conditions.add(
         '(e.author LIKE ? OR e.translator LIKE ? OR e.editor LIKE ?)',
@@ -480,9 +633,9 @@ class CatalogDatabase {
       FROM editions e
       JOIN works w ON w.id = e.work_id
       JOIN languages l ON l.code = e.language_code
-      WHERE e.id = ?
+      WHERE e.id = ? OR e.catalog_id = ?
       LIMIT 1
-    ''', [id]);
+    ''', [id, id]);
 
     return rows.isEmpty ? null : _mapBook(rows.first);
   }
@@ -512,6 +665,7 @@ class CatalogDatabase {
 
     return Book(
       id: row['id'] as String,
+      catalogId: row['catalog_id'] as String?,
       title: row['title'] as String,
       originalTitle: row['persian_title'] as String?,
       persianTitle: row['persian_title'] as String?,
