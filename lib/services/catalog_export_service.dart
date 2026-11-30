@@ -19,6 +19,7 @@ class CatalogExportService {
     return cleaned == null || cleaned.isEmpty ? null : cleaned;
   }
 
+  /// Source Page is intentionally excluded from every export.
   static List<String> _headers() => const [
         'Book ID',
         'Title',
@@ -32,7 +33,6 @@ class CatalogExportService {
         'Publication Place',
         'Publication Year',
         'Page Count',
-        'Source Page',
         'Summary',
       ];
 
@@ -51,7 +51,6 @@ class CatalogExportService {
             ? TextCellValue('')
             : IntCellValue(b.publicationYear!),
         b.pageCount == null ? TextCellValue('') : IntCellValue(b.pageCount!),
-        b.sourcePage == null ? TextCellValue('') : IntCellValue(b.sourcePage!),
         TextCellValue(_clean(b.summaryText) ?? ''),
       ];
 
@@ -73,12 +72,14 @@ class CatalogExportService {
       backgroundColorHex: ExcelColor.fromHexString(_navy),
       verticalAlign: VerticalAlign.Center,
     );
+
     final metaStyle = CellStyle(
       italic: true,
       fontColorHex: ExcelColor.fromHexString(_navy),
       backgroundColorHex: ExcelColor.fromHexString('#F2F5F8'),
       verticalAlign: VerticalAlign.Center,
     );
+
     final headerStyle = CellStyle(
       bold: true,
       fontColorHex: ExcelColor.fromHexString('#FFFFFF'),
@@ -87,20 +88,35 @@ class CatalogExportService {
       verticalAlign: VerticalAlign.Center,
       horizontalAlign: HorizontalAlign.Center,
     );
-    final bodyStyle = CellStyle(
+
+    final bodyStyleLtr = CellStyle(
       textWrapping: TextWrapping.WrapText,
       verticalAlign: VerticalAlign.Center,
+      horizontalAlign: HorizontalAlign.Left,
     );
 
-    for (var column = 0; column < _headers().length; column++) {
+    final bodyStyleRtl = CellStyle(
+      textWrapping: TextWrapping.WrapText,
+      verticalAlign: VerticalAlign.Center,
+      horizontalAlign: HorizontalAlign.Right,
+    );
+
+    final headers = _headers();
+
+    for (var column = 0; column < headers.length; column++) {
       sheet
-          .cell(CellIndex.indexByColumnRow(columnIndex: column, rowIndex: 0))
+          .cell(CellIndex.indexByColumnRow(
+              columnIndex: column, rowIndex: 0))
           .cellStyle = titleStyle;
+
       sheet
-          .cell(CellIndex.indexByColumnRow(columnIndex: column, rowIndex: 1))
+          .cell(CellIndex.indexByColumnRow(
+              columnIndex: column, rowIndex: 1))
           .cellStyle = metaStyle;
+
       sheet
-          .cell(CellIndex.indexByColumnRow(columnIndex: column, rowIndex: 2))
+          .cell(CellIndex.indexByColumnRow(
+              columnIndex: column, rowIndex: 2))
           .cellStyle = headerStyle;
     }
 
@@ -108,28 +124,45 @@ class CatalogExportService {
     sheet.setRowHeight(1, 22);
     sheet.setRowHeight(2, 34);
 
-    for (final book in books) {
+    for (var i = 0; i < books.length; i++) {
+      final book = books[i];
       sheet.appendRow(_excelRow(book));
+
+      final rowIndex = i + 3;
+      sheet.setRowHeight(rowIndex, 34);
+
+      final rowStyle = _isRtl(book) ? bodyStyleRtl : bodyStyleLtr;
+
+      for (var column = 0; column < headers.length; column++) {
+        sheet
+            .cell(CellIndex.indexByColumnRow(
+                columnIndex: column, rowIndex: rowIndex))
+            .cellStyle = rowStyle;
+      }
     }
 
     const widths = <double>[
-      19, 38, 32, 32, 18, 25, 25, 22, 26, 22, 16, 13, 13, 48
+      19,
+      38,
+      32,
+      32,
+      18,
+      25,
+      25,
+      22,
+      26,
+      22,
+      16,
+      13,
+      48,
     ];
+
     for (var column = 0; column < widths.length; column++) {
       sheet.setColumnWidth(column, widths[column]);
     }
 
-    for (var row = 3; row < books.length + 3; row++) {
-      sheet.setRowHeight(row, 34);
-      for (var column = 0; column < widths.length; column++) {
-        sheet
-            .cell(CellIndex.indexByColumnRow(
-                columnIndex: column, rowIndex: row))
-            .cellStyle = bodyStyle;
-      }
-    }
-
     sheet.frozenRows = 3;
+
     if (books.isNotEmpty) {
       sheet.setAutoFilter(
         CellIndex.indexByColumnRow(columnIndex: 0, rowIndex: 2),
@@ -141,6 +174,7 @@ class CatalogExportService {
     }
 
     final bytes = excel.encode();
+
     if (bytes == null) {
       throw StateError('Could not create Excel workbook.');
     }
@@ -162,8 +196,26 @@ class CatalogExportService {
     final base = await _loadFont('NotoSans-Regular.ttf');
     final bold = await _loadFont('NotoSans-Bold.ttf');
 
+    final result = <String, pw.Font>{
+      'base': base,
+      'bold': bold,
+
+      // Persian
+      'persian': await _loadFont('B Lotus.ttf'),
+
+      // Urdu
+      'urdu': await _loadFont('Noto Nastaliq Urdu.ttf'),
+
+      // Pashto
+      'pashto': await _loadFont(
+        'NotoNaskhArabic-VariableFont_wght.ttf',
+      ),
+
+      // Arabic and Kurdish
+      'arabic': await _loadFont('NotoSansArabic-Regular.ttf'),
+    };
+
     const optionalFonts = <String, String>{
-      'arabic': 'NotoSansArabic-Regular.ttf',
       'bengali': 'NotoSansBengali-Regular.ttf',
       'devanagari': 'NotoSansDevanagari-Regular.ttf',
       'gujarati': 'NotoSansGujarati-Regular.ttf',
@@ -172,29 +224,89 @@ class CatalogExportService {
       'thai': 'NotoSansThai-Regular.ttf',
     };
 
-    final result = <String, pw.Font>{
-      'base': base,
-      'bold': bold,
-    };
-
     for (final entry in optionalFonts.entries) {
       try {
         result[entry.key] = await _loadFont(entry.value);
       } catch (_) {
-        // Missing optional script fonts must not prevent PDF export.
+        // Missing optional fonts must not prevent PDF export.
       }
     }
+
     return result;
   }
 
-  static bool _isRtl(Book book) => const {
-        'ar',
-        'fa',
-        'ur',
-        'ps',
-        'sd',
-        'ug',
-      }.contains((book.languageCode ?? '').toLowerCase());
+  static String _languageCode(Book book) {
+    final code = _clean(book.languageCode);
+    if (code != null) {
+      return code.toLowerCase().replaceAll('_', '-');
+    }
+
+    final language = (_clean(book.language) ?? '').toLowerCase();
+
+    if (language.contains('persian') || language.contains('فارسی')) {
+      return 'fa';
+    }
+    if (language.contains('kurdish') || language.contains('کردی')) {
+      return 'ku';
+    }
+    if (language.contains('arabic') || language.contains('عربی')) {
+      return 'ar';
+    }
+    if (language.contains('urdu') || language.contains('اردو')) {
+      return 'ur';
+    }
+    if (language.contains('pashto') || language.contains('پشتو')) {
+      return 'ps';
+    }
+
+    return '';
+  }
+
+  static bool _isRtl(Book book) {
+    final code = _languageCode(book);
+
+    return code == 'fa' ||
+        code.startsWith('fa-') ||
+        code == 'ku' ||
+        code.startsWith('ku-') ||
+        code == 'ckb' ||
+        code.startsWith('ckb-') ||
+        code == 'kmr' ||
+        code.startsWith('kmr-') ||
+        code == 'ar' ||
+        code.startsWith('ar-') ||
+        code == 'ur' ||
+        code.startsWith('ur-') ||
+        code == 'ps' ||
+        code.startsWith('ps-') ||
+        code == 'sd' ||
+        code == 'ug';
+  }
+
+  static pw.Font _fontForBook(
+    Book book,
+    Map<String, pw.Font> fonts,
+  ) {
+    final code = _languageCode(book);
+
+    if (code == 'fa' || code.startsWith('fa-')) {
+      return fonts['persian']!;
+    }
+
+    if (code == 'ur' || code.startsWith('ur-')) {
+      return fonts['urdu']!;
+    }
+
+    if (code == 'ps' || code.startsWith('ps-')) {
+      return fonts['pashto']!;
+    }
+
+    if (_isRtl(book)) {
+      return fonts['arabic']!;
+    }
+
+    return fonts['base']!;
+  }
 
   static List<MapEntry<String, String>> _metadata(Book book) {
     final fields = <MapEntry<String, String?>>[
@@ -206,7 +318,8 @@ class CatalogExportService {
       MapEntry('Publication place', _clean(book.publicationPlace)),
       MapEntry('Publication year', book.publicationYear?.toString()),
       MapEntry('Pages', book.pageCount?.toString()),
-      MapEntry('Source page', book.sourcePage?.toString()),
+
+      // Source Page is intentionally not included.
       MapEntry('Book ID', _clean(book.catalogId)),
     ];
 
@@ -221,11 +334,15 @@ class CatalogExportService {
     double size = 9,
     PdfColor? color,
   }) {
-    return pw.TextStyle(font: font, fontSize: size, color: color);
+    return pw.TextStyle(
+      font: font,
+      fontSize: size,
+      color: color,
+    );
   }
 
-  /// Text remains a SpanningWidget so long paragraphs can continue
-  /// across PDF pages.
+  /// pw.Text is a SpanningWidget, allowing long text to continue
+  /// across PDF pages instead of overflowing a single page.
   static pw.Widget _text(
     String value, {
     required pw.Font font,
@@ -237,7 +354,11 @@ class CatalogExportService {
       value,
       textDirection: rtl ? pw.TextDirection.rtl : pw.TextDirection.ltr,
       textAlign: rtl ? pw.TextAlign.right : pw.TextAlign.left,
-      style: _textStyle(font: font, size: size, color: color),
+      style: _textStyle(
+        font: font,
+        size: size,
+        color: color,
+      ),
     );
   }
 
@@ -249,57 +370,73 @@ class CatalogExportService {
     final base = fonts['base']!;
     final bold = fonts['bold']!;
     final rtl = _isRtl(book);
+    final scriptFont = _fontForBook(book, fonts);
 
     final widgets = <pw.Widget>[
       pw.SizedBox(height: 8),
-      pw.Text(
+      _text(
         '$index. ${book.title}',
-        textDirection: rtl ? pw.TextDirection.rtl : pw.TextDirection.ltr,
-        textAlign: rtl ? pw.TextAlign.right : pw.TextAlign.left,
-        style: pw.TextStyle(
-          font: bold,
-          fontSize: 12,
-          color: const PdfColor.fromInt(0xFF17324D),
-        ),
+        font: rtl ? scriptFont : bold,
+        size: 12,
+        rtl: rtl,
+        color: const PdfColor.fromInt(0xFF17324D),
       ),
       pw.SizedBox(height: 5),
     ];
 
     final originalTitle = _clean(book.originalTitle);
     if (originalTitle != null) {
-      widgets.add(_text('Original title: $originalTitle', font: base, size: 9));
+      widgets.add(_text(
+        'Original title:',
+        font: bold,
+        size: 8,
+      ));
+      widgets.add(_text(
+        originalTitle,
+        font: scriptFont,
+        size: 9,
+        rtl: rtl,
+      ));
       widgets.add(pw.SizedBox(height: 3));
     }
 
     final persianTitle = _clean(book.persianTitle);
     if (persianTitle != null) {
       widgets.add(_text(
+        'Persian title:',
+        font: bold,
+        size: 8,
+      ));
+      widgets.add(_text(
         persianTitle,
-        font: fonts['arabic'] ?? base,
+        font: fonts['persian']!,
         size: 9,
         rtl: true,
       ));
       widgets.add(pw.SizedBox(height: 4));
     }
 
-    // Labels and values remain separate root-level widgets to allow
-    // long fields to continue onto the next page.
+    // Labels remain LTR; values follow the book language direction.
     for (final field in _metadata(book)) {
-      widgets.add(pw.Text(
+      widgets.add(_text(
         field.key,
-        style: _textStyle(font: bold, size: 8, color: PdfColors.grey700),
+        font: bold,
+        size: 8,
+        color: PdfColors.grey700,
       ));
+
       widgets.add(_text(
         field.value,
-        font: rtl ? (fonts['arabic'] ?? base) : base,
+        font: rtl ? scriptFont : base,
         size: 8.5,
         rtl: rtl,
       ));
+
       widgets.add(pw.SizedBox(height: 3));
     }
 
-    // Summary is intentionally excluded from PDF output for now.
-    // It remains included in Excel export above.
+    // Summary is intentionally excluded from PDF output.
+    // Summary remains available in Excel export.
 
     widgets.add(pw.SizedBox(height: 8));
     widgets.add(pw.Divider(
@@ -319,7 +456,8 @@ class CatalogExportService {
     final document = pw.Document();
 
     final fallbackFonts = fonts.entries
-        .where((entry) => entry.key != 'base' && entry.key != 'bold')
+        .where((entry) =>
+            entry.key != 'base' && entry.key != 'bold')
         .map((entry) => entry.value)
         .toList();
 
@@ -335,6 +473,7 @@ class CatalogExportService {
         margin: const pw.EdgeInsets.fromLTRB(34, 38, 34, 38),
         theme: theme,
         maxPages: books.length * 20 + 100,
+
         header: (context) => pw.Container(
           padding: const pw.EdgeInsets.only(bottom: 9),
           decoration: const pw.BoxDecoration(
@@ -367,6 +506,7 @@ class CatalogExportService {
             ],
           ),
         ),
+
         footer: (context) => pw.Container(
           alignment: pw.Alignment.center,
           padding: const pw.EdgeInsets.only(top: 8),
@@ -378,6 +518,7 @@ class CatalogExportService {
             ),
           ),
         ),
+
         build: (context) {
           final content = <pw.Widget>[
             pw.SizedBox(height: 12),
