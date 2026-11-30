@@ -19,11 +19,10 @@ class CatalogExportService {
     return cleaned == null || cleaned.isEmpty ? null : cleaned;
   }
 
-  /// Source Page is intentionally excluded from every export.
+  /// Source Page and Original Title are intentionally excluded.
   static List<String> _headers() => const [
         'Book ID',
         'Title',
-        'Original Title',
         'Persian Title',
         'Language',
         'Author',
@@ -39,7 +38,6 @@ class CatalogExportService {
   static List<CellValue> _excelRow(Book b) => [
         TextCellValue(_clean(b.catalogId) ?? ''),
         TextCellValue(b.title),
-        TextCellValue(_clean(b.originalTitle) ?? ''),
         TextCellValue(_clean(b.persianTitle) ?? ''),
         TextCellValue(_clean(b.language) ?? ''),
         TextCellValue(_clean(b.author) ?? ''),
@@ -144,7 +142,6 @@ class CatalogExportService {
     const widths = <double>[
       19,
       38,
-      32,
       32,
       18,
       25,
@@ -318,8 +315,6 @@ class CatalogExportService {
       MapEntry('Publication place', _clean(book.publicationPlace)),
       MapEntry('Publication year', book.publicationYear?.toString()),
       MapEntry('Pages', book.pageCount?.toString()),
-
-      // Source Page is intentionally not included.
       MapEntry('Book ID', _clean(book.catalogId)),
     ];
 
@@ -383,22 +378,6 @@ class CatalogExportService {
       ),
       pw.SizedBox(height: 5),
     ];
-
-    final originalTitle = _clean(book.originalTitle);
-    if (originalTitle != null) {
-      widgets.add(_text(
-        'Original title:',
-        font: bold,
-        size: 8,
-      ));
-      widgets.add(_text(
-        originalTitle,
-        font: scriptFont,
-        size: 9,
-        rtl: rtl,
-      ));
-      widgets.add(pw.SizedBox(height: 3));
-    }
 
     final persianTitle = _clean(book.persianTitle);
     if (persianTitle != null) {
