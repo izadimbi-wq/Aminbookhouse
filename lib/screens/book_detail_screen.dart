@@ -1,3 +1,4 @@
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -80,6 +81,28 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
 
     return _localLabels[code]?[key] ??
         bibliographicLabel(key, book.languageCode);
+  }
+
+  String _displayLanguage() {
+    switch (book.languageCode?.toLowerCase()) {
+      case 'ar':
+        return 'العربية';
+      case 'ur':
+        return 'اردو';
+      case 'ps':
+        return 'پښتو';
+      case 'fa':
+        return 'فارسی';
+      case 'ku':
+        return 'Kurdî';
+      case 'ku-sor':
+      case 'ckb':
+        return 'کوردی';
+      case 'en':
+        return 'English';
+      default:
+        return book.language?.trim() ?? '';
+    }
   }
 
   @override
@@ -185,7 +208,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
         : bookFontFamily(book.languageCode);
 
     return Padding(
-      padding: const EdgeInsets.only(top: 13),
+      padding: const EdgeInsets.only(top: 10),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -361,14 +384,13 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
             child: ListView(
               padding: const EdgeInsets.all(20),
               children: [
-                // Cover aligned to the language reading direction.
                 Align(
                   alignment: AlignmentDirectional.centerStart,
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(9),
                     child: SizedBox(
-                      width: 150,
-                      height: 218,
+                      width: 140,
+                      height: 188,
                       child: book.coverImagePath != null &&
                               book.coverImagePath!.isNotEmpty
                           ? Image.asset(
@@ -382,28 +404,40 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                   ),
                 ),
 
-                const SizedBox(height: 20),
+                const SizedBox(height: 12),
 
-                // Book ID is always Latin and LTR.
-                const Text(
-                  'Book ID',
-                  textDirection: TextDirection.ltr,
-                  style: TextStyle(
-                    fontFamily: 'NotoSans',
-                    fontWeight: FontWeight.bold,
+                // Book ID is always Latin, LTR and dark/readable.
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Book ID',
+                        textDirection: TextDirection.ltr,
+                        textAlign: TextAlign.left,
+                        style: TextStyle(
+                          fontFamily: 'NotoSans',
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF493F32),
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      SelectableText(
+                        bookId,
+                        textDirection: TextDirection.ltr,
+                        textAlign: TextAlign.left,
+                        style: const TextStyle(
+                          fontFamily: 'NotoSans',
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF493F32),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 4),
-                SelectableText(
-                  bookId,
-                  textDirection: TextDirection.ltr,
-                  style: const TextStyle(
-                    fontFamily: 'NotoSans',
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
 
-                const SizedBox(height: 20),
+                const SizedBox(height: 14),
 
                 Text(
                   bibliographicLabel('title', code),
@@ -431,7 +465,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                     persian: true,
                   ),
 
-                const SizedBox(height: 24),
+                const SizedBox(height: 16),
 
                 _sectionTitle(
                   context,
@@ -443,7 +477,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                   _linkedRow(
                     context,
                     label: bibliographicLabel('language', code),
-                    value: book.language!,
+                    value: _displayLanguage(),
                     languageCode: code,
                     rtl: rtl,
                   ),
@@ -504,7 +538,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                   ),
 
                 if (subjects.isNotEmpty) ...[
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 20),
                   _sectionTitle(
                     context,
                     _label('subjects'),
@@ -535,7 +569,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                 ],
 
                 if (summary != null && summary.isNotEmpty) ...[
-                  const SizedBox(height: 26),
+                  const SizedBox(height: 22),
                   _sectionTitle(
                     context,
                     bibliographicLabel('summary', code),
@@ -555,7 +589,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                   ),
                 ],
 
-                const SizedBox(height: 28),
+                const SizedBox(height: 24),
 
                 _sectionTitle(
                   context,
