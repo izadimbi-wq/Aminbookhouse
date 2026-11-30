@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-/// A lightweight opening screen. The existing home screen is passed in and
-/// shown unchanged after the splash has faded out.
+/// Displays the Aminbookhouse splash screen, then reveals the existing
+/// home screen widget without changing its implementation.
 class AminbookhouseSplashScreen extends StatefulWidget {
   const AminbookhouseSplashScreen({
     super.key,
@@ -21,10 +21,6 @@ class _AminbookhouseSplashScreenState
     extends State<AminbookhouseSplashScreen> {
   bool _showSplash = true;
   Timer? _timer;
-
-  static const Color _navy = Color(0xFF0F1B29);
-  static const String _photo = 'assets/brand/1000179253.jpg';
-  static const String _logo = 'assets/brand/amin_publication_logo.png';
 
   @override
   void initState() {
@@ -64,7 +60,7 @@ class _SplashContent extends StatelessWidget {
   const _SplashContent({super.key});
 
   static const Color _navy = Color(0xFF0F1B29);
-  static const String _photo = 'assets/brand/1000179253.jpg';
+  static const String _photo = 'assets/brand/IMG11485502.jpg';
   static const String _logo = 'assets/brand/amin_publication_logo.png';
 
   @override
@@ -86,7 +82,7 @@ class _SplashContent extends StatelessWidget {
                         _photo,
                         fit: BoxFit.contain,
                         filterQuality: FilterQuality.high,
-                        errorBuilder: (_, __, ___) => const Icon(
+                        errorBuilder: (_, error, stackTrace) => const Icon(
                           Icons.menu_book_rounded,
                           color: Color(0xFFD4AF37),
                           size: 72,
@@ -100,7 +96,7 @@ class _SplashContent extends StatelessWidget {
                     height: compact ? 54 : 66,
                     fit: BoxFit.contain,
                     filterQuality: FilterQuality.high,
-                    errorBuilder: (_, __, ___) => const Icon(
+                    errorBuilder: (_, error, stackTrace) => const Icon(
                       Icons.auto_stories_rounded,
                       color: Color(0xFF40E0D0),
                       size: 48,
