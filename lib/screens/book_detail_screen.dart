@@ -439,9 +439,6 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                   ),
                 ),
 
-                  ),
-                ),
-
                 const SizedBox(height: 14),
 
                 Text(
