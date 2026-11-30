@@ -18,7 +18,7 @@ class CatalogExportService {
   }
 
   static List<String> _headers() => const [
-        'Record ID',
+        'Book ID',
         'Title',
         'Original Title',
         'Persian Title',
@@ -35,7 +35,7 @@ class CatalogExportService {
       ];
 
   static List<CellValue> _excelRow(Book b) => [
-        TextCellValue(b.id),
+        TextCellValue(_clean(b.catalogId) ?? ''),
         TextCellValue(b.title),
         TextCellValue(_clean(b.originalTitle) ?? ''),
         TextCellValue(_clean(b.persianTitle) ?? ''),
@@ -158,7 +158,7 @@ class CatalogExportService {
       MapEntry('Publication year', b.publicationYear?.toString()),
       MapEntry('Pages', b.pageCount?.toString()),
       MapEntry('Source page', b.sourcePage?.toString()),
-      MapEntry('Record ID', b.id),
+      MapEntry('Book ID', _clean(b.catalogId)),
     ];
     return fields
         .where((entry) => entry.value != null && entry.value!.isNotEmpty)
@@ -199,6 +199,9 @@ class CatalogExportService {
         );
 
     doc.addPage(pw.MultiPage(
+      // The catalog contains hundreds of records; the package default is 20 pages.
+      // The same generated PDF bytes are used by both Save PDF and Print.
+      maxPages: books.length * 5 + 100,
       pageFormat: PdfPageFormat.a4,
       margin: const pw.EdgeInsets.fromLTRB(34, 38, 34, 38),
       theme: theme,
