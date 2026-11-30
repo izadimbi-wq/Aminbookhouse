@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 
 import '../data/catalog_database.dart';
@@ -197,15 +198,23 @@ class _CatalogScreenState extends State<CatalogScreen> {
 
                 final books = snapshot.data ?? const <Book>[];
                 if (books.isEmpty) {
-                  return const Center(child: Text('No matching books found.'));
+                  return const Center(
+                    child: Text('No matching books found.'),
+                  );
                 }
 
                 return ListView.separated(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
                   itemCount: books.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 8),
-                  itemBuilder: (context, index) =>
-                      _CatalogBookCard(book: books[index], onTap: () => _openBook(books[index])),
+                  separatorBuilder: (_, __) =>
+                      const SizedBox(height: 8),
+                  itemBuilder: (context, index) {
+                    final book = books[index];
+                    return _CatalogBookCard(
+                      book: book,
+                      onTap: () => _openBook(book),
+                    );
+                  },
                 );
               },
             ),
@@ -228,11 +237,20 @@ class _CatalogBookCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+
     final catalogId = book.catalogId?.trim().isNotEmpty == true
         ? book.catalogId!.trim()
         : 'Not assigned';
+
+    final persianTitle = book.persianTitle?.trim();
     final summary = book.summaryText?.trim();
+
+    final hasPersianTitle =
+        persianTitle != null && persianTitle.isNotEmpty;
     final hasSummary = summary != null && summary.isNotEmpty;
+    final hasPdf = book.pdfSource != null;
+    final hasAudiobook =
+        book.audiobookAssetPath?.trim().isNotEmpty == true;
 
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -243,13 +261,13 @@ class _CatalogBookCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Cover remains in a fixed-size frame at the right edge.
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
                     child: Padding(
-                      padding: const EdgeInsetsDirectional.only(end: 12),
+                      padding:
+                          const EdgeInsetsDirectional.only(end: 12),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -257,27 +275,51 @@ class _CatalogBookCard extends StatelessWidget {
                             book.title,
                             maxLines: 3,
                             overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.titleMedium?.copyWith(
+                            style:
+                                theme.textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.w600,
                             ),
                           ),
-                          if (book.persianTitle?.trim().isNotEmpty == true) ...[
-                            const SizedBox(height: 5),
+                          if (hasPersianTitle) ...[
+                            const SizedBox(height: 6),
                             Text(
-                              book.persianTitle!,
+                              persianTitle,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               textDirection: TextDirection.rtl,
-                              style: theme.textTheme.bodyMedium,
+                              textAlign: TextAlign.right,
+                              style:
+                                  theme.textTheme.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.w500,
+                              ),
                             ),
                           ],
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 9),
                           if (book.author?.trim().isNotEmpty == true)
-                            _BookMetaLine(label: 'Author', value: book.author!),
+                            _BookMetaLine(
+                              label: 'Author',
+                              value: book.author!,
+                            ),
+                          if (book.translator?.trim().isNotEmpty == true)
+                            _BookMetaLine(
+                              label: 'Translator',
+                              value: book.translator!,
+                            ),
+                          if (book.editor?.trim().isNotEmpty == true)
+                            _BookMetaLine(
+                              label: 'Editor',
+                              value: book.editor!,
+                            ),
                           if (book.language?.trim().isNotEmpty == true)
-                            _BookMetaLine(label: 'Language', value: book.language!),
+                            _BookMetaLine(
+                              label: 'Language',
+                              value: book.language!,
+                            ),
                           if (book.publisher?.trim().isNotEmpty == true)
-                            _BookMetaLine(label: 'Publisher', value: book.publisher!),
+                            _BookMetaLine(
+                              label: 'Publisher',
+                              value: book.publisher!,
+                            ),
                           if (book.publicationYear != null)
                             _BookMetaLine(
                               label: 'Year',
@@ -292,7 +334,10 @@ class _CatalogBookCard extends StatelessWidget {
               ),
               if (hasSummary) ...[
                 const SizedBox(height: 12),
-                Divider(height: 1, color: theme.dividerColor),
+                Divider(
+                  height: 1,
+                  color: theme.dividerColor,
+                ),
                 const SizedBox(height: 9),
                 Text(
                   'Summary & Description',
@@ -301,31 +346,57 @@ class _CatalogBookCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
-                // Summary uses the full card width, not the narrow text column.
                 Text(
                   summary,
                   maxLines: 4,
                   overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodyMedium?.copyWith(height: 1.45),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    height: 1.45,
+                  ),
                 ),
               ],
-              const SizedBox(height: 9),
+              const SizedBox(height: 10),
+              Divider(
+                height: 1,
+                color: theme.dividerColor,
+              ),
+              const SizedBox(height: 8),
               Row(
                 children: [
-                  Icon(Icons.picture_as_pdf_outlined,
-                      size: 17, color: theme.colorScheme.secondary),
-                  const SizedBox(width: 4),
-                  Text('PDF', style: theme.textTheme.labelSmall),
-                  const SizedBox(width: 14),
-                  Icon(Icons.headphones_outlined,
-                      size: 17, color: theme.colorScheme.secondary),
-                  const SizedBox(width: 4),
-                  Text('Audio Book', style: theme.textTheme.labelSmall),
+                  if (hasPdf) ...[
+                    Icon(
+                      Icons.picture_as_pdf_outlined,
+                      size: 17,
+                      color: theme.colorScheme.secondary,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      'PDF',
+                      style: theme.textTheme.labelSmall,
+                    ),
+                    const SizedBox(width: 14),
+                  ],
+                  if (hasAudiobook) ...[
+                    Icon(
+                      Icons.headphones_outlined,
+                      size: 17,
+                      color: theme.colorScheme.secondary,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      'Audio Book',
+                      style: theme.textTheme.labelSmall,
+                    ),
+                  ],
                   const Spacer(),
-                  Text(
-                    'Book ID: $catalogId',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+                  Flexible(
+                    child: Text(
+                      'Book ID: $catalogId',
+                      textAlign: TextAlign.end,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
                 ],
@@ -339,7 +410,10 @@ class _CatalogBookCard extends StatelessWidget {
 }
 
 class _BookMetaLine extends StatelessWidget {
-  const _BookMetaLine({required this.label, required this.value});
+  const _BookMetaLine({
+    required this.label,
+    required this.value,
+  });
 
   final String label;
   final String value;
@@ -359,7 +433,9 @@ class _BookMetaLine extends StatelessWidget {
 }
 
 class _BookCover extends StatelessWidget {
-  const _BookCover({required this.path});
+  const _BookCover({
+    required this.path,
+  });
 
   final String? path;
 
