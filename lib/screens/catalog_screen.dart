@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../data/catalog_database.dart';
@@ -24,8 +23,7 @@ class CatalogScreen extends StatefulWidget {
 }
 
 class _CatalogScreenState extends State<CatalogScreen> {
-  final TextEditingController _searchController =
-      TextEditingController();
+  final TextEditingController _searchController = TextEditingController();
 
   String? _languageCode;
   late Future<List<Book>> _booksFuture;
@@ -34,10 +32,8 @@ class _CatalogScreenState extends State<CatalogScreen> {
   @override
   void initState() {
     super.initState();
-
     _searchController.text = widget.initialQuery;
     _languageCode = widget.initialLanguageCode;
-
     _booksFuture = _loadBooks();
     _languagesFuture = CatalogDatabase.instance.getLanguages();
   }
@@ -65,6 +61,14 @@ class _CatalogScreenState extends State<CatalogScreen> {
   void dispose() {
     _searchController.dispose();
     super.dispose();
+  }
+
+  void _openBook(Book book) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => BookDetailScreen(book: book),
+      ),
+    );
   }
 
   @override
@@ -98,14 +102,12 @@ class _CatalogScreenState extends State<CatalogScreen> {
               ),
             ),
           ),
-
           Padding(
             padding: const EdgeInsets.fromLTRB(18, 0, 18, 10),
             child: FutureBuilder<List<Book>>(
               future: _booksFuture,
               builder: (context, snapshot) {
                 final count = snapshot.data?.length;
-
                 final label =
                     snapshot.connectionState == ConnectionState.waiting
                         ? 'Counting results…'
@@ -123,7 +125,6 @@ class _CatalogScreenState extends State<CatalogScreen> {
               },
             ),
           ),
-
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: FutureBuilder<List<Map<String, String>>>(
@@ -162,7 +163,6 @@ class _CatalogScreenState extends State<CatalogScreen> {
               },
             ),
           ),
-
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: Align(
@@ -180,18 +180,13 @@ class _CatalogScreenState extends State<CatalogScreen> {
               ),
             ),
           ),
-
           Expanded(
             child: FutureBuilder<List<Book>>(
               future: _booksFuture,
               builder: (context, snapshot) {
-                if (snapshot.connectionState ==
-                    ConnectionState.waiting) {
-                  return const Center(
-                    child: CircularProgressIndicator(),
-                  );
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
                 }
-
                 if (snapshot.hasError) {
                   return const Center(
                     child: Text(
@@ -201,58 +196,16 @@ class _CatalogScreenState extends State<CatalogScreen> {
                 }
 
                 final books = snapshot.data ?? const <Book>[];
-
                 if (books.isEmpty) {
-                  return const Center(
-                    child: Text('No matching books found.'),
-                  );
+                  return const Center(child: Text('No matching books found.'));
                 }
 
                 return ListView.separated(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
                   itemCount: books.length,
-                  separatorBuilder: (_, __) =>
-                      const SizedBox(height: 6),
-                  itemBuilder: (context, index) {
-                    final book = books[index];
-
-                    final catalogId =
-                        book.catalogId?.trim().isNotEmpty == true
-                            ? book.catalogId!.trim()
-                            : 'Not assigned';
-
-                    return Card(
-                      child: ListTile(
-                        leading: _BookCover(
-                          path: book.coverImagePath,
-                          size: 58,
-                        ),
-                        title: Text(
-                          book.title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        subtitle: Text(
-                          'Book ID: $catalogId\n'
-                          '${book.language ?? 'Unknown language'}\n'
-                          '${book.persianTitle ?? ''}',
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        isThreeLine: true,
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => BookDetailScreen(
-                                book: book,
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    );
-                  },
+                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  itemBuilder: (context, index) =>
+                      _CatalogBookCard(book: books[index], onTap: () => _openBook(books[index])),
                 );
               },
             ),
@@ -263,26 +216,169 @@ class _CatalogScreenState extends State<CatalogScreen> {
   }
 }
 
-class _BookCover extends StatelessWidget {
-  const _BookCover({
-    required this.path,
-    this.size = 72,
+class _CatalogBookCard extends StatelessWidget {
+  const _CatalogBookCard({
+    required this.book,
+    required this.onTap,
   });
 
+  final Book book;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final catalogId = book.catalogId?.trim().isNotEmpty == true
+        ? book.catalogId!.trim()
+        : 'Not assigned';
+    final summary = book.summaryText?.trim();
+    final hasSummary = summary != null && summary.isNotEmpty;
+
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Cover remains in a fixed-size frame at the right edge.
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsetsDirectional.only(end: 12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            book.title,
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          if (book.persianTitle?.trim().isNotEmpty == true) ...[
+                            const SizedBox(height: 5),
+                            Text(
+                              book.persianTitle!,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              textDirection: TextDirection.rtl,
+                              style: theme.textTheme.bodyMedium,
+                            ),
+                          ],
+                          const SizedBox(height: 8),
+                          if (book.author?.trim().isNotEmpty == true)
+                            _BookMetaLine(label: 'Author', value: book.author!),
+                          if (book.language?.trim().isNotEmpty == true)
+                            _BookMetaLine(label: 'Language', value: book.language!),
+                          if (book.publisher?.trim().isNotEmpty == true)
+                            _BookMetaLine(label: 'Publisher', value: book.publisher!),
+                          if (book.publicationYear != null)
+                            _BookMetaLine(
+                              label: 'Year',
+                              value: '${book.publicationYear}',
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  _BookCover(path: book.coverImagePath),
+                ],
+              ),
+              if (hasSummary) ...[
+                const SizedBox(height: 12),
+                Divider(height: 1, color: theme.dividerColor),
+                const SizedBox(height: 9),
+                Text(
+                  'Summary & Description',
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                // Summary uses the full card width, not the narrow text column.
+                Text(
+                  summary,
+                  maxLines: 4,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodyMedium?.copyWith(height: 1.45),
+                ),
+              ],
+              const SizedBox(height: 9),
+              Row(
+                children: [
+                  Icon(Icons.picture_as_pdf_outlined,
+                      size: 17, color: theme.colorScheme.secondary),
+                  const SizedBox(width: 4),
+                  Text('PDF', style: theme.textTheme.labelSmall),
+                  const SizedBox(width: 14),
+                  Icon(Icons.headphones_outlined,
+                      size: 17, color: theme.colorScheme.secondary),
+                  const SizedBox(width: 4),
+                  Text('Audio Book', style: theme.textTheme.labelSmall),
+                  const Spacer(),
+                  Text(
+                    'Book ID: $catalogId',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BookMetaLine extends StatelessWidget {
+  const _BookMetaLine({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 3),
+      child: Text(
+        '$label: $value',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: Theme.of(context).textTheme.bodySmall,
+      ),
+    );
+  }
+}
+
+class _BookCover extends StatelessWidget {
+  const _BookCover({required this.path});
+
   final String? path;
-  final double size;
+
+  static const double _width = 88;
+  static const double _height = 128;
 
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: BorderRadius.circular(7),
       child: SizedBox(
-        width: size * 0.70,
-        height: size,
+        width: _width,
+        height: _height,
         child: path != null && path!.isNotEmpty
             ? Image.asset(
                 path!,
-                fit: BoxFit.cover,
+                width: _width,
+                height: _height,
+                fit: BoxFit.contain,
                 errorBuilder: (_, __, ___) => _placeholder(),
               )
             : _placeholder(),
@@ -297,7 +393,7 @@ class _BookCover extends StatelessWidget {
       child: const Icon(
         Icons.menu_book_rounded,
         color: Color(0xFF17324D),
-        size: 27,
+        size: 34,
       ),
     );
   }
