@@ -1,3 +1,4 @@
+
 name: aminbookhouse
 description: A multilingual digital bibliography of translated works.
 publish_to: 'none'
@@ -44,10 +45,29 @@ flutter:
     - assets/data/catalog_seed.json
     - assets/brand/
     - assets/fonts/
+
   fonts:
+    - family: BLotus
+      fonts:
+        - asset: assets/fonts/B Lotus.ttf
+
+    - family: NotoNastaliqUrdu
+      fonts:
+        - asset: assets/fonts/Noto Nastaliq Urdu.ttf
+
+    - family: NotoNaskhArabic
+      fonts:
+        - asset: assets/fonts/NotoNaskhArabic-VariableFont_wght.ttf
+
     - family: NotoSansArabic
       fonts:
         - asset: assets/fonts/NotoSansArabic-Regular.ttf
+
+    - family: NotoSans
+      fonts:
+        - asset: assets/fonts/NotoSans-Regular.ttf
+        - asset: assets/fonts/NotoSans-Bold.ttf
+          weight: 700
 
 flutter_launcher_icons:
   android: true
