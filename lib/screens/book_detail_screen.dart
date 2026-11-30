@@ -406,34 +406,39 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
 
                 const SizedBox(height: 12),
 
-                // Book ID is always Latin, LTR and dark/readable.
+                
+                // Compact administrative identifier.
                 Align(
                   alignment: Alignment.centerLeft,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    textDirection: TextDirection.ltr,
                     children: [
                       const Text(
-                        'Book ID',
+                        'Book ID:',
                         textDirection: TextDirection.ltr,
-                        textAlign: TextAlign.left,
                         style: TextStyle(
                           fontFamily: 'NotoSans',
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF493F32),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w400,
+                          color: Color(0xFF82796D),
                         ),
                       ),
-                      const SizedBox(height: 3),
+                      const SizedBox(width: 5),
                       SelectableText(
                         bookId,
                         textDirection: TextDirection.ltr,
-                        textAlign: TextAlign.left,
                         style: const TextStyle(
                           fontFamily: 'NotoSans',
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF493F32),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w400,
+                          color: Color(0xFF82796D),
                         ),
                       ),
                     ],
+                  ),
+                ),
+
                   ),
                 ),
 
