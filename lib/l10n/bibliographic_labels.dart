@@ -1,3 +1,4 @@
+
 import 'package:flutter/widgets.dart';
 
 const _labels = <String, Map<String, String>>{
@@ -32,16 +33,45 @@ const _labels = <String, Map<String, String>>{
 String bibliographicLabel(String key, String? languageCode) =>
     _labels[languageCode]?[key] ?? _labels['en']![key] ?? key;
 
+const _rtlLanguageCodes = <String>{
+  'ar', 'ur', 'fa', 'ps', 'ku', 'ku-sor', 'ckb', 'kmr',
+};
+
 TextDirection bookTextDirection(String? languageCode) =>
-    const {'ar', 'ur', 'fa', 'ps', 'ku', 'ku-sor'}.contains(languageCode)
+    _rtlLanguageCodes.contains(languageCode?.toLowerCase())
         ? TextDirection.rtl
         : TextDirection.ltr;
 
-/// Uses the bundled Arabic-script font consistently in every book-list/detail
-/// surface. Urdu glyphs are rendered with the same shaping-capable font while
-/// a dedicated Nastaliq font can be added as a later asset without changing
-/// the direction logic.
-String? bookFontFamily(String? languageCode) =>
-    const {'ar', 'ur', 'fa', 'ps', 'ku', 'ku-sor'}.contains(languageCode)
-        ? 'NotoSansArabic'
-        : null;
+/// انتخاب خودکار فونت متناسب با زبان کتاب
+String? bookFontFamily(String? languageCode) {
+  switch (languageCode?.toLowerCase()) {
+    case 'fa':
+      return 'BLotus';
+
+    case 'ur':
+      return 'NotoNastaliqUrdu';
+
+    case 'ps':
+      return 'NotoNaskhArabic';
+
+    case 'ar':
+    case 'ku':
+    case 'ku-sor':
+    case 'ckb':
+    case 'kmr':
+      return 'NotoSansArabic';
+
+    // East Asian and South Asian font support is deferred.
+    case 'hi':
+    case 'bn':
+    case 'zh':
+    case 'th':
+      return null;
+
+    default:
+      return 'NotoSans';
+  }
+}
+
+/// Persian fields always use B Lotus.
+String persianFieldFontFamily() => 'BLotus';
