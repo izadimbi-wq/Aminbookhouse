@@ -1,18 +1,97 @@
+import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:audioplayers/audioplayers.dart';
 
 import '../models/book.dart';
 import '../l10n/bibliographic_labels.dart';
 import 'catalog_screen.dart';
 import 'pdf_reader_screen.dart';
 
-class BookDetailScreen extends StatelessWidget {
+class BookDetailScreen extends StatefulWidget {
   const BookDetailScreen({
     required this.book,
     super.key,
   });
 
   final Book book;
+
+  @override
+  State<BookDetailScreen> createState() => _BookDetailScreenState();
+}
+
+class _BookDetailScreenState extends State<BookDetailScreen> {
+  Book get book => widget.book;
+
+  late final AudioPlayer _audioPlayer;
+  StreamSubscription<PlayerState>? _playerStateSubscription;
+
+  PlayerState _playerState = PlayerState.stopped;
+  bool _isAudioLoading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _audioPlayer = AudioPlayer();
+    _playerStateSubscription =
+        _audioPlayer.onPlayerStateChanged.listen((state) {
+      if (!mounted) return;
+      setState(() {
+        _playerState = state;
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _playerStateSubscription?.cancel();
+    unawaited(_audioPlayer.dispose());
+    super.dispose();
+  }
+
+  Future<void> _toggleAudiobook() async {
+    final assetPath = book.audiobookAssetPath;
+    if (assetPath == null || assetPath.isEmpty || _isAudioLoading) {
+      return;
+    }
+
+    if (_playerState == PlayerState.playing) {
+      await _audioPlayer.pause();
+      return;
+    }
+
+    if (_playerState == PlayerState.paused) {
+      await _audioPlayer.resume();
+      return;
+    }
+
+    setState(() {
+      _isAudioLoading = true;
+    });
+
+    try {
+      final data = await rootBundle.load(assetPath);
+      final bytes = data.buffer.asUint8List(
+        data.offsetInBytes,
+        data.lengthInBytes,
+      );
+      await _audioPlayer.play(BytesSource(bytes));
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Unable to play this audiobook.'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isAudioLoading = false;
+        });
+      }
+    }
+  }
 
   void _openSearch(
     BuildContext context,
@@ -139,6 +218,7 @@ class BookDetailScreen extends StatelessWidget {
 
   Widget _readingOptions(BuildContext context) {
     final hasPdf = book.pdfSource != null;
+    final hasAudiobook = book.audiobookAssetPath?.isNotEmpty == true;
     final colorScheme = Theme.of(context).colorScheme;
 
     return Card(
@@ -164,11 +244,19 @@ class BookDetailScreen extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: OutlinedButton.icon(
-                onPressed: null,
-                icon: const Icon(
-                  Icons.headphones_outlined,
-                  size: 25,
-                ),
+                onPressed: hasAudiobook ? _toggleAudiobook : null,
+                icon: _isAudioLoading
+                    ? const SizedBox(
+                        width: 25,
+                        height: 25,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Icon(
+                        _playerState == PlayerState.playing
+                            ? Icons.pause_circle_outline
+                            : Icons.play_circle_outline,
+                        size: 25,
+                      ),
                 label: const Text('Audiobook'),
                 style: OutlinedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 15),
