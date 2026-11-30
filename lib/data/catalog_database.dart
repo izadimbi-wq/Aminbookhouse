@@ -12,7 +12,7 @@ class CatalogDatabase {
 
   static final CatalogDatabase instance = CatalogDatabase._();
   static const _databaseName = 'aminbookhouse_catalog.db';
-  static const _databaseVersion = 11;
+  static const _databaseVersion = 12;
 
   static const Map<String, String> _languagePrefixes = {
     'ar': 'AR',
