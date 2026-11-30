@@ -12,7 +12,11 @@ class CatalogDatabase {
 
   static final CatalogDatabase instance = CatalogDatabase._();
   static const _databaseName = 'aminbookhouse_catalog.db';
-  static const _databaseVersion = 12;
+  static const _databaseVersion = 13;
+
+  static const String _bengaliEditionId = 'bn-edition-769e13e5c29f';
+  static const String _bengaliAudiobook =
+      'lib/Audiobook/06-KhooneDel-Bangali_64.mp3';
 
   static const Map<String, String> _languagePrefixes = {
     'ar': 'AR',
@@ -187,6 +191,7 @@ class CatalogDatabase {
         cover_image_path TEXT,
         summary_text TEXT,
         subjects TEXT,
+        audiobook_asset_path TEXT,
         FOREIGN KEY(work_id) REFERENCES works(id),
         FOREIGN KEY(language_code) REFERENCES languages(code)
       )
@@ -227,6 +232,7 @@ class CatalogDatabase {
       'author': 'TEXT',
       'editor': 'TEXT',
       'subjects': 'TEXT',
+      'audiobook_asset_path': 'TEXT',
     };
 
     for (final entry in columns.entries) {
@@ -263,7 +269,6 @@ class CatalogDatabase {
     final parsedRows = <({String id, String languageCode, int number})>[];
     final maximumByLanguage = <String, int>{};
 
-    // Validate every existing value before changing any row.
     for (final row in rows) {
       final internalId = row['id'] as String;
       final languageCode = row['language_code'] as String;
@@ -291,19 +296,24 @@ class CatalogDatabase {
       if (number < 1 || number > 9999) {
         throw StateError('Catalog ID number is out of range: $current');
       }
-      parsedRows.add((id: internalId, languageCode: languageCode, number: number));
+      parsedRows.add((
+        id: internalId,
+        languageCode: languageCode,
+        number: number,
+      ));
       final previousMaximum = maximumByLanguage[languageCode] ?? 0;
       if (number > previousMaximum) maximumByLanguage[languageCode] = number;
     }
 
-    // Normalize IDs in two phases so the UNIQUE constraint cannot collide
-    // when an old three-digit ID and an existing four-digit ID share a number.
     final assignedNumbers = <String, Set<int>>{};
     final nextNumbers = Map<String, int>.from(maximumByLanguage);
     final updates = <MapEntry<String, String>>[];
 
     for (final row in parsedRows) {
-      final used = assignedNumbers.putIfAbsent(row.languageCode, () => <int>{});
+      final used = assignedNumbers.putIfAbsent(
+        row.languageCode,
+        () => <int>{},
+      );
       var number = row.number;
       if (used.contains(number)) {
         number = (nextNumbers[row.languageCode] ?? 0) + 1;
@@ -322,7 +332,11 @@ class CatalogDatabase {
     }
 
     if (updates.isEmpty) return;
-    await db.update('editions', {'catalog_id': null}, where: 'catalog_id IS NOT NULL');
+    await db.update(
+      'editions',
+      {'catalog_id': null},
+      where: 'catalog_id IS NOT NULL',
+    );
     for (final update in updates) {
       await db.update(
         'editions',
@@ -477,7 +491,6 @@ class CatalogDatabase {
 
       await _assignMissingCatalogIds(txn);
 
-      // Preserve every existing PDF override except the Kazakh Palestine book.
       final pdfAssetOverrides = <String, String>{
         'sw-edition-438823b46176': 'lib/pdf/منتخب خون دل سواحیلی.PDF',
         'ha-edition-46aa3f372ccf': 'lib/pdf/منتخب خون دل هوسا.PDF',
@@ -495,8 +508,6 @@ class CatalogDatabase {
         );
       }
 
-      // Explicitly clear a previously installed wrong/disabled PDF link only
-      // for the Kazakh-language Palestine record. Other PDF mappings stay intact.
       await txn.update(
         'editions',
         {'pdf_asset_path': null, 'pdf_remote_id': null},
@@ -504,15 +515,21 @@ class CatalogDatabase {
         whereArgs: ['kk-edition-0bd1e20551b9'],
       );
 
-      // This title has 23 edition records in the current seed catalog.
-      // Set the supplied Persian summary explicitly, including the Arabic row
-      // whose work_id differs from the other translated editions.
-      final memoirPlaceholders = List.filled(_memoirEditionIds.length, '?').join(', ');
+      final memoirPlaceholders =
+          List.filled(_memoirEditionIds.length, '?').join(', ');
       await txn.update(
         'editions',
         {'summary_text': _memoirSummary},
         where: 'id IN ($memoirPlaceholders)',
         whereArgs: _memoirEditionIds,
+      );
+
+      // Attach the audiobook only to the Bengali edition of this title.
+      await txn.update(
+        'editions',
+        {'audiobook_asset_path': _bengaliAudiobook},
+        where: 'id = ? AND language_code = ?',
+        whereArgs: [_bengaliEditionId, 'bn'],
       );
     });
 
@@ -746,6 +763,7 @@ class CatalogDatabase {
       coverImagePath: coverImagePath,
       summaryText: row['summary_text'] as String?,
       subjects: row['subjects'] as String?,
+      audiobookAssetPath: row['audiobook_asset_path'] as String?,
       pdfSource: assetPath != null
           ? AssetPdfSource(assetPath)
           : remoteId != null
