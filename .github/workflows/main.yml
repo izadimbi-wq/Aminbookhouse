@@ -142,11 +142,19 @@ jobs:
       - name: Build release APK
         run: flutter build apk --release
 
+      - name: Rename release APK to Aminbookhouse.apk
+        shell: bash
+        run: |
+          set -euo pipefail
+          output_dir="build/app/outputs/flutter-apk"
+          test -s "$output_dir/app-release.apk"
+          cp "$output_dir/app-release.apk" "$output_dir/Aminbookhouse.apk"
+
       - name: Verify APK exists and report size
         shell: bash
         run: |
           set -euo pipefail
-          apk="build/app/outputs/flutter-apk/app-release.apk"
+          apk="build/app/outputs/flutter-apk/Aminbookhouse.apk"
           test -s "$apk"
           ls -lh "$apk"
           sha256sum "$apk"
@@ -154,7 +162,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: aminbookhouse-release-apk-v0.1.27-28
-          path: build/app/outputs/flutter-apk/app-release.apk
+          name: Aminbookhouse-apk-v0.1.27-28
+          path: build/app/outputs/flutter-apk/Aminbookhouse.apk
           if-no-files-found: error
           retention-days: 30
