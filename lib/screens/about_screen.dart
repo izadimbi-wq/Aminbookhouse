@@ -76,9 +76,9 @@ class AboutScreen extends StatelessWidget {
               _title,
               textAlign: TextAlign.center,
               style: theme.textTheme.titleMedium?.copyWith(
-                fontSize: 19,
+                fontSize: 16,
                 fontWeight: FontWeight.bold,
-                height: 1.7,
+                height: 1.5,
               ),
             ),
             const SizedBox(height: 8),
@@ -145,7 +145,7 @@ class AboutScreen extends StatelessWidget {
             const SizedBox(height: 28),
             const Center(
               child: Text(
-                '2026-2021',
+                '2021-2026',
                 textDirection: TextDirection.ltr,
                 style: TextStyle(fontWeight: FontWeight.w600),
               ),
