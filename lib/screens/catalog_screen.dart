@@ -315,6 +315,13 @@ class _CatalogBookCard extends StatelessWidget {
                               label: 'Language',
                               value: book.language!,
                             ),
+
+                          // Publication Place appears before Publisher.
+                          if (book.publicationPlace?.trim().isNotEmpty == true)
+                            _BookMetaLine(
+                              label: 'Publication Place',
+                              value: book.publicationPlace!,
+                            ),
                           if (book.publisher?.trim().isNotEmpty == true)
                             _BookMetaLine(
                               label: 'Publisher',
@@ -332,6 +339,30 @@ class _CatalogBookCard extends StatelessWidget {
                   _BookCover(path: book.coverImagePath),
                 ],
               ),
+
+              // Subjects appear before Summary.
+              if (book.subjects?.trim().isNotEmpty == true) ...[
+                const SizedBox(height: 10),
+                Divider(
+                  height: 1,
+                  color: theme.dividerColor,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Subjects',
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  book.subjects!,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    height: 1.4,
+                  ),
+                ),
+              ],
+
               if (hasSummary) ...[
                 const SizedBox(height: 12),
                 Divider(
