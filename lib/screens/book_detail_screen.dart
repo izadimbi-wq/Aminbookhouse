@@ -1,4 +1,3 @@
-
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -31,14 +30,68 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
   PlayerState _playerState = PlayerState.stopped;
   bool _isAudioLoading = false;
 
+  static const Map<String, Map<String, String>> _localLabels = {
+    'fa': {
+      'author': 'نویسنده',
+      'editor': 'ویراستار',
+      'bibliography': 'اطلاعات کتاب‌شناختی',
+      'subjects': 'موضوعات و برچسب‌ها',
+      'readBook': 'مطالعه کتاب',
+    },
+    'ar': {
+      'author': 'المؤلف',
+      'editor': 'المحرر',
+      'bibliography': 'المعلومات الببليوغرافية',
+      'subjects': 'الموضوعات والوسوم',
+      'readBook': 'اقرأ الكتاب',
+    },
+    'ur': {
+      'author': 'مصنف',
+      'editor': 'مدیر',
+      'bibliography': 'کتابی معلومات',
+      'subjects': 'موضوعات اور ہیش ٹیگز',
+      'readBook': 'کتاب پڑھیں',
+    },
+    'ps': {
+      'author': 'لیکوال',
+      'editor': 'سمونګر',
+      'bibliography': 'کتابتوني معلومات',
+      'subjects': 'موضوعات او نښانونه',
+      'readBook': 'کتاب ولولئ',
+    },
+    'ku': {
+      'author': 'Nivîskar',
+      'editor': 'Edîtor',
+      'bibliography': 'Agahiyên pirtûkê',
+      'subjects': 'Mijar û hashtag',
+      'readBook': 'Pirtûkê bixwîne',
+    },
+    'ku-sor': {
+      'author': 'نووسەر',
+      'editor': 'دەستکار',
+      'bibliography': 'زانیاری کتێب',
+      'subjects': 'بابەتەکان و هاشتاک',
+      'readBook': 'خوێندنەوەی کتێب',
+    },
+  };
+
+  String _label(String key) {
+    final code = book.languageCode?.toLowerCase();
+
+    return _localLabels[code]?[key] ??
+        bibliographicLabel(key, book.languageCode);
+  }
+
   @override
   void initState() {
     super.initState();
+
     _audioPlayer = AudioPlayer();
 
     _playerStateSubscription =
         _audioPlayer.onPlayerStateChanged.listen((state) {
       if (!mounted) return;
+
       setState(() {
         _playerState = state;
       });
@@ -71,9 +124,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
       return;
     }
 
-    setState(() {
-      _isAudioLoading = true;
-    });
+    setState(() => _isAudioLoading = true);
 
     try {
       final data = await rootBundle.load(assetPath);
@@ -83,7 +134,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
       );
 
       await _audioPlayer.play(BytesSource(bytes));
-    } catch (error) {
+    } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -93,9 +144,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
       }
     } finally {
       if (mounted) {
-        setState(() {
-          _isAudioLoading = false;
-        });
+        setState(() => _isAudioLoading = false);
       }
     }
   }
@@ -126,13 +175,14 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
     BuildContext context, {
     required String label,
     required String value,
+    bool rtl = false,
+    bool persian = false,
     String? languageCode,
     String? publicationPlace,
-    bool rtl = false,
-    String? fontFamily,
   }) {
-    final family =
-        fontFamily ?? bookFontFamily(book.languageCode);
+    final family = persian
+        ? persianFieldFontFamily()
+        : bookFontFamily(book.languageCode);
 
     return Padding(
       padding: const EdgeInsets.only(top: 13),
@@ -140,12 +190,13 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 132,
+            width: 116,
             child: Text(
               label,
+              textAlign: rtl ? TextAlign.right : TextAlign.start,
               style: TextStyle(
-                color:
-                    Theme.of(context).colorScheme.secondary,
+                fontFamily: family,
+                color: Theme.of(context).colorScheme.secondary,
               ),
             ),
           ),
@@ -159,59 +210,24 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
               ),
               child: Text(
                 value,
-                textDirection:
-                    rtl ? TextDirection.rtl : null,
-                textAlign:
-                    rtl ? TextAlign.right : TextAlign.start,
+                textDirection: persian || rtl
+                    ? TextDirection.rtl
+                    : TextDirection.ltr,
+                textAlign: persian || rtl
+                    ? TextAlign.right
+                    : TextAlign.left,
                 style: TextStyle(
                   fontFamily: family,
                   height: book.languageCode == 'ur'
                       ? 2.0
                       : book.languageCode == 'ps'
-                          ? 1.75
+                          ? 1.8
                           : 1.5,
-                  color:
-                      Theme.of(context).colorScheme.primary,
+                  color: Theme.of(context).colorScheme.primary,
                   decoration: TextDecoration.underline,
-                  decorationColor:
-                      Theme.of(context).colorScheme.primary,
                 ),
               ),
             ),
-          ),
-          Icon(
-            Icons.open_in_new,
-            size: 15,
-            color:
-                Theme.of(context).colorScheme.secondary,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _plainRow(
-    BuildContext context, {
-    required String label,
-    required String value,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 13),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 132,
-            child: Text(
-              label,
-              style: TextStyle(
-                color:
-                    Theme.of(context).colorScheme.secondary,
-              ),
-            ),
-          ),
-          Expanded(
-            child: SelectableText(value),
           ),
         ],
       ),
@@ -232,7 +248,6 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
 
   void _openPdf(BuildContext context) {
     final source = book.pdfSource;
-
     if (source == null) return;
 
     Navigator.of(context).push(
@@ -245,12 +260,24 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
     );
   }
 
+  Widget _sectionTitle(
+    BuildContext context,
+    String value,
+    String? family,
+  ) {
+    return Text(
+      value,
+      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+        fontFamily: family,
+        fontWeight: FontWeight.w600,
+      ),
+    );
+  }
+
   Widget _readingOptions(BuildContext context) {
     final hasPdf = book.pdfSource != null;
-    final hasAudiobook =
+    final hasAudio =
         book.audiobookAssetPath?.isNotEmpty == true;
-
-    final colorScheme = Theme.of(context).colorScheme;
 
     return Card(
       child: Padding(
@@ -261,28 +288,18 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
               child: OutlinedButton.icon(
                 onPressed:
                     hasPdf ? () => _openPdf(context) : null,
-                icon: Icon(
-                  hasPdf
-                      ? Icons.picture_as_pdf
-                      : Icons.picture_as_pdf_outlined,
-                  size: 25,
-                ),
+                icon: const Icon(Icons.picture_as_pdf),
                 label: const Text('PDF'),
-                style: OutlinedButton.styleFrom(
-                  padding:
-                      const EdgeInsets.symmetric(vertical: 15),
-                ),
               ),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: OutlinedButton.icon(
-                onPressed:
-                    hasAudiobook ? _toggleAudiobook : null,
+                onPressed: hasAudio ? _toggleAudiobook : null,
                 icon: _isAudioLoading
                     ? const SizedBox(
-                        width: 25,
-                        height: 25,
+                        width: 22,
+                        height: 22,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
                         ),
@@ -291,17 +308,8 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                         _playerState == PlayerState.playing
                             ? Icons.pause_circle_outline
                             : Icons.play_circle_outline,
-                        size: 25,
                       ),
                 label: const Text('Audiobook'),
-                style: OutlinedButton.styleFrom(
-                  padding:
-                      const EdgeInsets.symmetric(vertical: 15),
-                  disabledForegroundColor:
-                      colorScheme.onSurface.withValues(
-                    alpha: 0.45,
-                  ),
-                ),
               ),
             ),
           ],
@@ -312,33 +320,30 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final direction =
-        bookTextDirection(book.languageCode);
-
+    final code = book.languageCode?.toLowerCase();
+    final direction = bookTextDirection(code);
     final rtl = direction == TextDirection.rtl;
+
+    final family = bookFontFamily(code);
     final subjects = _subjectList();
     final summary = book.summaryText?.trim();
 
-    final displayedBookId =
-        book.catalogId?.trim().isNotEmpty == true
-            ? book.catalogId!.trim()
-            : 'Not assigned';
+    final bookId = book.catalogId?.trim().isNotEmpty == true
+        ? book.catalogId!.trim()
+        : 'Not assigned';
+
+    final lineHeight = code == 'ur'
+        ? 2.0
+        : code == 'ps'
+            ? 1.8
+            : 1.5;
 
     final baseTheme = Theme.of(context);
-    final family = bookFontFamily(book.languageCode);
-
     final detailTheme = baseTheme.copyWith(
       textTheme: baseTheme.textTheme.apply(
         fontFamily: family,
       ),
     );
-
-    final lineHeight =
-        book.languageCode == 'ur'
-            ? 2.0
-            : book.languageCode == 'ps'
-                ? 1.75
-                : 1.5;
 
     return Scaffold(
       appBar: AppBar(
@@ -348,7 +353,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
         data: detailTheme,
         child: Directionality(
           textDirection: direction,
-          child: DefaultTextStyle.merge(
+          child: DefaultTextStyle(
             style: TextStyle(
               fontFamily: family,
               height: lineHeight,
@@ -356,45 +361,44 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
             child: ListView(
               padding: const EdgeInsets.all(20),
               children: [
-                // Cover aligned to the reading direction.
+                // Cover aligned to the language reading direction.
                 Align(
-                  alignment:
-                      AlignmentDirectional.centerStart,
+                  alignment: AlignmentDirectional.centerStart,
                   child: ClipRRect(
-                    borderRadius:
-                        BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(9),
                     child: SizedBox(
                       width: 150,
                       height: 218,
-                      child:
-                          book.coverImagePath != null &&
-                                  book.coverImagePath!.isNotEmpty
-                              ? Image.asset(
-                                  book.coverImagePath!,
-                                  fit: BoxFit.contain,
-                                  alignment: Alignment.center,
-                                  errorBuilder:
-                                      (_, __, ___) =>
-                                          _coverPlaceholder(),
-                                )
-                              : _coverPlaceholder(),
+                      child: book.coverImagePath != null &&
+                              book.coverImagePath!.isNotEmpty
+                          ? Image.asset(
+                              book.coverImagePath!,
+                              fit: BoxFit.contain,
+                              errorBuilder: (_, __, ___) =>
+                                  _coverPlaceholder(),
+                            )
+                          : _coverPlaceholder(),
                     ),
                   ),
                 ),
 
                 const SizedBox(height: 20),
 
-                Text(
+                // Book ID is always Latin and LTR.
+                const Text(
                   'Book ID',
-                  style: detailTheme.textTheme.labelLarge,
+                  textDirection: TextDirection.ltr,
+                  style: TextStyle(
+                    fontFamily: 'NotoSans',
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
-
                 const SizedBox(height: 4),
-
                 SelectableText(
-                  displayedBookId,
-                  style: detailTheme.textTheme.titleMedium
-                      ?.copyWith(
+                  bookId,
+                  textDirection: TextDirection.ltr,
+                  style: const TextStyle(
+                    fontFamily: 'NotoSans',
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -402,54 +406,52 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                 const SizedBox(height: 20),
 
                 Text(
-                  'Title',
+                  bibliographicLabel('title', code),
                   style: detailTheme.textTheme.labelLarge,
                 ),
-
                 const SizedBox(height: 5),
 
                 Text(
                   book.title,
-                  textAlign:
-                      rtl ? TextAlign.right : TextAlign.left,
-                  style: detailTheme.textTheme.headlineSmall
-                      ?.copyWith(
+                  textDirection: direction,
+                  textAlign: rtl ? TextAlign.right : TextAlign.left,
+                  style: detailTheme.textTheme.headlineSmall?.copyWith(
+                    fontFamily: family,
+                    height: lineHeight,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
 
-                if (book.persianTitle != null &&
-                    book.persianTitle!.trim().isNotEmpty)
+                if (book.persianTitle?.trim().isNotEmpty == true)
                   _linkedRow(
                     context,
-                    label: 'Persian title',
+                    label: 'عنوان فارسی',
                     value: book.persianTitle!,
                     rtl: true,
-                    fontFamily:
-                        persianFieldFontFamily(),
+                    persian: true,
                   ),
 
-                const SizedBox(height: 22),
+                const SizedBox(height: 24),
 
-                Text(
-                  'Bibliographic Information',
-                  style: detailTheme.textTheme.titleLarge,
+                _sectionTitle(
+                  context,
+                  _label('bibliography'),
+                  family,
                 ),
 
-                if (book.language != null &&
-                    book.language!.trim().isNotEmpty)
+                if (book.language?.trim().isNotEmpty == true)
                   _linkedRow(
                     context,
-                    label: 'Language',
+                    label: bibliographicLabel('language', code),
                     value: book.language!,
-                    languageCode: book.languageCode,
+                    languageCode: code,
                     rtl: rtl,
                   ),
 
                 if (book.author?.trim().isNotEmpty == true)
                   _linkedRow(
                     context,
-                    label: 'Author',
+                    label: _label('author'),
                     value: book.author!,
                     rtl: rtl,
                   ),
@@ -457,7 +459,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                 if (book.translator?.trim().isNotEmpty == true)
                   _linkedRow(
                     context,
-                    label: 'Translator',
+                    label: bibliographicLabel('translator', code),
                     value: book.translator!,
                     rtl: rtl,
                   ),
@@ -465,53 +467,50 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                 if (book.editor?.trim().isNotEmpty == true)
                   _linkedRow(
                     context,
-                    label: 'Editor',
+                    label: _label('editor'),
                     value: book.editor!,
-                    rtl: rtl,
-                  ),
-
-                if (book.publisher?.trim().isNotEmpty == true)
-                  _linkedRow(
-                    context,
-                    label: 'Publisher',
-                    value: book.publisher!,
                     rtl: rtl,
                   ),
 
                 if (book.publicationPlace?.trim().isNotEmpty == true)
                   _linkedRow(
                     context,
-                    label: 'Publication place',
+                    label: bibliographicLabel('place', code),
                     value: book.publicationPlace!,
-                    publicationPlace:
-                        book.publicationPlace,
+                    publicationPlace: book.publicationPlace,
+                    rtl: rtl,
+                  ),
+
+                if (book.publisher?.trim().isNotEmpty == true)
+                  _linkedRow(
+                    context,
+                    label: bibliographicLabel('publisher', code),
+                    value: book.publisher!,
                     rtl: rtl,
                   ),
 
                 if (book.publicationYear != null)
                   _linkedRow(
                     context,
-                    label: 'Publication year',
+                    label: bibliographicLabel('year', code),
                     value: '${book.publicationYear}',
                   ),
 
                 if (book.pageCount != null)
-                  _plainRow(
+                  _linkedRow(
                     context,
-                    label: 'Pages',
+                    label: bibliographicLabel('pages', code),
                     value: '${book.pageCount}',
                   ),
 
                 if (subjects.isNotEmpty) ...[
                   const SizedBox(height: 24),
-
-                  Text(
-                    'Subjects & Hashtags',
-                    style: detailTheme.textTheme.titleLarge,
+                  _sectionTitle(
+                    context,
+                    _label('subjects'),
+                    family,
                   ),
-
                   const SizedBox(height: 10),
-
                   Wrap(
                     spacing: 8,
                     runSpacing: 9,
@@ -521,41 +520,36 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                           : '#$subject';
 
                       return ActionChip(
-                        avatar: const Icon(
-                          Icons.tag,
-                          size: 16,
-                        ),
                         label: Text(
                           tag,
                           textDirection: direction,
+                          style: TextStyle(
+                            fontFamily: family,
+                          ),
                         ),
-                        onPressed: () => _openSearch(
-                          context,
-                          subject,
-                        ),
+                        onPressed: () =>
+                            _openSearch(context, subject),
                       );
                     }).toList(),
                   ),
                 ],
 
-                if (summary != null &&
-                    summary.isNotEmpty) ...[
+                if (summary != null && summary.isNotEmpty) ...[
                   const SizedBox(height: 26),
-
-                  Text(
-                    'Summary & Description',
-                    style: detailTheme.textTheme.titleLarge,
+                  _sectionTitle(
+                    context,
+                    bibliographicLabel('summary', code),
+                    family,
                   ),
-
                   const SizedBox(height: 12),
-
                   SelectableText(
                     summary,
+                    textDirection: direction,
                     textAlign: rtl
                         ? TextAlign.right
                         : TextAlign.left,
-                    style: detailTheme.textTheme.bodyLarge
-                        ?.copyWith(
+                    style: detailTheme.textTheme.bodyLarge?.copyWith(
+                      fontFamily: family,
                       height: lineHeight,
                     ),
                   ),
@@ -563,13 +557,13 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
 
                 const SizedBox(height: 28),
 
-                Text(
-                  'Read the book',
-                  style: detailTheme.textTheme.titleLarge,
+                _sectionTitle(
+                  context,
+                  _label('readBook'),
+                  family,
                 ),
 
                 const SizedBox(height: 10),
-
                 _readingOptions(context),
               ],
             ),
@@ -584,22 +578,10 @@ Widget _coverPlaceholder() {
   return Container(
     color: const Color(0xFFE9E4D8),
     alignment: Alignment.center,
-    child: const Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(
-          Icons.menu_book_rounded,
-          size: 54,
-          color: Color(0xFF17324D),
-        ),
-        SizedBox(height: 8),
-        Text(
-          'Cover unavailable',
-          style: TextStyle(
-            color: Color(0xFF17324D),
-          ),
-        ),
-      ],
+    child: const Icon(
+      Icons.menu_book_rounded,
+      size: 54,
+      color: Color(0xFF17324D),
     ),
   );
 }
