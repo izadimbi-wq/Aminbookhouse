@@ -10,7 +10,6 @@ import 'package:printing/printing.dart';
 import '../models/book.dart';
 
 /// Creates consistent, print-ready reports from the exact filtered result set.
-/// Empty bibliographic values are omitted rather than replaced with invented data.
 class CatalogExportService {
   static const _navy = '#17324D';
 
@@ -61,7 +60,7 @@ class CatalogExportService {
     final sheet = excel['Bibliography'];
 
     sheet.appendRow([
-      TextCellValue('AMINBOOKHOUSE | BIBLIOGRAPHY SEARCH RESULTS')
+      const TextCellValue('AMINBOOKHOUSE | BIBLIOGRAPHY SEARCH RESULTS')
     ]);
     sheet.appendRow([TextCellValue('Records: ${books.length}')]);
     sheet.appendRow(_headers().map(TextCellValue.new).toList());
@@ -94,16 +93,13 @@ class CatalogExportService {
 
     for (var column = 0; column < _headers().length; column++) {
       sheet
-          .cell(CellIndex.indexByColumnRow(
-              columnIndex: column, rowIndex: 0))
+          .cell(CellIndex.indexByColumnRow(columnIndex: column, rowIndex: 0))
           .cellStyle = titleStyle;
       sheet
-          .cell(CellIndex.indexByColumnRow(
-              columnIndex: column, rowIndex: 1))
+          .cell(CellIndex.indexByColumnRow(columnIndex: column, rowIndex: 1))
           .cellStyle = metaStyle;
       sheet
-          .cell(CellIndex.indexByColumnRow(
-              columnIndex: column, rowIndex: 2))
+          .cell(CellIndex.indexByColumnRow(columnIndex: column, rowIndex: 2))
           .cellStyle = headerStyle;
     }
 
@@ -126,8 +122,7 @@ class CatalogExportService {
       sheet.setRowHeight(row, 34);
       for (var column = 0; column < widths.length; column++) {
         sheet
-            .cell(CellIndex.indexByColumnRow(
-                columnIndex: column, rowIndex: row))
+            .cell(CellIndex.indexByColumnRow(columnIndex: column, rowIndex: row))
             .cellStyle = bodyStyle;
       }
     }
@@ -137,7 +132,9 @@ class CatalogExportService {
       sheet.setAutoFilter(
         CellIndex.indexByColumnRow(columnIndex: 0, rowIndex: 2),
         CellIndex.indexByColumnRow(
-            columnIndex: widths.length - 1, rowIndex: books.length + 2),
+          columnIndex: widths.length - 1,
+          rowIndex: books.length + 2,
+        ),
       );
     }
 
@@ -160,12 +157,10 @@ class CatalogExportService {
   }
 
   static Future<Map<String, pw.Font>> _loadFonts() async {
-    // These are the font files already declared in the app's assets/fonts folder.
-    // Keep font loading explicit so a missing font reports a useful asset error.
     final base = await _loadFont('NotoSans-Regular.ttf');
     final bold = await _loadFont('NotoSans-Bold.ttf');
 
-    final optionalFonts = <String, String>{
+    const optionalFonts = <String, String>{
       'arabic': 'NotoSansArabic-Regular.ttf',
       'bengali': 'NotoSansBengali-Regular.ttf',
       'devanagari': 'NotoSansDevanagari-Regular.ttf',
@@ -184,7 +179,7 @@ class CatalogExportService {
       try {
         result[entry.key] = await _loadFont(entry.value);
       } catch (_) {
-        // A missing optional script font must not prevent PDF export.
+        // Missing optional script fonts must not prevent PDF export.
       }
     }
     return result;
@@ -224,13 +219,12 @@ class CatalogExportService {
     double size = 9,
     PdfColor? color,
   }) {
-    return pw.TextStyle(
-      font: font,
-      fontSize: size,
-      color: color,
-    );
+    return pw.TextStyle(font: font, fontSize: size, color: color);
   }
 
+  /// Important: Text itself is a SpanningWidget in the PDF package.
+  /// Do not wrap long text in Directionality, Padding, or Column here:
+  /// those wrappers prevent MultiPage from splitting a long paragraph.
   static pw.Widget _text(
     String value, {
     required pw.Font font,
@@ -238,13 +232,11 @@ class CatalogExportService {
     bool rtl = false,
     PdfColor? color,
   }) {
-    return pw.Directionality(
+    return pw.Text(
+      value,
       textDirection: rtl ? pw.TextDirection.rtl : pw.TextDirection.ltr,
-      child: pw.Text(
-        value,
-        textAlign: rtl ? pw.TextAlign.right : pw.TextAlign.left,
-        style: _textStyle(font: font, size: size, color: color),
-      ),
+      textAlign: rtl ? pw.TextAlign.right : pw.TextAlign.left,
+      style: _textStyle(font: font, size: size, color: color),
     );
   }
 
@@ -295,11 +287,7 @@ class CatalogExportService {
 
     final originalTitle = _clean(book.originalTitle);
     if (originalTitle != null) {
-      widgets.add(_text(
-        'Original title: $originalTitle',
-        font: base,
-        size: 9,
-      ));
+      widgets.add(_text('Original title: $originalTitle', font: base, size: 9));
       widgets.add(pw.SizedBox(height: 3));
     }
 
@@ -314,47 +302,31 @@ class CatalogExportService {
       widgets.add(pw.SizedBox(height: 4));
     }
 
+    // Labels and values are separate root-level widgets. This lets unusually
+    // long author/publisher fields continue on the next page when necessary.
     for (final field in _metadata(book)) {
-      widgets.add(
-        pw.Padding(
-          padding: const pw.EdgeInsets.only(bottom: 3),
-          child: pw.Column(
-            crossAxisAlignment: pw.CrossAxisAlignment.start,
-            children: [
-              pw.Text(
-                field.key,
-                style: _textStyle(
-                  font: bold,
-                  size: 8,
-                  color: PdfColors.grey700,
-                ),
-              ),
-              _text(
-                field.value,
-                font: rtl ? (fonts['arabic'] ?? base) : base,
-                size: 8.5,
-                rtl: rtl,
-              ),
-            ],
-          ),
-        ),
-      );
+      widgets.add(pw.Text(
+        field.key,
+        style: _textStyle(font: bold, size: 8, color: PdfColors.grey700),
+      ));
+      widgets.add(_text(
+        field.value,
+        font: rtl ? (fonts['arabic'] ?? base) : base,
+        size: 8.5,
+        rtl: rtl,
+      ));
+      widgets.add(pw.SizedBox(height: 3));
     }
 
     final summary = _clean(book.summaryText);
     if (summary != null) {
       widgets.add(pw.SizedBox(height: 4));
-      widgets.add(
-        pw.Text(
-          'Summary',
-          style: _textStyle(
-            font: bold,
-            size: 8.5,
-            color: PdfColors.grey700,
-          ),
-        ),
-      );
+      widgets.add(pw.Text(
+        'Summary',
+        style: _textStyle(font: bold, size: 8.5, color: PdfColors.grey700),
+      ));
       widgets.add(pw.SizedBox(height: 2));
+      // Keep the summary Text unwrapped so MultiPage can split it freely.
       widgets.add(_text(
         summary,
         font: rtl ? (fonts['arabic'] ?? base) : base,
@@ -364,12 +336,10 @@ class CatalogExportService {
     }
 
     widgets.add(pw.SizedBox(height: 8));
-    widgets.add(
-      pw.Divider(
-        color: const PdfColor.fromInt(0xFFD9E0E7),
-        thickness: 0.6,
-      ),
-    );
+    widgets.add(pw.Divider(
+      color: const PdfColor.fromInt(0xFFD9E0E7),
+      thickness: 0.6,
+    ));
     return widgets;
   }
 
@@ -396,7 +366,6 @@ class CatalogExportService {
         pageFormat: PdfPageFormat.a4,
         margin: const pw.EdgeInsets.fromLTRB(34, 38, 34, 38),
         theme: theme,
-        // A larger safety limit avoids the package's small default page cap.
         maxPages: books.length * 20 + 100,
         header: (context) => pw.Container(
           padding: const pw.EdgeInsets.only(bottom: 9),
@@ -491,8 +460,6 @@ class CatalogExportService {
 
   static Future<void> printResults(List<Book> books) async {
     final bytes = await _pdfBytes(books);
-    await Printing.layoutPdf(
-      onLayout: (_) async => bytes,
-    );
+    await Printing.layoutPdf(onLayout: (_) async => bytes);
   }
 }
