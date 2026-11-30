@@ -1,3 +1,4 @@
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -122,6 +123,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
     String? languageCode,
     String? publicationPlace,
     bool rtl = false,
+    String? fontFamily,
   }) {
     return Padding(
       padding: const EdgeInsets.only(top: 13),
@@ -149,6 +151,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                 value,
                 textDirection: rtl ? TextDirection.rtl : null,
                 style: TextStyle(
+                  fontFamily: fontFamily,
                   color: Theme.of(context).colorScheme.primary,
                   decoration: TextDecoration.underline,
                   decorationColor:
@@ -279,7 +282,6 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
     final subjects = _subjectList();
     final summary = book.summaryText?.trim();
 
-    // Public ID only. Internal database IDs must never be exposed.
     final displayedBookId = book.catalogId?.trim().isNotEmpty == true
         ? book.catalogId!.trim()
         : 'Not assigned';
@@ -346,13 +348,14 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
               ),
 
               if (book.persianTitle != null &&
-    book.persianTitle!.trim().isNotEmpty)
-  _linkedRow(
-    context,
-    label: 'Persian title',
-    value: book.persianTitle!,
-    rtl: true,
-  ),
+                  book.persianTitle!.trim().isNotEmpty)
+                _linkedRow(
+                  context,
+                  label: 'Persian title',
+                  value: book.persianTitle!,
+                  rtl: true,
+                  fontFamily: persianFieldFontFamily(),
+                ),
 
               const SizedBox(height: 22),
 
