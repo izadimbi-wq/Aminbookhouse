@@ -1,10 +1,10 @@
-
 import 'package:flutter/material.dart';
 
 import '../appearance/appearance_controller.dart';
 import '../data/catalog_database.dart';
 import '../services/catalog_export_service.dart';
 import '../widgets/category_tile.dart';
+import 'about_screen.dart';
 import 'advanced_search_screen.dart';
 import 'appearance_settings_screen.dart';
 import 'catalog_screen.dart';
@@ -37,12 +37,10 @@ class HomeScreen extends StatelessWidget {
   }
 
   void _showAbout(BuildContext context) {
-    showAboutDialog(
-      context: context,
-      applicationName: 'Aminbookhouse',
-      applicationVersion: _version,
-      applicationLegalese:
-          'Digital Bibliography Library\nLast updated: $_updated',
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const AboutScreen(),
+      ),
     );
   }
 
@@ -132,7 +130,6 @@ class HomeScreen extends StatelessWidget {
           ],
         ),
       ),
-
       drawer: Drawer(
         child: SafeArea(
           child: ListView(
@@ -238,7 +235,6 @@ class HomeScreen extends StatelessWidget {
           ),
         ),
       ),
-
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -254,11 +250,10 @@ class HomeScreen extends StatelessWidget {
                     height: logoHeight,
                     fit: BoxFit.contain,
                     filterQuality: FilterQuality.high,
-                    errorBuilder: (_, __, ___) =>
-                        SizedBox(
-                          height: logoHeight,
-                          child: const Icon(Icons.menu_book, size: 64),
-                        ),
+                    errorBuilder: (_, __, ___) => SizedBox(
+                      height: logoHeight,
+                      child: const Icon(Icons.menu_book, size: 64),
+                    ),
                   ),
                 ),
                 SizedBox(height: sectionGap * 0.65),
@@ -321,8 +316,7 @@ class HomeScreen extends StatelessWidget {
                 GridView(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
-                  gridDelegate:
-                      SliverGridDelegateWithFixedCrossAxisCount(
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 2,
                     mainAxisSpacing: veryCompact ? 6 : 9,
                     crossAxisSpacing: 9,
