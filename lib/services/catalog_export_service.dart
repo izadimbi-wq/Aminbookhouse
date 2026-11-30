@@ -1,3 +1,4 @@
+
 import 'dart:typed_data';
 
 import 'package:excel_community/excel_community.dart';
@@ -60,7 +61,7 @@ class CatalogExportService {
     final sheet = excel['Bibliography'];
 
     sheet.appendRow([
-       TextCellValue('AMINBOOKHOUSE | BIBLIOGRAPHY SEARCH RESULTS')
+      TextCellValue('AMINBOOKHOUSE | BIBLIOGRAPHY SEARCH RESULTS')
     ]);
     sheet.appendRow([TextCellValue('Records: ${books.length}')]);
     sheet.appendRow(_headers().map(TextCellValue.new).toList());
@@ -122,7 +123,8 @@ class CatalogExportService {
       sheet.setRowHeight(row, 34);
       for (var column = 0; column < widths.length; column++) {
         sheet
-            .cell(CellIndex.indexByColumnRow(columnIndex: column, rowIndex: row))
+            .cell(CellIndex.indexByColumnRow(
+                columnIndex: column, rowIndex: row))
             .cellStyle = bodyStyle;
       }
     }
@@ -222,9 +224,8 @@ class CatalogExportService {
     return pw.TextStyle(font: font, fontSize: size, color: color);
   }
 
-  /// Important: Text itself is a SpanningWidget in the PDF package.
-  /// Do not wrap long text in Directionality, Padding, or Column here:
-  /// those wrappers prevent MultiPage from splitting a long paragraph.
+  /// Text remains a SpanningWidget so long paragraphs can continue
+  /// across PDF pages.
   static pw.Widget _text(
     String value, {
     required pw.Font font,
@@ -248,39 +249,18 @@ class CatalogExportService {
     final base = fonts['base']!;
     final bold = fonts['bold']!;
     final rtl = _isRtl(book);
+
     final widgets = <pw.Widget>[
       pw.SizedBox(height: 8),
-      pw.Row(
-        crossAxisAlignment: pw.CrossAxisAlignment.start,
-        children: [
-          pw.Container(
-            width: 23,
-            height: 23,
-            alignment: pw.Alignment.center,
-            decoration: const pw.BoxDecoration(
-              color: PdfColor.fromInt(0xFF17324D),
-              shape: pw.BoxShape.circle,
-            ),
-            child: pw.Text(
-              '$index',
-              style: pw.TextStyle(
-                font: bold,
-                fontSize: 9,
-                color: PdfColors.white,
-              ),
-            ),
-          ),
-          pw.SizedBox(width: 8),
-          pw.Expanded(
-            child: _text(
-              book.title,
-              font: bold,
-              size: 12,
-              rtl: rtl,
-              color: const PdfColor.fromInt(0xFF17324D),
-            ),
-          ),
-        ],
+      pw.Text(
+        '$index. ${book.title}',
+        textDirection: rtl ? pw.TextDirection.rtl : pw.TextDirection.ltr,
+        textAlign: rtl ? pw.TextAlign.right : pw.TextAlign.left,
+        style: pw.TextStyle(
+          font: bold,
+          fontSize: 12,
+          color: const PdfColor.fromInt(0xFF17324D),
+        ),
       ),
       pw.SizedBox(height: 5),
     ];
@@ -302,8 +282,8 @@ class CatalogExportService {
       widgets.add(pw.SizedBox(height: 4));
     }
 
-    // Labels and values are separate root-level widgets. This lets unusually
-    // long author/publisher fields continue on the next page when necessary.
+    // Labels and values remain separate root-level widgets to allow
+    // long fields to continue onto the next page.
     for (final field in _metadata(book)) {
       widgets.add(pw.Text(
         field.key,
@@ -318,28 +298,15 @@ class CatalogExportService {
       widgets.add(pw.SizedBox(height: 3));
     }
 
-    final summary = _clean(book.summaryText);
-    if (summary != null) {
-      widgets.add(pw.SizedBox(height: 4));
-      widgets.add(pw.Text(
-        'Summary',
-        style: _textStyle(font: bold, size: 8.5, color: PdfColors.grey700),
-      ));
-      widgets.add(pw.SizedBox(height: 2));
-      // Keep the summary Text unwrapped so MultiPage can split it freely.
-      widgets.add(_text(
-        summary,
-        font: rtl ? (fonts['arabic'] ?? base) : base,
-        size: 8.5,
-        rtl: rtl,
-      ));
-    }
+    // Summary is intentionally excluded from PDF output for now.
+    // It remains included in Excel export above.
 
     widgets.add(pw.SizedBox(height: 8));
     widgets.add(pw.Divider(
       color: const PdfColor.fromInt(0xFFD9E0E7),
       thickness: 0.6,
     ));
+
     return widgets;
   }
 
@@ -350,6 +317,7 @@ class CatalogExportService {
 
     final fonts = await _loadFonts();
     final document = pw.Document();
+
     final fallbackFonts = fonts.entries
         .where((entry) => entry.key != 'base' && entry.key != 'bold')
         .map((entry) => entry.value)
@@ -439,6 +407,7 @@ class CatalogExportService {
               fonts: fonts,
             ));
           }
+
           return content;
         },
       ),
@@ -450,6 +419,7 @@ class CatalogExportService {
 
   static Future<void> savePdf(List<Book> books) async {
     final bytes = await _pdfBytes(books);
+
     await FileSaver.instance.saveAs(
       name: 'Aminbookhouse_Bibliography_Search_Results',
       bytes: bytes,
