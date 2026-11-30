@@ -102,6 +102,31 @@ jobs:
             flutter create . --platforms=android --project-name aminbookhouse
           fi
 
+      - name: Set installed app display name
+        shell: bash
+        run: |
+          set -euo pipefail
+          manifest="android/app/src/main/AndroidManifest.xml"
+          test -f "$manifest"
+          python3 - "$manifest" <<'PY'
+          from pathlib import Path
+          import re
+          import sys
+
+          path = Path(sys.argv[1])
+          text = path.read_text(encoding="utf-8")
+          updated, count = re.subn(
+              r'(android:label\s*=\s*)"[^"]*"',
+              r'\1"Aminbookhouse"',
+              text,
+              count=1,
+          )
+          if count != 1:
+              raise SystemExit("Could not find android:label in AndroidManifest.xml")
+          path.write_text(updated, encoding="utf-8")
+          print("Android launcher label set to Aminbookhouse")
+          PY
+
       - name: Install dependencies
         run: flutter pub get
 
@@ -129,7 +154,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: aminbookhouse-release-apk-v0.1.24-25
+          name: aminbookhouse-release-apk-v0.1.27-28
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 30
