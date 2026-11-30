@@ -18,7 +18,7 @@ class Book {
     this.publicationYear,
     this.pageCount,
     this.sourcePage,
-    this.pdfSource,    
+    this.pdfSource,
     this.audiobookAssetPath,
     this.coverImagePath,
     this.summaryText,
@@ -49,6 +49,9 @@ class Book {
   final int? sourcePage;
   final PdfSource? pdfSource;
 
+  /// Local audiobook asset path for this translated edition.
+  final String? audiobookAssetPath;
+
   /// Local cover asset now; can be mapped to a remote image URL in a later release.
   final String? coverImagePath;
 
@@ -58,5 +61,3 @@ class Book {
   /// Bibliographic subjects and hashtags in their original language.
   final String? subjects;
 }
-  /// Local audiobook asset path for this translated edition.
-  final String? audiobookAssetPath;
