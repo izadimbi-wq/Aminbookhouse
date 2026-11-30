@@ -60,7 +60,7 @@ class CatalogExportService {
     final sheet = excel['Bibliography'];
 
     sheet.appendRow([
-      const TextCellValue('AMINBOOKHOUSE | BIBLIOGRAPHY SEARCH RESULTS')
+       TextCellValue('AMINBOOKHOUSE | BIBLIOGRAPHY SEARCH RESULTS')
     ]);
     sheet.appendRow([TextCellValue('Records: ${books.length}')]);
     sheet.appendRow(_headers().map(TextCellValue.new).toList());
