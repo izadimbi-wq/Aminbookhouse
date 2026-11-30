@@ -346,12 +346,13 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
               ),
 
               if (book.persianTitle != null &&
-                  book.persianTitle!.trim().isNotEmpty)
-                _plainRow(
-                  context,
-                  label: 'Persian title',
-                  value: book.persianTitle!,
-                ),
+    book.persianTitle!.trim().isNotEmpty)
+  _linkedRow(
+    context,
+    label: 'Persian title',
+    value: book.persianTitle!,
+    rtl: true,
+  ),
 
               const SizedBox(height: 22),
 
