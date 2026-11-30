@@ -1,4 +1,3 @@
-
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -27,9 +26,15 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
 
   late final AudioPlayer _audioPlayer;
   StreamSubscription<PlayerState>? _playerStateSubscription;
+  StreamSubscription<Duration>? _positionSubscription;
+  StreamSubscription<Duration>? _durationSubscription;
 
   PlayerState _playerState = PlayerState.stopped;
+  Duration _audioPosition = Duration.zero;
+  Duration _audioDuration = Duration.zero;
+  double _playbackRate = 1.0;
   bool _isAudioLoading = false;
+  bool _isSeeking = false;
 
   static const Map<String, Map<String, String>> _localLabels = {
     'fa': {
@@ -114,16 +119,27 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
     _playerStateSubscription =
         _audioPlayer.onPlayerStateChanged.listen((state) {
       if (!mounted) return;
+      setState(() => _playerState = state);
+    });
 
-      setState(() {
-        _playerState = state;
-      });
+    _positionSubscription =
+        _audioPlayer.onPositionChanged.listen((position) {
+      if (!mounted || _isSeeking) return;
+      setState(() => _audioPosition = position);
+    });
+
+    _durationSubscription =
+        _audioPlayer.onDurationChanged.listen((duration) {
+      if (!mounted) return;
+      setState(() => _audioDuration = duration);
     });
   }
 
   @override
   void dispose() {
     _playerStateSubscription?.cancel();
+    _positionSubscription?.cancel();
+    _durationSubscription?.cancel();
     unawaited(_audioPlayer.dispose());
     super.dispose();
   }
@@ -172,6 +188,223 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
     }
   }
 
+  String _formatAudioTime(Duration duration) {
+    final totalSeconds = duration.inSeconds;
+    final seconds = totalSeconds % 60;
+    final totalMinutes = totalSeconds ~/ 60;
+    final minutes = totalMinutes % 60;
+    final hours = totalMinutes ~/ 60;
+
+    if (hours > 0) {
+      return '$hours:${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
+    }
+
+    return '$totalMinutes:${seconds.toString().padLeft(2, '0')}';
+  }
+
+  Future<void> _seekAudioBy(Duration offset) async {
+    final maxMilliseconds = _audioDuration.inMilliseconds;
+    if (maxMilliseconds <= 0) return;
+
+    final target = _audioPosition + offset;
+    final milliseconds = target.inMilliseconds.clamp(
+      0,
+      maxMilliseconds,
+    );
+
+    final position = Duration(milliseconds: milliseconds);
+
+    await _audioPlayer.seek(position);
+
+    if (mounted) {
+      setState(() => _audioPosition = position);
+    }
+  }
+
+  Future<void> _setPlaybackRate(double rate) async {
+    await _audioPlayer.setPlaybackRate(rate);
+
+    if (mounted) {
+      setState(() => _playbackRate = rate);
+    }
+  }
+
+  Widget _audioControls(BuildContext context) {
+    final hasAudio =
+        book.audiobookAssetPath?.isNotEmpty == true;
+
+    final durationMilliseconds =
+        _audioDuration.inMilliseconds;
+
+    final safePosition = _audioPosition.inMilliseconds
+        .clamp(
+          0,
+          durationMilliseconds > 0
+              ? durationMilliseconds
+              : 0,
+        )
+        .toDouble();
+
+    if (!hasAudio) {
+      return const SizedBox.shrink();
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SliderTheme(
+          data: SliderTheme.of(context).copyWith(
+            trackHeight: 2,
+            thumbShape: const RoundSliderThumbShape(
+              enabledThumbRadius: 5,
+            ),
+            overlayShape: const RoundSliderOverlayShape(
+              overlayRadius: 10,
+            ),
+          ),
+          child: Slider(
+            min: 0,
+            max: durationMilliseconds > 0
+                ? durationMilliseconds.toDouble()
+                : 1,
+            value: durationMilliseconds > 0
+                ? safePosition
+                : 0,
+            onChangeStart: durationMilliseconds > 0
+                ? (_) => setState(() => _isSeeking = true)
+                : null,
+            onChanged: durationMilliseconds > 0
+                ? (value) {
+                    setState(() {
+                      _audioPosition = Duration(
+                        milliseconds: value.round(),
+                      );
+                    });
+                  }
+                : null,
+            onChangeEnd: durationMilliseconds > 0
+                ? (value) async {
+                    try {
+                      await _audioPlayer.seek(
+                        Duration(
+                          milliseconds: value.round(),
+                        ),
+                      );
+                    } finally {
+                      if (mounted) {
+                        setState(() => _isSeeking = false);
+                      }
+                    }
+                  }
+                : null,
+          ),
+        ),
+
+        Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: 4,
+          ),
+          child: Row(
+            mainAxisAlignment:
+                MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                _formatAudioTime(_audioPosition),
+                style: Theme.of(context).textTheme.labelSmall,
+              ),
+              Text(
+                _formatAudioTime(_audioDuration),
+                style: Theme.of(context).textTheme.labelSmall,
+              ),
+            ],
+          ),
+        ),
+
+        const SizedBox(height: 2),
+
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            IconButton(
+              tooltip: 'Back 15 seconds',
+              visualDensity: VisualDensity.compact,
+              onPressed: durationMilliseconds > 0
+                  ? () => _seekAudioBy(
+                        const Duration(seconds: -15),
+                      )
+                  : null,
+              icon: const Icon(Icons.replay_10),
+            ),
+
+            const SizedBox(width: 8),
+
+            IconButton(
+              tooltip: _playerState == PlayerState.playing
+                  ? 'Pause'
+                  : 'Play',
+              iconSize: 34,
+              onPressed:
+                  _isAudioLoading ? null : _toggleAudiobook,
+              icon: _isAudioLoading
+                  ? const SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                      ),
+                    )
+                  : Icon(
+                      _playerState == PlayerState.playing
+                          ? Icons.pause_circle_filled
+                          : Icons.play_circle_fill,
+                    ),
+            ),
+
+            const SizedBox(width: 8),
+
+            IconButton(
+              tooltip: 'Forward 15 seconds',
+              visualDensity: VisualDensity.compact,
+              onPressed: durationMilliseconds > 0
+                  ? () => _seekAudioBy(
+                        const Duration(seconds: 15),
+                      )
+                  : null,
+              icon: const Icon(Icons.forward_10),
+            ),
+
+            const SizedBox(width: 12),
+
+            PopupMenuButton<double>(
+              tooltip: 'Playback speed',
+              onSelected: _setPlaybackRate,
+              itemBuilder: (context) =>
+                  [0.75, 1.0, 1.25, 1.5, 2.0]
+                      .map(
+                        (rate) => PopupMenuItem<double>(
+                          value: rate,
+                          child: Text('${rate}x'),
+                        ),
+                      )
+                      .toList(),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 6,
+                ),
+                child: Text(
+                  '${_playbackRate}x',
+                  style: Theme.of(context)
+                      .textTheme
+                      .labelMedium,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
   void _openSearch(
     BuildContext context,
     String value, {
@@ -184,7 +417,8 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
       MaterialPageRoute<void>(
         builder: (_) => CatalogScreen(
           initialQuery:
-              languageCode != null || publicationPlace != null
+              languageCode != null ||
+                      publicationPlace != null
                   ? ''
                   : value.trim(),
           initialLanguageCode: languageCode,
@@ -216,10 +450,13 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
             width: 116,
             child: Text(
               label,
-              textAlign: rtl ? TextAlign.right : TextAlign.start,
+              textAlign:
+                  rtl ? TextAlign.right : TextAlign.start,
               style: TextStyle(
                 fontFamily: family,
-                color: Theme.of(context).colorScheme.secondary,
+                color: Theme.of(context)
+                    .colorScheme
+                    .secondary,
               ),
             ),
           ),
@@ -246,7 +483,9 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                       : book.languageCode == 'ps'
                           ? 1.8
                           : 1.5,
-                  color: Theme.of(context).colorScheme.primary,
+                  color: Theme.of(context)
+                      .colorScheme
+                      .primary,
                   decoration: TextDecoration.underline,
                 ),
               ),
@@ -290,10 +529,13 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
   ) {
     return Text(
       value,
-      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-        fontFamily: family,
-        fontWeight: FontWeight.w600,
-      ),
+      style: Theme.of(context)
+          .textTheme
+          .titleLarge
+          ?.copyWith(
+            fontFamily: family,
+            fontWeight: FontWeight.w600,
+          ),
     );
   }
 
@@ -302,42 +544,34 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
     final hasAudio =
         book.audiobookAssetPath?.isNotEmpty == true;
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed:
-                    hasPdf ? () => _openPdf(context) : null,
-                icon: const Icon(Icons.picture_as_pdf),
-                label: const Text('PDF'),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (hasPdf)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: OutlinedButton.icon(
+              onPressed: () => _openPdf(context),
+              icon: const Icon(
+                Icons.picture_as_pdf,
+                size: 18,
               ),
+              label: const Text('PDF'),
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: hasAudio ? _toggleAudiobook : null,
-                icon: _isAudioLoading
-                    ? const SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                        ),
-                      )
-                    : Icon(
-                        _playerState == PlayerState.playing
-                            ? Icons.pause_circle_outline
-                            : Icons.play_circle_outline,
-                      ),
-                label: const Text('Audiobook'),
-              ),
-            ),
-          ],
-        ),
-      ),
+          ),
+
+        if (hasPdf && hasAudio)
+          const SizedBox(height: 10),
+
+        if (hasAudio)
+          _audioControls(context),
+
+        if (!hasPdf && !hasAudio)
+          const Text(
+            'No reading file is available.',
+            style: TextStyle(color: Colors.grey),
+          ),
+      ],
     );
   }
 
@@ -385,7 +619,8 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
               padding: const EdgeInsets.all(20),
               children: [
                 Align(
-                  alignment: AlignmentDirectional.centerStart,
+                  alignment:
+                      AlignmentDirectional.centerStart,
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(9),
                     child: SizedBox(
@@ -406,7 +641,6 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
 
                 const SizedBox(height: 12),
 
-                
                 // Compact administrative identifier.
                 Align(
                   alignment: Alignment.centerLeft,
@@ -445,17 +679,22 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                   bibliographicLabel('title', code),
                   style: detailTheme.textTheme.labelLarge,
                 ),
+
                 const SizedBox(height: 5),
 
                 Text(
                   book.title,
                   textDirection: direction,
-                  textAlign: rtl ? TextAlign.right : TextAlign.left,
-                  style: detailTheme.textTheme.headlineSmall?.copyWith(
-                    fontFamily: family,
-                    height: lineHeight,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  textAlign:
+                      rtl ? TextAlign.right : TextAlign.left,
+                  style: detailTheme
+                      .textTheme
+                      .headlineSmall
+                      ?.copyWith(
+                        fontFamily: family,
+                        height: lineHeight,
+                        fontWeight: FontWeight.bold,
+                      ),
                 ),
 
                 if (book.persianTitle?.trim().isNotEmpty == true)
@@ -478,7 +717,8 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                 if (book.language?.trim().isNotEmpty == true)
                   _linkedRow(
                     context,
-                    label: bibliographicLabel('language', code),
+                    label:
+                        bibliographicLabel('language', code),
                     value: _displayLanguage(),
                     languageCode: code,
                     rtl: rtl,
@@ -495,7 +735,8 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                 if (book.translator?.trim().isNotEmpty == true)
                   _linkedRow(
                     context,
-                    label: bibliographicLabel('translator', code),
+                    label:
+                        bibliographicLabel('translator', code),
                     value: book.translator!,
                     rtl: rtl,
                   ),
@@ -511,7 +752,8 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                 if (book.publicationPlace?.trim().isNotEmpty == true)
                   _linkedRow(
                     context,
-                    label: bibliographicLabel('place', code),
+                    label:
+                        bibliographicLabel('place', code),
                     value: book.publicationPlace!,
                     publicationPlace: book.publicationPlace,
                     rtl: rtl,
@@ -520,7 +762,8 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                 if (book.publisher?.trim().isNotEmpty == true)
                   _linkedRow(
                     context,
-                    label: bibliographicLabel('publisher', code),
+                    label:
+                        bibliographicLabel('publisher', code),
                     value: book.publisher!,
                     rtl: rtl,
                   ),
@@ -528,25 +771,30 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                 if (book.publicationYear != null)
                   _linkedRow(
                     context,
-                    label: bibliographicLabel('year', code),
+                    label:
+                        bibliographicLabel('year', code),
                     value: '${book.publicationYear}',
                   ),
 
                 if (book.pageCount != null)
                   _linkedRow(
                     context,
-                    label: bibliographicLabel('pages', code),
+                    label:
+                        bibliographicLabel('pages', code),
                     value: '${book.pageCount}',
                   ),
 
                 if (subjects.isNotEmpty) ...[
                   const SizedBox(height: 20),
+
                   _sectionTitle(
                     context,
                     _label('subjects'),
                     family,
                   ),
+
                   const SizedBox(height: 10),
+
                   Wrap(
                     spacing: 8,
                     runSpacing: 9,
@@ -572,22 +820,28 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
 
                 if (summary != null && summary.isNotEmpty) ...[
                   const SizedBox(height: 22),
+
                   _sectionTitle(
                     context,
                     bibliographicLabel('summary', code),
                     family,
                   ),
+
                   const SizedBox(height: 12),
+
                   SelectableText(
                     summary,
                     textDirection: direction,
                     textAlign: rtl
                         ? TextAlign.right
                         : TextAlign.left,
-                    style: detailTheme.textTheme.bodyLarge?.copyWith(
-                      fontFamily: family,
-                      height: lineHeight,
-                    ),
+                    style: detailTheme
+                        .textTheme
+                        .bodyLarge
+                        ?.copyWith(
+                          fontFamily: family,
+                          height: lineHeight,
+                        ),
                   ),
                 ],
 
@@ -600,6 +854,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                 ),
 
                 const SizedBox(height: 10),
+
                 _readingOptions(context),
               ],
             ),
