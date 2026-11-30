@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../data/catalog_database.dart';
 import '../models/book.dart';
+import '../l10n/bibliographic_labels.dart';
 import '../widgets/catalog_export_actions.dart';
 import 'advanced_search_screen.dart';
 import 'book_detail_screen.dart';
@@ -252,187 +253,193 @@ class _CatalogBookCard extends StatelessWidget {
     final hasAudiobook =
         book.audiobookAssetPath?.trim().isNotEmpty == true;
 
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+    return Directionality(
+      textDirection: bookTextDirection(book.languageCode),
+      child: DefaultTextStyle.merge(
+        style: TextStyle(
+          fontFamily: bookFontFamily(book.languageCode),
+        ),
+        child: Card(
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                    child: Padding(
-                      padding:
-                          const EdgeInsetsDirectional.only(end: 12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            book.title,
-                            maxLines: 3,
-                            overflow: TextOverflow.ellipsis,
-                            style:
-                                theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          if (hasPersianTitle) ...[
-                            const SizedBox(height: 6),
-                            Text(
-                              persianTitle,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              textDirection: TextDirection.rtl,
-                              textAlign: TextAlign.right,
-                              style:
-                                  theme.textTheme.bodyMedium?.copyWith(
-                                fontWeight: FontWeight.w500,
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Padding(
+                          padding:
+                              const EdgeInsetsDirectional.only(end: 12),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                book.title,
+                                maxLines: 3,
+                                overflow: TextOverflow.ellipsis,
+                                style:
+                                    theme.textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
-                            ),
-                          ],
-                          const SizedBox(height: 9),
-                          if (book.author?.trim().isNotEmpty == true)
-                            _BookMetaLine(
-                              label: 'Author',
-                              value: book.author!,
-                            ),
-                          if (book.translator?.trim().isNotEmpty == true)
-                            _BookMetaLine(
-                              label: 'Translator',
-                              value: book.translator!,
-                            ),
-                          if (book.editor?.trim().isNotEmpty == true)
-                            _BookMetaLine(
-                              label: 'Editor',
-                              value: book.editor!,
-                            ),
-                          if (book.language?.trim().isNotEmpty == true)
-                            _BookMetaLine(
-                              label: 'Language',
-                              value: book.language!,
-                            ),
+                              if (hasPersianTitle) ...[
+                                const SizedBox(height: 6),
+                                Text(
+                                  persianTitle,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  textDirection: TextDirection.rtl,
+                                  textAlign: TextAlign.right,
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    fontFamily: persianFieldFontFamily(),
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ],
+                              const SizedBox(height: 9),
+                              if (book.author?.trim().isNotEmpty == true)
+                                _BookMetaLine(
+                                  label: 'Author',
+                                  value: book.author!,
+                                ),
+                              if (book.translator?.trim().isNotEmpty == true)
+                                _BookMetaLine(
+                                  label: 'Translator',
+                                  value: book.translator!,
+                                ),
+                              if (book.editor?.trim().isNotEmpty == true)
+                                _BookMetaLine(
+                                  label: 'Editor',
+                                  value: book.editor!,
+                                ),
+                              if (book.language?.trim().isNotEmpty == true)
+                                _BookMetaLine(
+                                  label: 'Language',
+                                  value: book.language!,
+                                ),
+                              if (book.publicationPlace?.trim().isNotEmpty == true)
+                                _BookMetaLine(
+                                  label: 'Publication Place',
+                                  value: book.publicationPlace!,
+                                ),
+                              if (book.publisher?.trim().isNotEmpty == true)
+                                _BookMetaLine(
+                                  label: 'Publisher',
+                                  value: book.publisher!,
+                                ),
+                              if (book.publicationYear != null)
+                                _BookMetaLine(
+                                  label: 'Year',
+                                  value: '${book.publicationYear}',
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      _BookCover(path: book.coverImagePath),
+                    ],
+                  ),
 
-                          // Publication Place appears before Publisher.
-                          if (book.publicationPlace?.trim().isNotEmpty == true)
-                            _BookMetaLine(
-                              label: 'Publication Place',
-                              value: book.publicationPlace!,
-                            ),
-                          if (book.publisher?.trim().isNotEmpty == true)
-                            _BookMetaLine(
-                              label: 'Publisher',
-                              value: book.publisher!,
-                            ),
-                          if (book.publicationYear != null)
-                            _BookMetaLine(
-                              label: 'Year',
-                              value: '${book.publicationYear}',
-                            ),
-                        ],
+                  if (book.subjects?.trim().isNotEmpty == true) ...[
+                    const SizedBox(height: 10),
+                    Divider(
+                      height: 1,
+                      color: theme.dividerColor,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Subjects',
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
-                  ),
-                  _BookCover(path: book.coverImagePath),
-                ],
-              ),
-
-              // Subjects appear before Summary.
-              if (book.subjects?.trim().isNotEmpty == true) ...[
-                const SizedBox(height: 10),
-                Divider(
-                  height: 1,
-                  color: theme.dividerColor,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Subjects',
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  book.subjects!,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    height: 1.4,
-                  ),
-                ),
-              ],
-
-              if (hasSummary) ...[
-                const SizedBox(height: 12),
-                Divider(
-                  height: 1,
-                  color: theme.dividerColor,
-                ),
-                const SizedBox(height: 9),
-                Text(
-                  'Summary & Description',
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  summary,
-                  maxLines: 4,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    height: 1.45,
-                  ),
-                ),
-              ],
-              const SizedBox(height: 10),
-              Divider(
-                height: 1,
-                color: theme.dividerColor,
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  if (hasPdf) ...[
-                    Icon(
-                      Icons.picture_as_pdf_outlined,
-                      size: 17,
-                      color: theme.colorScheme.secondary,
-                    ),
-                    const SizedBox(width: 4),
+                    const SizedBox(height: 4),
                     Text(
-                      'PDF',
-                      style: theme.textTheme.labelSmall,
-                    ),
-                    const SizedBox(width: 14),
-                  ],
-                  if (hasAudiobook) ...[
-                    Icon(
-                      Icons.headphones_outlined,
-                      size: 17,
-                      color: theme.colorScheme.secondary,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      'Audio Book',
-                      style: theme.textTheme.labelSmall,
+                      book.subjects!,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        height: 1.4,
+                      ),
                     ),
                   ],
-                  const Spacer(),
-                  Flexible(
-                    child: Text(
-                      'Book ID: $catalogId',
-                      textAlign: TextAlign.end,
+
+                  if (hasSummary) ...[
+                    const SizedBox(height: 12),
+                    Divider(
+                      height: 1,
+                      color: theme.dividerColor,
+                    ),
+                    const SizedBox(height: 9),
+                    Text(
+                      'Summary & Description',
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      summary,
+                      maxLines: 4,
                       overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        height: 1.45,
                       ),
                     ),
+                  ],
+
+                  const SizedBox(height: 10),
+                  Divider(
+                    height: 1,
+                    color: theme.dividerColor,
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      if (hasPdf) ...[
+                        Icon(
+                          Icons.picture_as_pdf_outlined,
+                          size: 17,
+                          color: theme.colorScheme.secondary,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          'PDF',
+                          style: theme.textTheme.labelSmall,
+                        ),
+                        const SizedBox(width: 14),
+                      ],
+                      if (hasAudiobook) ...[
+                        Icon(
+                          Icons.headphones_outlined,
+                          size: 17,
+                          color: theme.colorScheme.secondary,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          'Audio Book',
+                          style: theme.textTheme.labelSmall,
+                        ),
+                      ],
+                      const Spacer(),
+                      Flexible(
+                        child: Text(
+                          'Book ID: $catalogId',
+                          textAlign: TextAlign.end,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
-            ],
+            ),
           ),
         ),
       ),
