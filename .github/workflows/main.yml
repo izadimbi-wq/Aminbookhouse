@@ -130,8 +130,30 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Generate Android launcher icons from the official Aminbookhouse logo
+      - name: Remove old launcher icon resources before regeneration
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -f android/app/src/main/res/mipmap-*/ic_launcher.png
+          rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          rm -f android/app/src/main/res/drawable-*/ic_launcher_foreground.png
+          rm -f android/app/src/main/res/values/ic_launcher_background.xml
+          echo "Old generated launcher icon files removed."
+
+      - name: Generate Android launcher icons from the transparent Amin Publication logo
         run: dart run flutter_launcher_icons
+
+      - name: Verify generated launcher icon resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s android/app/src/main/res/mipmap-hdpi/ic_launcher.png
+          test -s android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          test -s android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          echo "Generated launcher icon files:"
+          find android/app/src/main/res -type f -name '*ic_launcher*' -print
+          echo "Adaptive launcher configuration:"
+          cat android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
 
       - name: Analyze
         run: flutter analyze --no-fatal-infos
@@ -162,7 +184,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Aminbookhouse-apk-v0.1.27-28
+          name: Aminbookhouse-apk-v0.1.28-29
           path: build/app/outputs/flutter-apk/Aminbookhouse.apk
           if-no-files-found: error
           retention-days: 30
