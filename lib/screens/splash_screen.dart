@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-/// Displays the Aminbookhouse splash screen, then reveals the existing
+/// Displays the Aminbookhouse splash artwork, then reveals the existing
 /// home screen widget without changing its implementation.
 class AminbookhouseSplashScreen extends StatefulWidget {
   const AminbookhouseSplashScreen({
@@ -60,8 +60,7 @@ class _SplashContent extends StatelessWidget {
   const _SplashContent({super.key});
 
   static const Color _navy = Color(0xFF0F1B29);
-  static const String _photo = 'assets/brand/IMG11485502.jpg';
-  static const String _logo = 'assets/brand/amin_publication_logo.png';
+  static const String _artwork = 'assets/brand/aminbookhouse_splash.png';
 
   @override
   Widget build(BuildContext context) {
@@ -70,61 +69,34 @@ class _SplashContent extends StatelessWidget {
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final compact = constraints.maxHeight < 700;
-            return Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 18),
-              child: Column(
-                children: [
-                  Expanded(
-                    flex: compact ? 6 : 7,
-                    child: Center(
-                      child: Image.asset(
-                        _photo,
-                        fit: BoxFit.contain,
-                        filterQuality: FilterQuality.high,
-                        errorBuilder: (_, error, stackTrace) => const Icon(
-                          Icons.menu_book_rounded,
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(26),
+                  clipBehavior: Clip.antiAlias,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: constraints.maxWidth,
+                      maxHeight: constraints.maxHeight,
+                    ),
+                    child: Image.asset(
+                      _artwork,
+                      fit: BoxFit.contain,
+                      filterQuality: FilterQuality.high,
+                      errorBuilder: (_, error, stackTrace) => const Center(
+                        child: Icon(
+                          Icons.image_not_supported_outlined,
                           color: Color(0xFFD4AF37),
-                          size: 72,
+                          size: 42,
                         ),
                       ),
                     ),
                   ),
-                  const SizedBox(height: 14),
-                  Image.asset(
-                    _logo,
-                    height: compact ? 54 : 66,
-                    fit: BoxFit.contain,
-                    filterQuality: FilterQuality.high,
-                    errorBuilder: (_, error, stackTrace) => const Icon(
-                      Icons.auto_stories_rounded,
-                      color: Color(0xFF40E0D0),
-                      size: 48,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  const Text(
-                    'Aminbookhouse',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 25,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.3,
-                    ),
-                  ),
-                  const SizedBox(height: 7),
-                  const Text(
-                    'Digital Bibliography Library',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: Color(0xFFE2C77B),
-                      fontSize: 14,
-                      letterSpacing: 0.2,
-                    ),
-                  ),
-                  const Spacer(flex: 1),
-                ],
+                ),
               ),
             );
           },
