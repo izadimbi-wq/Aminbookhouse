@@ -15,7 +15,6 @@ class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
   static const _version = '0.1.27+28';
-  static const _updated = '2026-11-29';
   static const _logo = 'assets/brand/1000175512.png';
 
   void _openCatalog(BuildContext context, {String query = ''}) {
