@@ -1,7 +1,9 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+
 import 'appearance/appearance_controller.dart';
 import 'screens/home_screen.dart';
+import 'screens/splash_screen.dart';
 
 class AminbookhouseApp extends StatelessWidget {
   const AminbookhouseApp({super.key});
@@ -14,7 +16,9 @@ class AminbookhouseApp extends StatelessWidget {
         title: 'Aminbookhouse',
         debugShowCheckedModeBanner: false,
         theme: appAppearance.theme,
-        home: const HomeScreen(),
+        home: const AminbookhouseSplashScreen(
+          child: HomeScreen(),
+        ),
       ),
     );
   }
