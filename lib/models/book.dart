@@ -58,3 +58,5 @@ class Book {
   /// Bibliographic subjects and hashtags in their original language.
   final String? subjects;
 }
+  /// Local audiobook asset path for this translated edition.
+  final String? audiobookAssetPath;
