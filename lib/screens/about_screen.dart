@@ -6,6 +6,8 @@ class AboutScreen extends StatelessWidget {
 
   static const String _title =
       'کتابشناسی آثار رهبر شهید آیت الله شهید سیدعلی خامنه‌ای';
+  static const String _englishTitle =
+      'Bibliography of the Works of the Martyred Leader, Ayatollah Sayyid Ali Khamenei';
   static const String _version = '0.1.27+28';
   static const String _lastUpdated = '2026-11-29';
   static const String _aminLogo = 'assets/brand/1000175512.png';
@@ -73,12 +75,24 @@ class AboutScreen extends StatelessWidget {
             Text(
               _title,
               textAlign: TextAlign.center,
-              style: theme.textTheme.titleLarge?.copyWith(
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontSize: 19,
                 fontWeight: FontWeight.bold,
-                height: 1.9,
+                height: 1.7,
               ),
             ),
-            const SizedBox(height: 28),
+            const SizedBox(height: 8),
+            Text(
+              _englishTitle,
+              textAlign: TextAlign.center,
+              textDirection: TextDirection.ltr,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontSize: 14,
+                height: 1.5,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 24),
             Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
@@ -93,16 +107,14 @@ class AboutScreen extends StatelessWidget {
                 children: [
                   ListTile(
                     leading: const Icon(Icons.language),
-                    title: const Text('وب‌سایت'),
-                    subtitle: const Text('doran.khamenei.ir'),
+                    title: const Text('doran.khamenei.ir'),
                     trailing: const Icon(Icons.open_in_new),
                     onTap: () => _openLink(context, _website),
                   ),
                   const Divider(height: 1),
                   ListTile(
                     leading: const Icon(Icons.send_outlined),
-                    title: const Text('کانال تلگرام'),
-                    subtitle: const Text('Khamenei World Service'),
+                    title: const Text('Khamenei World Service'),
                     trailing: const Icon(Icons.open_in_new),
                     onTap: () => _openLink(context, _telegram),
                   ),
@@ -118,9 +130,14 @@ class AboutScreen extends StatelessWidget {
                 ),
                 child: Column(
                   children: [
-                    _infoRow('نسخه برنامه', _version),
+                    _infoRow(context, 'نسخه برنامه', 'App version', _version),
                     const Divider(height: 20),
-                    _infoRow('آخرین به‌روزرسانی', _lastUpdated),
+                    _infoRow(
+                      context,
+                      'آخرین به‌روزرسانی',
+                      'Last updated',
+                      _lastUpdated,
+                    ),
                   ],
                 ),
               ),
@@ -128,7 +145,7 @@ class AboutScreen extends StatelessWidget {
             const SizedBox(height: 28),
             const Center(
               child: Text(
-                '۲۰۲۶-۲۰۲۱',
+                '2026-2021',
                 textDirection: TextDirection.ltr,
                 style: TextStyle(fontWeight: FontWeight.w600),
               ),
@@ -140,10 +157,32 @@ class AboutScreen extends StatelessWidget {
     );
   }
 
-  Widget _infoRow(String label, String value) {
+  Widget _infoRow(
+    BuildContext context,
+    String persianLabel,
+    String englishLabel,
+    String value,
+  ) {
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Expanded(child: Text(label)),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(persianLabel),
+              const SizedBox(height: 2),
+              Text(
+                englishLabel,
+                textDirection: TextDirection.ltr,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+              ),
+            ],
+          ),
+        ),
         const SizedBox(width: 12),
         Text(value, textDirection: TextDirection.ltr),
       ],
