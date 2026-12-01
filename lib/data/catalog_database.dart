@@ -671,14 +671,7 @@ Compiler: Mohammad Ali Azarshab
           '''),
         ) ??
         0;
-SELECT COUNT(*)
-FROM editions
-WHERE catalog_id IS NULL
-   OR TRIM(catalog_id) = ''
-""";
-          ),
-        ) ??
-        0;
+
     if (missingIds > 0) {
       throw StateError(
         'Catalog ID assignment incomplete: $missingIds editions have no catalog ID.',
