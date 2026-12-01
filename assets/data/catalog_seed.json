@@ -10152,3 +10152,20 @@
     }
   ]
 }
+{
+  "id": "kk-edition-7c4a91d2e630",
+  "workId": "work-47c990660fef",
+  "languageCode": "kk",
+  "languageName": "Kazakh",
+  "title": "Жүрек қаны лағылға айналды",
+  "persianTitle": "خون دلی که لعل شد",
+  "translator": null,
+  "publisher": null,
+  "publicationPlace": null,
+  "publicationYear": null,
+  "pageCount": null,
+  "sourcePage": null,
+  "pdfAssetPath": "lib/pdf/خون دل قزاق.PDF",
+  "pdfRemoteId": null,
+  "coverImagePath": null
+}
