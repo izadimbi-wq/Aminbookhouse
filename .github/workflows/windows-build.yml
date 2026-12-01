@@ -19,7 +19,7 @@ permissions:
 
 jobs:
   build-windows:
-    name: Build Windows Desktop
+    name: Build Aminbookhouse for Windows
     runs-on: windows-latest
 
     steps:
@@ -32,16 +32,19 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Flutter Version
+      - name: Check Flutter Version
         run: flutter --version
 
       - name: Enable Windows Desktop
         run: flutter config --enable-windows-desktop
 
+      - name: Generate Windows Platform Files
+        run: flutter create --platforms=windows --project-name aminbookhouse .
+
       - name: Get Dependencies
         run: flutter pub get
 
-      - name: Check Windows Support
+      - name: Check Windows Device
         run: flutter devices
 
       - name: Analyze Project
@@ -57,4 +60,3 @@ jobs:
           name: Aminbookhouse-Windows-x64
           path: build/windows/x64/runner/Release/
           if-no-files-found: error
-
