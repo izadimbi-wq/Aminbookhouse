@@ -1,8 +1,10 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../models/book.dart';
 import '../services/pdf_source.dart';
@@ -153,6 +155,13 @@ Compiler: Mohammad Ali Azarshab
   }
 
   Future<Database> _openDatabase() async {
+    // Use the FFI database factory on desktop platforms. Android and iOS
+    // continue using the native sqflite implementation.
+    if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
+      sqfliteFfiInit();
+      databaseFactory = databaseFactoryFfi;
+    }
+
     Database? openedDatabase;
     try {
       final directory = await getDatabasesPath();
