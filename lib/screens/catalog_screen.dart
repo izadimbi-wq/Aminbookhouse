@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../data/catalog_database.dart';
@@ -189,11 +188,11 @@ class _CatalogScreenState extends State<CatalogScreen> {
                 if (snapshot.connectionState == ConnectionState.waiting) {
                   return const Center(child: CircularProgressIndicator());
                 }
+
                 if (snapshot.hasError) {
-                  return const Center(
-                    child: Text(
-                      'The catalog could not be loaded. Please try again.',
-                    ),
+                  return _CatalogLoadError(
+                    error: snapshot.error,
+                    onRetry: _refresh,
                   );
                 }
 
@@ -207,8 +206,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
                 return ListView.separated(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
                   itemCount: books.length,
-                  separatorBuilder: (_, __) =>
-                      const SizedBox(height: 8),
+                  separatorBuilder: (_, __) => const SizedBox(height: 8),
                   itemBuilder: (context, index) {
                     final book = books[index];
                     return _CatalogBookCard(
@@ -221,6 +219,55 @@ class _CatalogScreenState extends State<CatalogScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _CatalogLoadError extends StatelessWidget {
+  const _CatalogLoadError({
+    required this.error,
+    required this.onRetry,
+  });
+
+  final Object? error;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final details = error?.toString() ?? 'Unknown error';
+
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.error_outline,
+              size: 42,
+              color: Colors.red,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'The catalog could not be loaded.',
+              style: Theme.of(context).textTheme.titleMedium,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 12),
+            SelectableText(
+              details,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: onRetry,
+              icon: const Icon(Icons.refresh),
+              label: const Text('Try again'),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -344,13 +391,9 @@ class _CatalogBookCard extends StatelessWidget {
                       _BookCover(path: book.coverImagePath),
                     ],
                   ),
-
                   if (book.subjects?.trim().isNotEmpty == true) ...[
                     const SizedBox(height: 10),
-                    Divider(
-                      height: 1,
-                      color: theme.dividerColor,
-                    ),
+                    Divider(height: 1, color: theme.dividerColor),
                     const SizedBox(height: 8),
                     Text(
                       'Subjects',
@@ -366,13 +409,9 @@ class _CatalogBookCard extends StatelessWidget {
                       ),
                     ),
                   ],
-
                   if (hasSummary) ...[
                     const SizedBox(height: 12),
-                    Divider(
-                      height: 1,
-                      color: theme.dividerColor,
-                    ),
+                    Divider(height: 1, color: theme.dividerColor),
                     const SizedBox(height: 9),
                     Text(
                       'Summary & Description',
@@ -390,12 +429,8 @@ class _CatalogBookCard extends StatelessWidget {
                       ),
                     ),
                   ],
-
                   const SizedBox(height: 10),
-                  Divider(
-                    height: 1,
-                    color: theme.dividerColor,
-                  ),
+                  Divider(height: 1, color: theme.dividerColor),
                   const SizedBox(height: 8),
                   Row(
                     children: [
