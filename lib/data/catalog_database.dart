@@ -516,9 +516,6 @@ Compiler: Mohammad Ali Azarshab
         whereArgs: ['kk-edition-0bd1e20551b9'],
       );
 
-      // Resolve the memoir editions through their public Book IDs
-      // (catalog_id), not their internal record/edition IDs.
-      // The Persian work title is used only to discover the matching Book IDs.
       final memoirBookIdRows = await txn.rawQuery(
         '''
         SELECT e.catalog_id
@@ -552,8 +549,6 @@ Compiler: Mohammad Ali Azarshab
         whereArgs: memoirBookIds,
       );
 
-      // Replace the summary only for the English Book ID(s) of this title.
-      // All other language editions retain the Persian description.
       await txn.update(
         'editions',
         {'summary_text': _englishMemoirSummary},
@@ -571,7 +566,6 @@ Compiler: Mohammad Ali Azarshab
         whereArgs: ['en', '%خون دلی که لعل شد%'],
       );
 
-      // Attach the audiobook only to the Bengali edition of this title.
       await txn.update(
         'editions',
         {'audiobook_asset_path': _bengaliAudiobook},
@@ -617,14 +611,14 @@ Compiler: Mohammad Ali Azarshab
       final pattern = '%${query.trim()}%';
       conditions.add('''
         (
-          e.id LIKE ? OR e.catalog_id LIKE ? OR e.title LIKE ? OR
+          e.catalog_id LIKE ? OR e.title LIKE ? OR
           w.persian_title LIKE ? OR e.author LIKE ? OR e.translator LIKE ? OR
           e.editor LIKE ? OR e.publisher LIKE ? OR e.publication_place LIKE ? OR
           e.subjects LIKE ? OR l.name LIKE ? OR e.language_code LIKE ? OR
           CAST(e.publication_year AS TEXT) LIKE ?
         )
       ''');
-      args.addAll(List<Object?>.filled(13, pattern));
+      args.addAll(List<Object?>.filled(12, pattern));
     }
 
     if (languageCode != null && languageCode.isNotEmpty) {
@@ -740,7 +734,7 @@ Compiler: Mohammad Ali Azarshab
     ''');
   }
 
-  Future<void> updateBookSummary(String id, String? summary) async {
+  Future<void> updateBookSummary(String bookId, String? summary) async {
     final db = await database;
     await db.update(
       'editions',
@@ -749,11 +743,11 @@ Compiler: Mohammad Ali Azarshab
             summary?.trim().isEmpty == true ? null : summary?.trim(),
       },
       where: 'catalog_id = ?',
-      whereArgs: [id],
+      whereArgs: [bookId],
     );
   }
 
-  Future<Book?> getBook(String id) async {
+  Future<Book?> getBook(String bookId) async {
     final db = await database;
     final rows = await db.rawQuery('''
       SELECT e.*, w.persian_title, l.name AS language_name
@@ -762,7 +756,7 @@ Compiler: Mohammad Ali Azarshab
       JOIN languages l ON l.code = e.language_code
       WHERE e.catalog_id = ?
       LIMIT 1
-    ''', [id]);
+    ''', [bookId]);
 
     return rows.isEmpty ? null : _mapBook(rows.first);
   }
