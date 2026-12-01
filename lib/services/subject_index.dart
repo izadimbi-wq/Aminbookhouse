@@ -1,3 +1,4 @@
+
 import '../models/book.dart';
 
 class SubjectCategory {
@@ -92,7 +93,7 @@ const List<SubjectCategory> subjectCategories = [
   SubjectCategory(
     id: 'other',
     title: 'سایر موضوعات تخصصی',
-    description: 'موضوعاتی که در شاخه‌های بالا قرار نمی‌گیرند',
+    description: 'موضوعات تخصصی خارج از دسته‌های اصلی',
   ),
 ];
 
@@ -102,12 +103,14 @@ class _SubjectRule {
     required this.categoryId,
     required this.title,
     required this.keywords,
+    this.tags = const [],
   });
 
   final String id;
   final String categoryId;
   final String title;
   final List<String> keywords;
+  final List<String> tags;
 }
 
 const List<_SubjectRule> _rules = [
@@ -122,13 +125,13 @@ const List<_SubjectRule> _rules = [
     id: 'divine-justice',
     categoryId: 'principles',
     title: 'عدل',
-    keywords: ['عدل الهی', 'عدالت الهی', 'عدل'],
+    keywords: ['عدل الهی', 'عدالت الهی', 'عدالت'],
   ),
   _SubjectRule(
     id: 'prophethood',
     categoryId: 'principles',
     title: 'نبوت',
-    keywords: ['نبوت', 'پیامبر', 'رسالت', 'پیامبران'],
+    keywords: ['نبوت', 'پیامبر', 'پیامبران', 'رسالت'],
   ),
   _SubjectRule(
     id: 'imamate',
@@ -268,7 +271,7 @@ const List<_SubjectRule> _rules = [
     id: 'government',
     categoryId: 'politics',
     title: 'حکومت و حکمرانی',
-    keywords: ['حکومت', 'حکمرانی', 'نظام سیاسی'],
+    keywords: ['حکومت', 'حکمرانی', 'نظام سیاسی', 'حاکمیت'],
   ),
   _SubjectRule(
     id: 'revolution',
@@ -339,7 +342,7 @@ const List<_SubjectRule> _rules = [
     keywords: ['تمدن', 'تاریخ', 'تاریخی'],
   ),
 
-  // زیرشاخه هنر در فرهنگ و اجتماع
+  // هنر؛ زیرشاخه فرهنگ و اجتماع
   _SubjectRule(
     id: 'arts',
     categoryId: 'culture',
@@ -368,7 +371,7 @@ const List<_SubjectRule> _rules = [
     id: 'calligraphy',
     categoryId: 'culture',
     title: 'خوشنویسی',
-    keywords: ['خوشنویسی', 'خطاطی', 'خط'],
+    keywords: ['خوشنویسی', 'خطاطی'],
   ),
   _SubjectRule(
     id: 'photography',
@@ -380,7 +383,7 @@ const List<_SubjectRule> _rules = [
     id: 'cinema-theater',
     categoryId: 'culture',
     title: 'سینما و تئاتر',
-    keywords: ['سینما', 'فیلم', 'تئاتر', 'نمایش'],
+    keywords: ['سینما', 'فیلم', 'تئاتر'],
   ),
   _SubjectRule(
     id: 'performing-arts',
@@ -395,7 +398,7 @@ const List<_SubjectRule> _rules = [
     keywords: ['صنایع دستی', 'هنرهای دستی'],
   ),
 
-  // زیرشاخه موسیقی در فرهنگ و اجتماع
+  // موسیقی؛ زیرشاخه فرهنگ و اجتماع
   _SubjectRule(
     id: 'music',
     categoryId: 'culture',
@@ -506,82 +509,73 @@ String _normalize(String value) {
       .replaceAll('ة', 'ه')
       .replaceAll(RegExp(r'[\u064B-\u065F\u0670]'), '')
       .replaceAll(RegExp(r'[\u200c\u200f\u202a-\u202e]'), ' ')
-      .replaceAll(RegExp(r'[ـ،؛؟!.,:(){}\[\]«»"“”]'), ' ')
+      .replaceAll(RegExp(r'[ـ،؛؟!.,:(){}\[\]«»"“”؛٬]'), ' ')
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim()
       .toLowerCase();
 }
 
-String _workKey(Book book) {
-  final persianTitle = book.persianTitle?.trim();
+/// Checks a complete word or phrase, not an arbitrary substring.
+/// For example, "حج" does not match the word "حجاب".
+bool _containsPhrase(String normalizedTitle, String keyword) {
+  final normalizedKeyword = _normalize(keyword);
 
-  if (persianTitle != null && persianTitle.isNotEmpty) {
-    return _normalize(persianTitle);
-  }
+  if (normalizedKeyword.isEmpty) return false;
 
-  final originalTitle = book.originalTitle?.trim();
+  final paddedTitle = ' $normalizedTitle ';
+  final paddedKeyword = ' $normalizedKeyword ';
 
-  if (originalTitle != null && originalTitle.isNotEmpty) {
-    return _normalize(originalTitle);
-  }
-
-  return 'edition:${book.id}';
+  return paddedTitle.contains(paddedKeyword);
 }
 
 List<_SubjectRule> _matchingRules(String persianTitle) {
   final normalizedTitle = _normalize(persianTitle);
 
+  if (normalizedTitle.isEmpty) return const [];
+
   return _rules.where((rule) {
-    return rule.keywords.any((keyword) {
-      final normalizedKeyword = _normalize(keyword);
-      return normalizedKeyword.isNotEmpty &&
-          normalizedTitle.contains(normalizedKeyword);
-    });
+    return rule.keywords.any(
+      (keyword) => _containsPhrase(normalizedTitle, keyword),
+    );
   }).toList(growable: false);
 }
 
-/// Extracts Persian subject terms from Persian titles.
-/// Editions sharing the same Persian title are grouped together.
-SubjectIndex classifyBooks(List<Book> books) {
-  final editionsByWork = <String, List<Book>>{};
-  final titleByWork = <String, String>{};
+List<String> _makeTags(_SubjectRule rule) {
+  final values = <String>[
+    rule.title,
+    ...rule.tags,
+  ];
 
-  for (final book in books) {
-    final workKey = _workKey(book);
-    editionsByWork.putIfAbsent(workKey, () => <Book>[]);
+  final result = <String>[];
 
-    if (!editionsByWork[workKey]!.any((item) => item.id == book.id)) {
-      editionsByWork[workKey]!.add(book);
-    }
+  for (final value in values) {
+    final normalized = _normalize(value);
+    if (normalized.isEmpty) continue;
 
-    final title = book.persianTitle?.trim().isNotEmpty == true
-        ? book.persianTitle!.trim()
-        : (book.originalTitle?.trim() ?? '');
+    final tag = '#${normalized.replaceAll(' ', '_')}';
 
-    if (title.isNotEmpty) {
-      titleByWork[workKey] = title;
+    if (!result.contains(tag)) {
+      result.add(tag);
     }
   }
 
+  return List<String>.unmodifiable(result);
+}
+
+/// Extracts subjects and related hashtags from each book's Persian title.
+///
+/// Every book edition is classified independently.
+/// Books sharing a Persian title are never merged.
+/// Books without a reliable title match are not assigned an invented subject.
+SubjectIndex classifyBooks(List<Book> books) {
   final grouped = <String, Map<SubjectDefinition, List<Book>>>{};
 
-  for (final entry in editionsByWork.entries) {
-    final workKey = entry.key;
-    final workBooks = entry.value;
-    final persianTitle = titleByWork[workKey] ?? '';
+  for (final book in books) {
+    final persianTitle = book.persianTitle?.trim() ?? '';
 
-    var matchedRules = _matchingRules(persianTitle);
+    if (persianTitle.isEmpty) continue;
 
-    if (matchedRules.isEmpty) {
-      matchedRules = const [
-        _SubjectRule(
-          id: 'uncategorized',
-          categoryId: 'other',
-          title: 'سایر موضوعات',
-          keywords: [],
-        ),
-      ];
-    }
+    final matchedRules = _matchingRules(persianTitle);
 
     for (final rule in matchedRules) {
       final category = subjectCategories.firstWhere(
@@ -593,7 +587,7 @@ SubjectIndex classifyBooks(List<Book> books) {
         categoryId: rule.categoryId,
         categoryTitle: category.title,
         title: rule.title,
-        tags: ['#${rule.title.replaceAll(' ', '_')}'],
+        tags: _makeTags(rule),
         keywords: rule.keywords,
       );
 
@@ -607,10 +601,8 @@ SubjectIndex classifyBooks(List<Book> books) {
         () => <Book>[],
       );
 
-      for (final book in workBooks) {
-        if (!subjectBooks.any((item) => item.id == book.id)) {
-          subjectBooks.add(book);
-        }
+      if (!subjectBooks.any((item) => item.id == book.id)) {
+        subjectBooks.add(book);
       }
     }
   }
@@ -620,6 +612,7 @@ SubjectIndex classifyBooks(List<Book> books) {
 
   for (final category in subjectCategories) {
     final categorySubjects = grouped[category.id];
+
     if (categorySubjects == null || categorySubjects.isEmpty) {
       continue;
     }
