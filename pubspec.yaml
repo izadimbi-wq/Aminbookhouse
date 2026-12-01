@@ -1,3 +1,4 @@
+
 name: aminbookhouse
 description: A multilingual digital bibliography of translated works.
 publish_to: 'none'
@@ -16,6 +17,7 @@ dependencies:
   pdfx: ^2.11.0
   path: ^1.9.1
   sqflite: ^2.4.2
+  sqflite_common_ffi: ^2.3.2
   shared_preferences: ^2.5.3
   excel_community: ^2.6.2
   pdf: ^3.11.3
