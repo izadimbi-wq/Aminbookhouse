@@ -290,6 +290,7 @@ const List<_SubjectRule> _rules = [
     categoryId: 'politics',
     title: 'فلسطین و مقاومت',
     keywords: ['فلسطین', 'قدس', 'صهیونیسم', 'مقاومت', 'طوفان الاقصی'],
+    tags: ['فلسطین', 'قدس', 'مقاومت'],
   ),
   _SubjectRule(
     id: 'economics',
@@ -515,8 +516,6 @@ String _normalize(String value) {
       .toLowerCase();
 }
 
-/// Checks a complete word or phrase, not an arbitrary substring.
-/// For example, "حج" does not match the word "حجاب".
 bool _containsPhrase(String normalizedTitle, String keyword) {
   final normalizedKeyword = _normalize(keyword);
 
