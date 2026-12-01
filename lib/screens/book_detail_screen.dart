@@ -433,7 +433,6 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
     return Padding(
       padding: const EdgeInsets.only(top: 10),
       child: Row(
-        // Persian fields must remain RTL even inside LTR books.
         textDirection: persian
             ? TextDirection.rtl
             : (rtl ? TextDirection.rtl : TextDirection.ltr),
@@ -519,6 +518,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
     );
   }
 
+  // Compact and consistent section heading for every language.
   Widget _sectionTitle(
     BuildContext context,
     String value,
@@ -526,13 +526,13 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
   ) {
     return Text(
       value,
-      style: Theme.of(context)
-          .textTheme
-          .titleLarge
-          ?.copyWith(
-            fontFamily: family,
-            fontWeight: FontWeight.w600,
-          ),
+      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+        fontFamily: family,
+        fontSize: 20,
+        height: 1.35,
+        fontWeight: FontWeight.w500,
+        color: Theme.of(context).colorScheme.onSurface,
+      ),
     );
   }
 
@@ -634,7 +634,6 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                 ),
                 const SizedBox(height: 12),
 
-                // Compact administrative identifier.
                 Align(
                   alignment: Alignment.centerLeft,
                   child: Row(
