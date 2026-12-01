@@ -1,3 +1,4 @@
+
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
@@ -85,6 +86,45 @@ class CatalogDatabase {
 موضوع: علوم سیاسی و روابط بین‌الملل، تاریخ معاصر ایران
 نویسنده: سید‌علی خامنه‌ای
 گردآورنده: محمدعلی آذرشب''';
+
+  // Complete English description for the English edition only.
+  static const String _englishMemoirSummary = '''
+The book consists of fifteen chapters and is narrated in the first person, from the perspective of Ayatollah Khamenei. It is memoir-based and documentary in nature, which gives it an added depth and appeal. Each chapter is divided into sections with titles that provide an insight into its contents.
+
+Chapter One: Those Days (The Room on the Second Floor - Leading Prayers at the Bazaar Mosque - The Najafi Accent - The Strict Teacher - That Brilliant Day - Learning the Quran - Clerical Attire - Why You Too, Sayyid?! - The War of Rumors)
+
+Chapter Two: In the Presence of the Masters (Seminaries and the Stages of Religious Education - A Father Who Was a Teacher - My Personal Interests)
+
+Chapter Three: The Banks of the Tigris (An Interest in the Arabic Language - Classical and Colloquial Expression - Translation from Arabic - Learning Arabic Literature - Abu Dhiyya - Al-Jawahiri, the Poet)
+
+Chapter Four: The First Spark (The Vanguard of the World - The Eagerness to Meet Navvab - A Burning Flame - Is This How They Treat the Descendants of the Messenger of God? - The First Political Action - The Idea of Bringing About Change - The Path of Struggle and the Path of Raising Awareness)
+
+Chapter Five: The Volcano of the Revolution (Hajj Agha Ruhollah - How the Revolution Began - There Will Be No Celebration This Year - The Imam's Plan for the Month of Muharram)
+
+Chapter Six: The Shadow of the Sun (The Early Days of the Movement - Organizational Responsibilities - The Prisons of the Shah's Regime)
+
+Chapter Seven: The Epic of Tears (Exposing the Regime - Alam's Fortress - Political Weeping - My First Experience of Arrest - The Military Garrison Prison - Sheikh! Have They Shaved Your Beard?! - My Son, I Am Proud of You)
+
+Chapter Eight: The Red Fortress (Organizational Activities - The Stops Along the Road to Zahedan - The Mercenary Sheikh - Hashem's Mother and Qasem's Mother - Court Clerics - What Are You Trying to Frighten Me With? - My First Encounter with SAVAK - My First Airplane Journey - The Vessel of Poetry - The Sultanatabad Garrison - That Snowy Day - Sergeant Zamani - Arab Prisoners in SAVAK Custody - Ramadan Gatherings in Prison - A Naive Prisoner - Sergeant Saqi - Famous Prisoners - Sayyid, Your Grandfather Is with Us - Meeting the Imam After Prison)
+
+Chapter Nine: The White Palace (A Double Defeat - A Purposeful Book - You Are Under Surveillance - Pursuit Leading to Arrest - Military Prisoners - A Husayni Sermon in Prison - My Son Did Not Recognize Me - Unfinished Notes)
+
+Chapter Ten: The Worn-Out Carpet (The Voice of Palestine - Appreciation for a Resilient Wife - I Thought Your House Was Full of Furniture! - A Rug Cheaper Than a Kilim - The Book Peace with Imam Hassan, Peace Be Upon Him)
+
+Chapter Eleven: The Military Court (A Mother as Brave as a Lion - In the Interrogation Room - Conflicting Affections - I Swear by Your Grandfather, I Will Kill You - Maqut - My Defense at the Military Court - The Strange Conduct of a Close Friend - The Positions and Struggle of the Clergy - The Court of Appeal)
+
+Chapter Twelve: Cell Number 14 (The Code Name - The Organization Was Exposed - My Notes and Writings Were Plundered - Political Prisoners in Mashhad - Raising the Prisoners' Morale - No Glasses Allowed! - On the Torture Bed - My Favorite Cell! - Yesterday's Prison Guard, Today's Prisoner - How I Obtained a Copy of the Quran - The Jealous Sheikh - My Students Were Tortured - The 2,500th Anniversary Celebrations)
+
+Chapter Thirteen: The Secret Code (Leading Prayers at the Mosque - Teaching and Public Speaking - A Journey to Mazandaran - I Wish I Had Accepted the Young People's Invitations - Transfer to Tehran by Train - In the Joint Committee Prison - The Groans of Those Tortured - Mother - Morse Code - An Intelligent Prisoner - A Vile Prisoner - I Have Never Met Anyone Like You! - A Ray of Light - The Astonishing Dream - Khomeini of Mashhad! - My Dream and My Cellmate's Dream - You Will Become Joseph! - The Dignity of Islam - You Are Free!)
+
+Chapter Fourteen: The Flood in Exile (The Death of Hajj Agha Mostafa Khomeini - Eagle... Eagle... We've Got Him! - Exile, Not Imprisonment - Please Perform an Istikhara for Me, Agha! - Turning Away from All but God - Reuniting with Friends - Building Relations and Cooperation with Sunni Muslims - The Prophet's Birthday, Peace and Blessings Be Upon Him and His Family, A Symbol of Our Unity - The Flood and the Soil of Imam Hussein, Peace Be Upon Him - The Relief Center - The Popularity of the Exiles Among the People)
+
+Chapter Fifteen: Victory After Hardship (My Car - On the Way to the New Place of Exile - Praying in a Coffeehouse - Jiroft - The Elder of the Exiles - The First News of the Revolution - Release from Exile)
+
+Subject Areas: Political Science and International Relations; Contemporary Iranian History
+Author: Sayyid Ali Khamenei
+Compiler: Mohammad Ali Azarshab
+''';
 
   static const List<String> _memoirEditionIds = [
     'ar-edition-a2d0dd6b7a76',
@@ -514,6 +554,15 @@ class CatalogDatabase {
         whereArgs: _memoirEditionIds,
       );
 
+      // Use the complete English description for the English edition only.
+      // All other language editions keep the existing summary above.
+      await txn.update(
+        'editions',
+        {'summary_text': _englishMemoirSummary},
+        where: 'id = ? AND language_code = ?',
+        whereArgs: ['en-edition-2687e35a5d30', 'en'],
+      );
+
       // Attach the audiobook only to the Bengali edition of this title.
       await txn.update(
         'editions',
@@ -762,4 +811,3 @@ class CatalogDatabase {
     );
   }
 }
-
