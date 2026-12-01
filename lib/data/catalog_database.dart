@@ -7,6 +7,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../models/book.dart';
 import '../services/pdf_source.dart';
+import 'translations/german_memoir_summary.dart';
 
 class CatalogDatabase {
   CatalogDatabase._();
@@ -547,6 +548,16 @@ Compiler: Mohammad Ali Azarshab
             AND (summary_text IS NULL OR TRIM(summary_text) = '')
           ''',
           whereArgs: [editionId, 'en'],
+        );
+      }
+
+      // Attach the reviewed German memoir summary to every matching German edition.
+      for (final editionId in memoirEditionIds['de'] ?? const <String>[]) {
+        await txn.update(
+          'editions',
+          {'summary_text': germanMemoirSummary},
+          where: 'id = ? AND language_code = ?',
+          whereArgs: [editionId, 'de'],
         );
       }
 
