@@ -8,6 +8,25 @@ import 'package:sqflite/sqflite.dart';
 import '../models/book.dart';
 import '../services/pdf_source.dart';
 import 'translations/german_memoir_summary.dart';
+import 'translations/arabic_memoir_summary.dart';
+import 'translations/azerbaijani_memoir_summary.dart';
+import 'translations/bengali_memoir_summary.dart';
+import 'translations/bosnian_memoir_summary.dart';
+import 'translations/chinese_memoir_summary.dart';
+import 'translations/french_memoir_summary.dart';
+import 'translations/greek_memoir_summary.dart';
+import 'translations/hausa_memoir_summary.dart';
+import 'translations/italian_memoir_summary.dart';
+import 'translations/kazakh_memoir_summary.dart';
+import 'translations/kurdish_sorani_memoir_summary.dart';
+import 'translations/malay_memoir_summary.dart';
+import 'translations/pashto_memoir_summary.dart';
+import 'translations/russian_memoir_summary.dart';
+import 'translations/spanish_memoir_summary.dart';
+import 'translations/Swedish_memoir_summary.dart';
+import 'translations/swahili_memoir_summary.dart';
+import 'translations/thai_memoir_summary.dart';
+import 'translations/urdu_memoir_summary.dart';
 
 class CatalogDatabase {
   CatalogDatabase._();
@@ -531,38 +550,55 @@ Compiler: Mohammad Ali Azarshab
         whereArgs: ['kk-edition-0bd1e20551b9'],
       );
 
-      // Preserve all existing summaries. In particular, never clear
-      // non-English summaries during catalog seeding: _seedCatalog runs
-      // whenever the database is opened, not only on first installation.
-      //
-      // Restore the reviewed English summary only when its target edition
-      // does not already contain a summary. All matching editions are found
-      // from the Persian title in the seed, rather than a work_id/title
-      // equality test.
-      for (final editionId in memoirEditionIds['en'] ?? const <String>[]) {
-        await txn.update(
-          'editions',
-          {'summary_text': _englishMemoirSummary},
-          where: '''
-            id = ? AND language_code = ?
-            AND (summary_text IS NULL OR TRIM(summary_text) = '')
-          ''',
-          whereArgs: [editionId, 'en'],
-        );
-      }
+      // Attach reviewed memoir summaries to every matching edition.
+      // Existing non-empty summaries are preserved. Matching editions are
+      // discovered from the Persian title above, so all editions in a
+      // language (including the five Azerbaijani and two Swahili editions)
+      // are covered without hard-coding individual edition IDs.
+      final memoirSummaries = <String, String>{
+        'ar': arabicMemoirSummary,
+        'az': azerbaijaniMemoirSummary,
+        'bn': bengaliMemoirSummary,
+        'bs': bosnianMemoirSummary,
+        'de': germanMemoirSummary,
+        'el': greekMemoirSummary,
+        'en': _englishMemoirSummary,
+        'es': spanishMemoirSummary,
+        'fr': frenchMemoirSummary,
+        'ha': hausaMemoirSummary,
+        'it': italianMemoirSummary,
+        'kk': kazakhMemoirSummary,
+        'ku-sor': kurdishSoraniMemoirSummary,
+        'ms': malayMemoirSummary,
+        'ps': pashtoMemoirSummary,
+        'ru': russianMemoirSummary,
+        'sv': swedishMemoirSummary,
+        'sw': swahiliMemoirSummary,
+        'th': thaiMemoirSummary,
+        'ur': urduMemoirSummary,
+        'zh': chineseMemoirSummary,
+      };
 
-      // Attach the reviewed German memoir summary to every matching German edition.
-      for (final editionId in memoirEditionIds['de'] ?? const <String>[]) {
-        await txn.update(
-          'editions',
-          {'summary_text': germanMemoirSummary},
-          where: 'id = ? AND language_code = ?',
-          whereArgs: [editionId, 'de'],
-        );
+      for (final entry in memoirSummaries.entries) {
+        final languageCode = entry.key;
+        final summary = entry.value;
+        for (final editionId
+            in memoirEditionIds[languageCode] ?? const <String>[]) {
+          await txn.update(
+            'editions',
+            {'summary_text': summary},
+            where: '''
+              id = ? AND language_code = ?
+              AND (summary_text IS NULL OR TRIM(summary_text) = '')
+            ''',
+            whereArgs: [editionId, languageCode],
+          );
+        }
       }
 
       // Correct the Turkish edition metadata and attach its Turkish summary.
-      // The Persian title was accidentally merged with the publisher in the seed.
+      // The publisher must remain FETA; it was merged into the Persian title
+      // in the original seed data.
       await txn.update(
         'works',
         {'persian_title': 'خون دلی که لعل شد'},
