@@ -48,8 +48,6 @@ class CatalogDatabase {
     'el': 'EL',
   };
 
-  // The supplied Persian description is shown on all 23 catalog records
-  // belonging to this title. It is intentionally kept in Persian.
   static const String _memoirSummary = '''
 کتاب پانزده فصل دارد و از زبان شخصِ آیت الله خامنه‌ای بیان شده و ماهیتِ خاطره‌ای و مستند دارد. به همین خاطر از شیرینی دوچندانی برخوردار شده است. فصل‌های کتاب نیز هر کدام با عناوینی تقسیم‌بندی شده است که خبر از محتوای هر فصل می‌دهد.
 
@@ -87,7 +85,6 @@ class CatalogDatabase {
 نویسنده: سید‌علی خامنه‌ای
 گردآورنده: محمدعلی آذرشب''';
 
-  // Complete English description for the English edition only.
   static const String _englishMemoirSummary = '''
 The book consists of fifteen chapters and is narrated in the first person, from the perspective of Ayatollah Khamenei. It is memoir-based and documentary in nature, which gives it an added depth and appeal. Each chapter is divided into sections with titles that provide an insight into its contents.
 
@@ -125,32 +122,6 @@ Subject Areas: Political Science and International Relations; Contemporary Irani
 Author: Sayyid Ali Khamenei
 Compiler: Mohammad Ali Azarshab
 ''';
-
-  static const List<String> _memoirEditionIds = [
-    'ar-edition-a2d0dd6b7a76',
-    'ur-edition-f23918d3afc8',
-    'es-edition-51c6b47ba565',
-    'it-edition-053486d81cd5',
-    'sv-edition-3f9282eebc97',
-    'ms-edition-150d4f52134f',
-    'en-edition-2687e35a5d30',
-    'bn-edition-769e13e5c29f',
-    'bs-edition-499b5172cb4e',
-    'az-edition-60fb7048ba22',
-    'az-edition-970620e2e948',
-    'az-edition-c7bf259344f1',
-    'az-edition-b1a8e62f3310',
-    'ps-edition-d06bc92ca25f',
-    'th-edition-b788a5c6145a',
-    'zh-edition-d295db1dc482',
-    'ru-edition-eef75cb30cde',
-    'sw-edition-438823b46176',
-    'sw-edition-d54d3c3eb5e6',
-    'fr-edition-daf29582de06',
-    'ha-edition-46aa3f372ccf',
-    'ku-sor-edition-2df82ba222a8',
-    'el-edition-8f770c870538',
-  ];
 
   Database? _database;
   Future<Database>? _databaseFuture;
@@ -545,22 +516,59 @@ Compiler: Mohammad Ali Azarshab
         whereArgs: ['kk-edition-0bd1e20551b9'],
       );
 
+      // Resolve the memoir editions through their public Book IDs
+      // (catalog_id), not their internal record/edition IDs.
+      // The Persian work title is used only to discover the matching Book IDs.
+      final memoirBookIdRows = await txn.rawQuery(
+        '''
+        SELECT e.catalog_id
+        FROM editions e
+        JOIN works w ON w.id = e.work_id
+        WHERE e.catalog_id IS NOT NULL
+          AND TRIM(e.catalog_id) <> ''
+          AND w.persian_title LIKE ?
+        ''',
+        ['%خون دلی که لعل شد%'],
+      );
+
+      final memoirBookIds = memoirBookIdRows
+          .map((row) => row['catalog_id'] as String)
+          .toSet()
+          .toList(growable: false);
+
+      if (memoirBookIds.isEmpty) {
+        throw StateError(
+          'No Book IDs were found for the memoir "خون دلی که لعل شد".',
+        );
+      }
+
       final memoirPlaceholders =
-          List.filled(_memoirEditionIds.length, '?').join(', ');
+          List.filled(memoirBookIds.length, '?').join(', ');
+
       await txn.update(
         'editions',
         {'summary_text': _memoirSummary},
-        where: 'id IN ($memoirPlaceholders)',
-        whereArgs: _memoirEditionIds,
+        where: 'catalog_id IN ($memoirPlaceholders)',
+        whereArgs: memoirBookIds,
       );
 
-      // Use the complete English description for the English edition only.
-      // All other language editions keep the existing summary above.
+      // Replace the summary only for the English Book ID(s) of this title.
+      // All other language editions retain the Persian description.
       await txn.update(
         'editions',
         {'summary_text': _englishMemoirSummary},
-        where: 'id = ? AND language_code = ?',
-        whereArgs: ['en-edition-2687e35a5d30', 'en'],
+        where: '''
+          catalog_id IN (
+            SELECT e.catalog_id
+            FROM editions e
+            JOIN works w ON w.id = e.work_id
+            WHERE e.language_code = ?
+              AND e.catalog_id IS NOT NULL
+              AND TRIM(e.catalog_id) <> ''
+              AND w.persian_title LIKE ?
+          )
+        ''',
+        whereArgs: ['en', '%خون دلی که لعل شد%'],
       );
 
       // Attach the audiobook only to the Bengali edition of this title.
@@ -740,7 +748,7 @@ Compiler: Mohammad Ali Azarshab
         'summary_text':
             summary?.trim().isEmpty == true ? null : summary?.trim(),
       },
-      where: 'id = ?',
+      where: 'catalog_id = ?',
       whereArgs: [id],
     );
   }
@@ -752,9 +760,9 @@ Compiler: Mohammad Ali Azarshab
       FROM editions e
       JOIN works w ON w.id = e.work_id
       JOIN languages l ON l.code = e.language_code
-      WHERE e.id = ? OR e.catalog_id = ?
+      WHERE e.catalog_id = ?
       LIMIT 1
-    ''', [id, id]);
+    ''', [id]);
 
     return rows.isEmpty ? null : _mapBook(rows.first);
   }
