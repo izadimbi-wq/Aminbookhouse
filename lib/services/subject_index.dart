@@ -77,7 +77,7 @@ const List<SubjectCategory> subjectCategories = [
   SubjectCategory(
     id: 'culture',
     title: 'فرهنگ و اجتماع',
-    description: 'فرهنگ، خانواده، جامعه و سبک زندگی',
+    description: 'فرهنگ، خانواده، جامعه، هنر و موسیقی',
   ),
   SubjectCategory(
     id: 'education',
@@ -339,6 +339,100 @@ const List<_SubjectRule> _rules = [
     keywords: ['تمدن', 'تاریخ', 'تاریخی'],
   ),
 
+  // زیرشاخه هنر در فرهنگ و اجتماع
+  _SubjectRule(
+    id: 'arts',
+    categoryId: 'culture',
+    title: 'هنر',
+    keywords: ['هنر', 'هنری', 'هنرمند', 'هنر اسلامی'],
+  ),
+  _SubjectRule(
+    id: 'visual-arts',
+    categoryId: 'culture',
+    title: 'هنرهای تجسمی',
+    keywords: ['هنرهای تجسمی', 'تجسمی'],
+  ),
+  _SubjectRule(
+    id: 'painting',
+    categoryId: 'culture',
+    title: 'نقاشی و نگارگری',
+    keywords: ['نقاشی', 'نگارگری', 'مینیاتور'],
+  ),
+  _SubjectRule(
+    id: 'architecture',
+    categoryId: 'culture',
+    title: 'معماری و شهرسازی',
+    keywords: ['معماری', 'شهرسازی', 'معماری اسلامی'],
+  ),
+  _SubjectRule(
+    id: 'calligraphy',
+    categoryId: 'culture',
+    title: 'خوشنویسی',
+    keywords: ['خوشنویسی', 'خطاطی', 'خط'],
+  ),
+  _SubjectRule(
+    id: 'photography',
+    categoryId: 'culture',
+    title: 'عکاسی',
+    keywords: ['عکاسی', 'عکس'],
+  ),
+  _SubjectRule(
+    id: 'cinema-theater',
+    categoryId: 'culture',
+    title: 'سینما و تئاتر',
+    keywords: ['سینما', 'فیلم', 'تئاتر', 'نمایش'],
+  ),
+  _SubjectRule(
+    id: 'performing-arts',
+    categoryId: 'culture',
+    title: 'هنرهای نمایشی',
+    keywords: ['هنرهای نمایشی', 'نمایش عروسکی'],
+  ),
+  _SubjectRule(
+    id: 'crafts',
+    categoryId: 'culture',
+    title: 'صنایع دستی',
+    keywords: ['صنایع دستی', 'هنرهای دستی'],
+  ),
+
+  // زیرشاخه موسیقی در فرهنگ و اجتماع
+  _SubjectRule(
+    id: 'music',
+    categoryId: 'culture',
+    title: 'موسیقی',
+    keywords: ['موسیقی', 'موزیک', 'موسیقایی'],
+  ),
+  _SubjectRule(
+    id: 'traditional-music',
+    categoryId: 'culture',
+    title: 'موسیقی سنتی و ایرانی',
+    keywords: ['موسیقی سنتی', 'موسیقی ایرانی', 'موسیقی اصیل'],
+  ),
+  _SubjectRule(
+    id: 'religious-music',
+    categoryId: 'culture',
+    title: 'موسیقی مذهبی و آیینی',
+    keywords: ['موسیقی مذهبی', 'موسیقی آیینی', 'سرود مذهبی'],
+  ),
+  _SubjectRule(
+    id: 'world-music',
+    categoryId: 'culture',
+    title: 'موسیقی ملل',
+    keywords: ['موسیقی ملل', 'موسیقی جهان'],
+  ),
+  _SubjectRule(
+    id: 'music-theory',
+    categoryId: 'culture',
+    title: 'آموزش و نظریه موسیقی',
+    keywords: ['آموزش موسیقی', 'نظریه موسیقی', 'موسیقی شناسی'],
+  ),
+  _SubjectRule(
+    id: 'instruments-vocals',
+    categoryId: 'culture',
+    title: 'سازها و آواز',
+    keywords: ['ساز', 'آواز', 'سازشناسی', 'خوانندگی'],
+  ),
+
   // حوزه و دانشگاه
   _SubjectRule(
     id: 'seminary',
@@ -446,10 +540,8 @@ List<_SubjectRule> _matchingRules(String persianTitle) {
   }).toList(growable: false);
 }
 
-/// Extracts Persian subject terms from the Persian title of each work.
-///
-/// Editions sharing the same Persian title are grouped together, so
-/// translated editions appear under the same subject.
+/// Extracts Persian subject terms from Persian titles.
+/// Editions sharing the same Persian title are grouped together.
 SubjectIndex classifyBooks(List<Book> books) {
   final editionsByWork = <String, List<Book>>{};
   final titleByWork = <String, String>{};
@@ -471,8 +563,7 @@ SubjectIndex classifyBooks(List<Book> books) {
     }
   }
 
-  final grouped =
-      <String, Map<SubjectDefinition, List<Book>>>{};
+  final grouped = <String, Map<SubjectDefinition, List<Book>>>{};
 
   for (final entry in editionsByWork.entries) {
     final workKey = entry.key;
@@ -506,14 +597,12 @@ SubjectIndex classifyBooks(List<Book> books) {
         keywords: rule.keywords,
       );
 
-      final categorySubjects =
-          grouped.putIfAbsent(
+      final categorySubjects = grouped.putIfAbsent(
         rule.categoryId,
         () => <SubjectDefinition, List<Book>>{},
       );
 
-      final subjectBooks =
-          categorySubjects.putIfAbsent(
+      final subjectBooks = categorySubjects.putIfAbsent(
         definition,
         () => <Book>[],
       );
