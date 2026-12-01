@@ -5,62 +5,143 @@ import 'package:aminbookhouse/models/book.dart';
 import 'package:aminbookhouse/services/subject_index.dart';
 
 void main() {
-  test('subject index uses the bibliographic subjects field', () {
+  test('extracts subjects and hashtags from Persian titles', () {
     const book = Book(
       id: 'test-1',
-      title: 'Palestine and the Resistance',
+      title: 'A Book',
       languageCode: 'en',
-      subjects: 'Palestine',
+      persianTitle: 'احکام خمس',
     );
 
-    final classified = classifyBooks(const [book]);
+    final index = classifyBooks(const [book]);
 
-    expect(classified, hasLength(1));
+    final subjects = index.subjectsByCategory['branches']!;
 
-    final entry = classified.entries.single;
+    expect(subjects.keys.map((item) => item.title),
+        containsAll(['احکام', 'خمس']));
 
-    expect(entry.key.id, 'en::palestine');
-    expect(entry.key.title, 'Palestine');
-    expect(entry.key.languageCode, 'en');
-    expect(entry.key.tags, contains('#Palestine'));
-    expect(entry.value.single.id, 'test-1');
+    final rulings = subjects.keys.firstWhere(
+      (item) => item.title == 'احکام',
+    );
+
+    expect(rulings.tags, contains('#احکام'));
+    expect(subjects[rulings]!.single.id, 'test-1');
   });
 
-  test('books without subjects are not assigned invented subjects', () {
+  test('does not confuse Hajj with Hijab', () {
+    const book = Book(
+      id: 'test-hijab',
+      title: 'Hijab',
+      persianTitle: 'حجاب',
+    );
+
+    final index = classifyBooks(const [book]);
+
+    final branchSubjects =
+        index.subjectsByCategory['branches'] ?? const {};
+
+    expect(
+      branchSubjects.keys.any((item) => item.title == 'حج'),
+      isFalse,
+    );
+
+    final cultureSubjects =
+        index.subjectsByCategory['culture'] ?? const {};
+
+    expect(
+      cultureSubjects.keys.any((item) => item.title == 'زن و خانواده'),
+      isTrue,
+    );
+  });
+
+  test('does not invent subjects for unmatched titles', () {
     const book = Book(
       id: 'test-2',
-      title: 'A Bibliographic Record Without Subject Keywords',
-      languageCode: 'en',
+      title: 'An Unclassified Book',
+      persianTitle: 'عنوانی بدون کلیدواژه موضوعی مشخص',
     );
 
-    expect(classifyBooks(const [book]), isEmpty);
+    final index = classifyBooks(const [book]);
+
+    expect(index.subjectsByCategory, isEmpty);
   });
 
-  test('subjects are kept separate by bibliographic language', () {
-    const englishBook = Book(
-      id: 'test-en',
-      title: 'English edition',
-      languageCode: 'en',
-      subjects: 'History',
-    );
-
+  test('keeps editions with the same Persian title independent', () {
     const arabicBook = Book(
-      id: 'test-ar',
-      title: 'Arabic edition',
+      id: 'ar-edition-1',
+      title: 'Arabic Edition',
       languageCode: 'ar',
-      subjects: 'History',
+      persianTitle: 'احکام خمس',
     );
 
-    final classified = classifyBooks(
-      const [englishBook, arabicBook],
+    const englishBook = Book(
+      id: 'en-edition-1',
+      title: 'English Edition',
+      languageCode: 'en',
+      persianTitle: 'احکام خمس',
     );
 
-    expect(classified, hasLength(2));
+    final index = classifyBooks(
+      const [arabicBook, englishBook],
+    );
 
-    final languageCodes = classified.keys
-        .map((subject) => subject.languageCode)
-        .toSet();
+    final subjects = index.subjectsByCategory['branches']!;
 
-    expect(languageCodes, containsAll(['en', 'ar']));
+    final rulings = subjects.keys.firstWhere(
+      (item) => item.title == 'احکام',
+    );
+
+    final relatedBooks = subjects[rulings]!;
+
+    expect(relatedBooks, hasLength(2));
+    expect(
+      relatedBooks.map((book) => book.id).toSet(),
+      containsAll(['ar-edition-1', 'en-edition-1']),
+    );
+  });
+
+  test('supports multiple subjects for one book', () {
+    const book = Book(
+      id: 'test-multiple',
+      title: 'A Book',
+      persianTitle: 'سیاست و اقتصاد',
+    );
+
+    final index = classifyBooks(const [book]);
+
+    final subjects = index.subjectsByCategory['politics']!;
+
+    expect(
+      subjects.keys.map((item) => item.title),
+      containsAll(['سیاست', 'اقتصاد']),
+    );
+  });
+
+  test('does not merge books with different record IDs', () {
+    const first = Book(
+      id: 'record-1',
+      title: 'First edition',
+      persianTitle: 'خانواده',
+    );
+
+    const second = Book(
+      id: 'record-2',
+      title: 'Second edition',
+      persianTitle: 'خانواده',
+    );
+
+    final index = classifyBooks(const [first, second]);
+
+    final subjects = index.subjectsByCategory['culture']!;
+
+    final family = subjects.keys.firstWhere(
+      (item) => item.title == 'خانواده',
+    );
+
+    expect(subjects[family], hasLength(2));
+    expect(
+      subjects[family]!.map((book) => book.id).toSet(),
+      containsAll(['record-1', 'record-2']),
+    );
   });
 }
