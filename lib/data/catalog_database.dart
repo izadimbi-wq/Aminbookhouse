@@ -410,6 +410,19 @@ Compiler: Mohammad Ali Azarshab
     final records = (decoded['records'] as List<dynamic>)
         .cast<Map<String, dynamic>>();
 
+    // Identify every edition of the memoir from its Persian title.
+    // This deliberately uses contains() so explanatory prefixes/suffixes
+    // and multiple editions in the same language are included.
+    final memoirEditionIds = <String, List<String>>{};
+    for (final row in records) {
+      final persianTitle = (row['persianTitle'] as String? ?? '').trim();
+      if (!persianTitle.contains('خون دلی که لعل شد')) continue;
+
+      final languageCode = row['languageCode'] as String;
+      final editionId = row['id'] as String;
+      (memoirEditionIds[languageCode] ??= <String>[]).add(editionId);
+    }
+
     await db.transaction((txn) async {
       final languageNames = <String, String>{};
       final workTitles = <String, String?>{};
@@ -517,34 +530,25 @@ Compiler: Mohammad Ali Azarshab
         whereArgs: ['kk-edition-0bd1e20551b9'],
       );
 
-      // Stage 1: clear the Persian source summary from all non-English
-      // editions of this work. Language-specific translations will be added
-      // in a later update. The existing English summary is preserved.
-      await txn.rawUpdate(
-        '''
-        UPDATE editions
-        SET summary_text = NULL
-        WHERE language_code <> ?
-          AND work_id IN (
-            SELECT id FROM works
-            WHERE TRIM(persian_title) = ?
-          )
-        ''',
-        ['en', 'خون دلی که لعل شد'],
-      );
-
-      await txn.update(
-        'editions',
-        {'summary_text': _englishMemoirSummary},
-        where: '''
-          language_code = ?
-          AND work_id IN (
-            SELECT id FROM works
-            WHERE TRIM(persian_title) = ?
-          )
-        ''',
-        whereArgs: ['en', 'خون دلی که لعل شد'],
-      );
+      // Preserve all existing summaries. In particular, never clear
+      // non-English summaries during catalog seeding: _seedCatalog runs
+      // whenever the database is opened, not only on first installation.
+      //
+      // Restore the reviewed English summary only when its target edition
+      // does not already contain a summary. All matching editions are found
+      // from the Persian title in the seed, rather than a work_id/title
+      // equality test.
+      for (final editionId in memoirEditionIds['en'] ?? const <String>[]) {
+        await txn.update(
+          'editions',
+          {'summary_text': _englishMemoirSummary},
+          where: '''
+            id = ? AND language_code = ?
+            AND (summary_text IS NULL OR TRIM(summary_text) = '')
+          ''',
+          whereArgs: [editionId, 'en'],
+        );
+      }
 
       // Correct the Turkish edition metadata and attach its Turkish summary.
       // The Persian title was accidentally merged with the publisher in the seed.
