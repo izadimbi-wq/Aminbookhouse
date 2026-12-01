@@ -651,10 +651,26 @@ Compiler: Mohammad Ali Azarshab
       );
     }
 
+        final seeded = Sqflite.firstIntValue(
+          await db.rawQuery('SELECT COUNT(*) FROM editions'),
+        ) ??
+        0;
+
+    if (seeded < records.length) {
+      throw StateError(
+        'Catalog seed incomplete: expected at least ${records.length}, loaded $seeded.',
+      );
+    }
+
     final missingIds = Sqflite.firstIntValue(
-          await db.rawQuery(
-            SELECT COUNT(*) 
-           final sql = """
+          await db.rawQuery('''
+            SELECT COUNT(*)
+            FROM editions
+            WHERE catalog_id IS NULL
+               OR TRIM(catalog_id) = ''
+          '''),
+        ) ??
+        0;
 SELECT COUNT(*)
 FROM editions
 WHERE catalog_id IS NULL
