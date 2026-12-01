@@ -48,43 +48,6 @@ class CatalogDatabase {
     'el': 'EL',
   };
 
-  static const String _memoirSummary = '''
-کتاب پانزده فصل دارد و از زبان شخصِ آیت الله خامنه‌ای بیان شده و ماهیتِ خاطره‌ای و مستند دارد. به همین خاطر از شیرینی دوچندانی برخوردار شده است. فصل‌های کتاب نیز هر کدام با عناوینی تقسیم‌بندی شده است که خبر از محتوای هر فصل می‌دهد.
-
-فصل اول: آن روزها (حجره طبقه دوم - امام جماعت مسجد بازار - لهجه نجفی - معلم سخت گیر - آن روز درخشان - آموزش قرآن - لباس روحانیت - شما دیگر چرا سید؟! - جنگ شایعه‌ها)
-
-فصل دوم: در محضر اساتید (مدارس و مراحل تحصیل حوزوی - پدری که استاد بود - علاقه‌مندی‌های من)
-
-فصل سوم: ساحل دجله (علاقه به زبان عربی - بیان فصیح و عامیانه - ترجمه از عربی - فراگیری ادبیات عرب - ابوذيه - جواهری شاعر)
-
-فصل چهارم: شراره نخستین (پیشاهنگ جهان - شوق دیدار نواب - شعله فروزان - با فرزندان رسول خدا چنین می‌کنند - نخستین اقدام سیاسی - اندیشه ایجاد دگرگونی - خط مبارزه و خط آگاهی‌بخشی)
-
-فصل پنجم: آتشفشان انقلاب (حاج آقا روح‌الله - انقلاب چگونه آغاز شد - امسال عید نداریم - نقشه امام برای ماه محرم)
-
-فصل ششم: سایه خورشید (روزهای نخست نهضت - مسئولیت‌های تشکیلاتی - زندان‌های طاغوت)
-
-فصل هفتم: حماسه اشک (افشاگری علیه رژیم - قلعه عَلَم - گریه‌ی سیاسی - اولین تجربه بازداشت - زندان پادگان - آشیخ! ریشت را تراشیدند؟! - پسرم! به تو افتخار می‌کنم)
-
-فصل هشتم: قلعه سرخ (فعالیت‌های تشکیلاتی - ایستگاه‌های مسیر زاهدان - شيخ مزدور - مادر هاشم و مادر قاسم - آخوندهای درباری - مرا از چه می‌ترسانی؟! - اولین تجربه‌ام با ساواک - اولین سفر با هواپیما - سفینه غزل - پادگان سلطنت‌آباد - آن روز برفی - استوار زمانی - زندانیان عرب نزد ساواک - مجالس رمضانی در زندان - زندانی ساده‌لوح - استوار ساقی - زندانی‌های مشهور - آقا سید جدت با ما است - دیدار با امام پس از زندان)
-
-فصل نهم: کاخ سفید (شکست مضاعف - کتاب هدفمند - تو تحت تعقیبی - تعقیب تا بازداشت - زندانی‌های نظامی - منبر حسینی در زندان - پسرم مرا نشناخت - یادداشت‌های ناتمام)
-
-فصل دهم: فرش پوسیده (صدای فلسطین - قدرشناسی از همسر مقاوم - خيال می‌كردم خانه‌ات با اثاث است! - فرشى ارزان‌تر از گليم - كتاب صلح امام حسن (عليه‌السّلام))
-
-فصل یازدهم: دادگاه نظامی (مادری مثل شیر - در اتاق بازجویی - علاقه‌ی متضاد - به جدّت قسم می‌کشمت - ماقوت - دفاعیه در دادگاه نظامی - رفتار عجیب یک دوست نزدیک - مواضع و مبارزه روحانیون - دادگاه تجدید نظر)
-
-فصل دوازدهم: سلول شماره ۱۴ (اسم رمز - تشکیلات لو رفت - یادداشت‌ها و نوشته‌هایم را غارت کردند - زندان سیاسی‌ها در مشهد - بالابردن روحیه زندانی‌ها - عينک ممنوع! - روی تخت شکنجه - سلول محبوب من! - زندانبان دیروز زندانی امروز - این‌گونه قرآن به دست آوردم - شیخ حسود - شاگردانم را شکنجه کردند - جشن‌های ۲۵۰۰ ساله)
-
-فصل سیزدهم: کد رمز (امامت مسجد - تدریس و سخنرانی - سفر به مازندران - کاش دعوت جوان‌ها را قبول کرده بودم - انتقال به تهران با قطار - در زندان کمیته مشترک - ناله شکنجه‌دیدگان - مادر - مورس - زندانی با هوش - زندانی خبیث - کسی مانند تو ندیدم! - شعاع نور - خواب شگفت‌آور - خمینی مشهد! - خواب من و همبندم - تو یوسف می‌شوی! - عزّت اسلام - تو آزادی!)
-
-فصل چهاردهم: سیل در تبعید (درگذشت حاج آقا مصطفی خمینی - عقاب.. عقاب.. گرفتیمش! - تبعید و نه زندان - آقا برای من استخاره بگیرید! - انقطاع إلى الله - تجدید دیدار با دوستان - آشنایی و همکاری با اهل سنت - میلاد پیامبر (صلی الله علیه و آله) نماد وحدت ما - سیل و تربت امام حسین (علیه السلام) - مرکز امدادرسانی - محبوبیت مردمیِ تبعیدی‌ها)
-
-فصل پانزدهم: پیروزی بعد از سختی (اتومبیلم- در مسیر تبعیدگاه جدید - نماز در قهوه‌خانه - جیرفت - پیر تبعیدی‌ها - نخستین خبرهای انقلاب - آزادی از تبعید)
-
-موضوع: علوم سیاسی و روابط بین‌الملل، تاریخ معاصر ایران
-نویسنده: سید‌علی خامنه‌ای
-گردآورنده: محمدعلی آذرشب''';
-
   static const String _englishMemoirSummary = '''
 The book consists of fifteen chapters and is narrated in the first person, from the perspective of Ayatollah Khamenei. It is memoir-based and documentary in nature, which gives it an added depth and appeal. Each chapter is divided into sections with titles that provide an insight into its contents.
 
@@ -516,54 +479,33 @@ Compiler: Mohammad Ali Azarshab
         whereArgs: ['kk-edition-0bd1e20551b9'],
       );
 
-      final memoirBookIdRows = await txn.rawQuery(
+      // Stage 1: clear the Persian source summary from all non-English
+      // editions of this work. Language-specific translations will be added
+      // in a later update. The existing English summary is preserved.
+      await txn.rawUpdate(
         '''
-        SELECT e.catalog_id
-        FROM editions e
-        JOIN works w ON w.id = e.work_id
-        WHERE e.catalog_id IS NOT NULL
-          AND TRIM(e.catalog_id) <> ''
-          AND w.persian_title LIKE ?
+        UPDATE editions
+        SET summary_text = NULL
+        WHERE language_code <> ?
+          AND work_id IN (
+            SELECT id FROM works
+            WHERE TRIM(persian_title) = ?
+          )
         ''',
-        ['%خون دلی که لعل شد%'],
-      );
-
-      final memoirBookIds = memoirBookIdRows
-          .map((row) => row['catalog_id'] as String)
-          .toSet()
-          .toList(growable: false);
-
-      if (memoirBookIds.isEmpty) {
-        throw StateError(
-          'No Book IDs were found for the memoir "خون دلی که لعل شد".',
-        );
-      }
-
-      final memoirPlaceholders =
-          List.filled(memoirBookIds.length, '?').join(', ');
-
-      await txn.update(
-        'editions',
-        {'summary_text': _memoirSummary},
-        where: 'catalog_id IN ($memoirPlaceholders)',
-        whereArgs: memoirBookIds,
+        ['en', 'خون دلی که لعل شد'],
       );
 
       await txn.update(
         'editions',
         {'summary_text': _englishMemoirSummary},
         where: '''
-          catalog_id IN (
-            SELECT e.catalog_id
-            FROM editions e
-            JOIN works w ON w.id = e.work_id
-            WHERE e.language_code = ?
-              AND e.catalog_id IS NOT NULL
-              AND TRIM(e.catalog_id) <> ''
-              AND w.persian_title LIKE ?
+          language_code = ?
+          AND work_id IN (
+            SELECT id FROM works
+            WHERE TRIM(persian_title) = ?
           )
         ''',
-        whereArgs: ['en', '%خون دلی که لعل شد%'],
+        whereArgs: ['en', 'خون دلی که لعل شد'],
       );
 
       await txn.update(
