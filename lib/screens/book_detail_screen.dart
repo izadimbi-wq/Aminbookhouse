@@ -1,3 +1,4 @@
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -299,14 +300,10 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                 : null,
           ),
         ),
-
         Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 4,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Row(
-            mainAxisAlignment:
-                MainAxisAlignment.spaceBetween,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
                 _formatAudioTime(_audioPosition),
@@ -319,9 +316,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
             ],
           ),
         ),
-
         const SizedBox(height: 2),
-
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -335,9 +330,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                   : null,
               icon: const Icon(Icons.replay_10),
             ),
-
             const SizedBox(width: 8),
-
             IconButton(
               tooltip: _playerState == PlayerState.playing
                   ? 'Pause'
@@ -359,9 +352,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                           : Icons.play_circle_fill,
                     ),
             ),
-
             const SizedBox(width: 8),
-
             IconButton(
               tooltip: 'Forward 15 seconds',
               visualDensity: VisualDensity.compact,
@@ -372,9 +363,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                   : null,
               icon: const Icon(Icons.forward_10),
             ),
-
             const SizedBox(width: 12),
-
             PopupMenuButton<double>(
               tooltip: 'Playback speed',
               onSelected: _setPlaybackRate,
@@ -444,14 +433,22 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
     return Padding(
       padding: const EdgeInsets.only(top: 10),
       child: Row(
+        // Persian fields must remain RTL even inside LTR books.
+        textDirection: persian
+            ? TextDirection.rtl
+            : (rtl ? TextDirection.rtl : TextDirection.ltr),
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
             width: 116,
             child: Text(
               label,
-              textAlign:
-                  rtl ? TextAlign.right : TextAlign.start,
+              textDirection: persian
+                  ? TextDirection.rtl
+                  : null,
+              textAlign: persian || rtl
+                  ? TextAlign.right
+                  : TextAlign.start,
               style: TextStyle(
                 fontFamily: family,
                 color: Theme.of(context)
@@ -559,13 +556,10 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
               label: const Text('PDF'),
             ),
           ),
-
         if (hasPdf && hasAudio)
           const SizedBox(height: 10),
-
         if (hasAudio)
           _audioControls(context),
-
         if (!hasPdf && !hasAudio)
           const Text(
             'No reading file is available.',
@@ -638,7 +632,6 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                     ),
                   ),
                 ),
-
                 const SizedBox(height: 12),
 
                 // Compact administrative identifier.
@@ -672,16 +665,13 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                     ],
                   ),
                 ),
-
                 const SizedBox(height: 14),
 
                 Text(
                   bibliographicLabel('title', code),
                   style: detailTheme.textTheme.labelLarge,
                 ),
-
                 const SizedBox(height: 5),
-
                 Text(
                   book.title,
                   textDirection: direction,
@@ -786,15 +776,12 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
 
                 if (subjects.isNotEmpty) ...[
                   const SizedBox(height: 20),
-
                   _sectionTitle(
                     context,
                     _label('subjects'),
                     family,
                   ),
-
                   const SizedBox(height: 10),
-
                   Wrap(
                     spacing: 8,
                     runSpacing: 9,
@@ -820,15 +807,12 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
 
                 if (summary != null && summary.isNotEmpty) ...[
                   const SizedBox(height: 22),
-
                   _sectionTitle(
                     context,
                     bibliographicLabel('summary', code),
                     family,
                   ),
-
                   const SizedBox(height: 12),
-
                   SelectableText(
                     summary,
                     textDirection: direction,
@@ -846,15 +830,12 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                 ],
 
                 const SizedBox(height: 24),
-
                 _sectionTitle(
                   context,
                   _label('readBook'),
                   family,
                 ),
-
                 const SizedBox(height: 10),
-
                 _readingOptions(context),
               ],
             ),
