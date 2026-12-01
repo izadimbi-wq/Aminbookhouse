@@ -19,7 +19,7 @@ permissions:
 
 jobs:
   build-windows:
-    name: Build Aminbookhouse for Windows
+    name: Build Windows Portable x64
     runs-on: windows-latest
 
     steps:
@@ -44,100 +44,54 @@ jobs:
       - name: Get Dependencies
         run: flutter pub get
 
-      - name: Check Windows Device
-        run: flutter devices
-
       - name: Analyze Project
-        run: flutter analyze
         continue-on-error: true
+        run: flutter analyze
 
       - name: Build Windows Release
         run: flutter build windows --release
 
-      - name: Install Inno Setup
-        shell: pwsh
-        run: choco install innosetup --yes --no-progress
-
-      - name: Create Installer Script
+      - name: Verify Executable
         shell: pwsh
         run: |
-          $iss = @'
-          #define MyAppName "Aminbookhouse"
-          #define MyAppVersion "0.1.29"
-          #define MyAppPublisher "Amin Publication"
-          #define MyAppExeName "aminbookhouse.exe"
+          $exe = "build/windows/x64/runner/Release/aminbookhouse.exe"
+          if (!(Test-Path $exe)) {
+            throw "Windows executable was not generated."
+          }
+          Write-Host "Executable found successfully."
 
-          [Setup]
-          AppId={{D9A6E5B4-7C31-4F28-9B62-0A1D4C8E7F35}}
-          AppName={#MyAppName}
-          AppVersion={#MyAppVersion}
-          AppPublisher={#MyAppPublisher}
-          DefaultDirName={localappdata}\Programs\Aminbookhouse
-          DefaultGroupName=Aminbookhouse
-          DisableProgramGroupPage=yes
-          ArchitecturesAllowed=x64
-          ArchitecturesInstallIn64BitMode=x64
-          PrivilegesRequired=lowest
-          OutputDir=installer-output
-          OutputBaseFilename=Aminbookhouse-Setup-x64
-          Compression=lzma2
-          SolidCompression=yes
-          WizardStyle=modern
-          UninstallDisplayIcon={app}\{#MyAppExeName}
-          VersionInfoCompany={#MyAppPublisher}
-          VersionInfoProductName={#MyAppName}
-          VersionInfoProductVersion={#MyAppVersion}
-
-          [Tasks]
-          Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Additional icons:"; Flags: unchecked
-
-          [Files]
-          Source: "build\windows\x64\runner\Release\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
-
-          [Icons]
-          Name: "{autoprograms}\Aminbookhouse"; Filename: "{app}\{#MyAppExeName}"
-          Name: "{autodesktop}\Aminbookhouse"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
-
-          [Run]
-          Filename: "{app}\{#MyAppExeName}"; Description: "Launch Aminbookhouse"; Flags: postinstall nowait skipifsilent
-          '@
-
-          Set-Content -Path "Aminbookhouse.iss" -Value $iss -Encoding UTF8
-
-      - name: Compile Windows Installer
+      - name: Create Portable ZIP
         shell: pwsh
         run: |
-          $candidates = @(
-            "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
-            "$env:ProgramFiles\Inno Setup 6\ISCC.exe"
-          )
+          $release = "build/windows/x64/runner/Release"
+          $output = "Aminbookhouse-Windows-Portable-x64.zip"
 
-          $iscc = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
-
-          if (-not $iscc) {
-            throw "Inno Setup compiler was not found."
+          if (!(Test-Path $release)) {
+            throw "Release directory not found."
           }
 
-          if (-not (Test-Path "build\windows\x64\runner\Release\aminbookhouse.exe")) {
-            throw "Aminbookhouse executable was not found."
-          }
+          Compress-Archive `
+            -Path "$release/*" `
+            -DestinationPath $output `
+            -CompressionLevel Optimal
 
-          & $iscc /Qp "Aminbookhouse.iss"
+      - name: Generate SHA256 Checksum
+        shell: pwsh
+        run: |
+          $file = "Aminbookhouse-Windows-Portable-x64.zip"
+          $hash = (Get-FileHash $file -Algorithm SHA256).Hash
+          "$hash  $file" | Out-File `
+            -FilePath "Aminbookhouse-Windows-Portable-x64.sha256" `
+            -Encoding ascii
 
-          if ($LASTEXITCODE -ne 0) {
-            throw "Installer compilation failed."
-          }
+          Write-Host "SHA256: $hash"
 
-      - name: Upload Windows Installer
+      - name: Upload Windows Portable Package
         uses: actions/upload-artifact@v4
         with:
-          name: Aminbookhouse-Windows-Installer-x64
-          path: installer-output/Aminbookhouse-Setup-x64.exe
+          name: Aminbookhouse-Windows-Portable-x64
+          path: |
+            Aminbookhouse-Windows-Portable-x64.zip
+            Aminbookhouse-Windows-Portable-x64.sha256
           if-no-files-found: error
-
-      - name: Upload Windows Portable Application
-        uses: actions/upload-artifact@v4
-        with:
-          name: Aminbookhouse-Windows-x64
-          path: build/windows/x64/runner/Release/
-          if-no-files-found: error
+          retention-days: 30
