@@ -1,4 +1,3 @@
-
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
@@ -65,6 +64,7 @@ class CatalogDatabase {
     'ru': 'RU',
     'fr': 'FR',
     'hi': 'HI',
+    'pt': 'PT',
     'el': 'EL',
   };
 
@@ -429,6 +429,14 @@ Compiler: Mohammad Ali Azarshab
     ) as Map<String, dynamic>;
     final records = (decoded['records'] as List<dynamic>)
         .cast<Map<String, dynamic>>();
+
+    // Load the supplementary bibliography records.
+    final additionsDecoded = jsonDecode(
+      await rootBundle.loadString('assets/data/catalog_additions.json'),
+    ) as Map<String, dynamic>;
+    final additions = (additionsDecoded['records'] as List<dynamic>)
+        .cast<Map<String, dynamic>>();
+    records.addAll(additions);
 
     // Identify every edition of the memoir from its Persian title.
     // This deliberately uses contains() so explanatory prefixes/suffixes
