@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../data/catalog_database.dart';
@@ -31,30 +30,36 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
   }
 
   List<Book> _filteredBooks(
-    Map<SubjectDefinition, List<Book>> classified,
+    List<Book> books,
   ) {
-    if (_selected == null) return const [];
-
-    Iterable<Book> result =
-        classified[_selected] ?? const <Book>[];
-
     final query = _search.trim().toLowerCase();
 
-    if (query.isNotEmpty) {
-      result = result.where((book) {
-        final searchable = [
-          book.title,
-          book.persianTitle ?? '',
-          book.author ?? '',
-          book.translator ?? '',
-          book.subjects ?? '',
-        ].join(' ').toLowerCase();
+    if (query.isEmpty) return books;
 
-        return searchable.contains(query);
-      });
-    }
+    return books.where((book) {
+      final searchable = [
+        book.title,
+        book.persianTitle ?? '',
+        book.originalTitle ?? '',
+        book.author ?? '',
+        book.translator ?? '',
+        book.editor ?? '',
+        book.subjects ?? '',
+        book.catalogId ?? '',
+      ].join(' ').toLowerCase();
 
-    return result.toList(growable: false);
+      return searchable.contains(query);
+    }).toList(growable: false);
+  }
+
+  void _selectSubject(
+    SubjectDefinition subject,
+  ) {
+    setState(() {
+      _selected = subject;
+      _search = '';
+      _searchController.clear();
+    });
   }
 
   void _clearSelection() {
@@ -65,6 +70,18 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
     });
   }
 
+  Map<SubjectDefinition, List<Book>> _selectedSubjectBooks(
+    SubjectIndex index,
+  ) {
+    if (_selected == null) {
+      return const {};
+    }
+
+    return index.subjectsByCategory[
+            _selected!.categoryId] ??
+        const {};
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -73,7 +90,7 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
         actions: [
           if (_selected != null)
             IconButton(
-              tooltip: 'Show all subjects',
+              tooltip: 'Show all categories',
               onPressed: _clearSelection,
               icon: const Icon(Icons.grid_view_rounded),
             ),
@@ -82,7 +99,8 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
       body: FutureBuilder<List<Book>>(
         future: _booksFuture,
         builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
+          if (snapshot.connectionState ==
+              ConnectionState.waiting) {
             return const Center(
               child: CircularProgressIndicator(),
             );
@@ -90,195 +108,304 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
 
           if (snapshot.hasError) {
             return const Center(
-              child: Text('Unable to load the subject index.'),
+              child: Padding(
+                padding: EdgeInsets.all(24),
+                child: Text(
+                  'Unable to load the subject index.',
+                  textAlign: TextAlign.center,
+                ),
+              ),
             );
           }
 
           final books = snapshot.data ?? const <Book>[];
-          final classified = classifyBooks(books);
+          final index = classifyBooks(books);
 
           if (_selected == null) {
-            final entries = classified.entries.toList();
-
-            if (entries.isEmpty) {
-              return const Center(
-                child: Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Text(
-                    'No bibliographic subjects are available yet. '
-                    'Add subjects to the books data to display them here.',
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-              );
-            }
-
-            return ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                const Text(
-                  'Browse bibliographic subjects by language. '
-                  'Subjects and hashtags are displayed in the original '
-                  'language recorded for each book.',
-                ),
-                const SizedBox(height: 12),
-                ...entries.map((entry) {
-                  final languageCode =
-                      entry.key.languageCode;
-
-                  final direction =
-                      bookTextDirection(languageCode);
-
-                  final languageBooks = entry.value;
-
-                  return Card(
-                    clipBehavior: Clip.antiAlias,
-                    child: ListTile(
-                      leading: const CircleAvatar(
-                        child: Icon(Icons.tag),
-                      ),
-                      title: Directionality(
-                        textDirection: direction,
-                        child: Text(
-                          entry.key.title,
-                          textAlign:
-                              direction == TextDirection.rtl
-                                  ? TextAlign.right
-                                  : TextAlign.left,
-                        ),
-                      ),
-                      subtitle: Text(
-                        '${languageBooks.length} books · '
-                        '${entry.key.tags.join('  ')}',
-                        textDirection: direction,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () {
-                        setState(() {
-                          _selected = entry.key;
-                          _search = '';
-                          _searchController.clear();
-                        });
-                      },
-                    ),
-                  );
-                }),
-              ],
-            );
+            return _buildCategoryList(index);
           }
 
-          final selectedBooks = _filteredBooks(classified);
-          final direction =
-              bookTextDirection(_selected!.languageCode);
-
-          return ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              Directionality(
-                textDirection: direction,
-                child: Text(
-                  _selected!.title,
-                  textAlign: direction == TextDirection.rtl
-                      ? TextAlign.right
-                      : TextAlign.left,
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-              ),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: _selected!.tags.map((tag) {
-                  return ActionChip(
-                    avatar: const Icon(Icons.tag, size: 16),
-                    label: Directionality(
-                      textDirection: direction,
-                      child: Text(tag),
-                    ),
-                  );
-                }).toList(),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _searchController,
-                onChanged: (value) {
-                  setState(() => _search = value);
-                },
-                decoration: InputDecoration(
-                  hintText: 'Search books in this subject',
-                  prefixIcon: const Icon(Icons.search),
-                  suffixIcon: _search.isEmpty
-                      ? null
-                      : IconButton(
-                          onPressed: () {
-                            setState(() {
-                              _searchController.clear();
-                              _search = '';
-                            });
-                          },
-                          icon: const Icon(Icons.clear),
-                        ),
-                  border: const OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text('${selectedBooks.length} related books'),
-              const SizedBox(height: 8),
-              if (selectedBooks.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.all(20),
-                  child: Text(
-                    'No books were found for this subject or search term.',
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-              ...selectedBooks.map((book) {
-                final bookDirection =
-                    bookTextDirection(book.languageCode);
-
-                return Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.menu_book_outlined),
-                    title: Directionality(
-                      textDirection: bookDirection,
-                      child: Text(
-                        book.title,
-                        textAlign:
-                            bookDirection == TextDirection.rtl
-                                ? TextAlign.right
-                                : TextAlign.left,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    subtitle: Directionality(
-                      textDirection: bookDirection,
-                      child: Text(
-                        book.language ?? 'Unknown language',
-                        textAlign:
-                            bookDirection == TextDirection.rtl
-                                ? TextAlign.right
-                                : TextAlign.left,
-                      ),
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) =>
-                              BookDetailScreen(book: book),
-                        ),
-                      );
-                    },
-                  ),
-                );
-              }),
-            ],
+          return _buildSubjectBooks(
+            index,
+            _selectedSubjectBooks(index),
           );
         },
       ),
+    );
+  }
+
+  Widget _buildCategoryList(SubjectIndex index) {
+    if (index.subjectsByCategory.isEmpty) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(24),
+          child: Text(
+            'No subjects could be extracted from the Persian '
+            'book titles yet.',
+            textAlign: TextAlign.center,
+          ),
+        ),
+      );
+    }
+
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        const Text(
+          'Browse books by their Persian bibliographic subjects. '
+          'Translated editions of the same work are grouped '
+          'under the same subject.',
+        ),
+        const SizedBox(height: 16),
+        ...index.categories
+            .where(
+              (category) => index.subjectsByCategory
+                  .containsKey(category.id),
+            )
+            .map((category) {
+          final subjects =
+              index.subjectsByCategory[category.id]!;
+
+          final bookIds = <String>{};
+
+          for (final books in subjects.values) {
+            for (final book in books) {
+              bookIds.add(book.id);
+            }
+          }
+
+          return Card(
+            clipBehavior: Clip.antiAlias,
+            margin: const EdgeInsets.only(bottom: 12),
+            child: ExpansionTile(
+              leading: const CircleAvatar(
+                child: Icon(Icons.folder_outlined),
+              ),
+              title: Directionality(
+                textDirection: TextDirection.rtl,
+                child: Text(
+                  category.title,
+                  textAlign: TextAlign.right,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              subtitle: Text(
+                '${subjects.length} subjects · '
+                '${bookIds.length} editions',
+              ),
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    12,
+                    0,
+                    12,
+                    12,
+                  ),
+                  child: Column(
+                    children: subjects.entries.map((entry) {
+                      final subject = entry.key;
+                      final subjectBooks = entry.value;
+
+                      return ListTile(
+                        contentPadding:
+                            const EdgeInsets.symmetric(
+                          horizontal: 8,
+                        ),
+                        leading: const Icon(
+                          Icons.tag,
+                          color: Colors.brown,
+                        ),
+                        title: Directionality(
+                          textDirection: TextDirection.rtl,
+                          child: Text(
+                            subject.title,
+                            textAlign: TextAlign.right,
+                          ),
+                        ),
+                        subtitle: Directionality(
+                          textDirection: TextDirection.rtl,
+                          child: Text(
+                            subject.tags.join('  '),
+                            textAlign: TextAlign.right,
+                          ),
+                        ),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text('${subjectBooks.length}'),
+                            const SizedBox(width: 8),
+                            const Icon(
+                              Icons.chevron_right,
+                            ),
+                          ],
+                        ),
+                        onTap: () {
+                          _selectSubject(subject);
+                        },
+                      );
+                    }).toList(),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }),
+      ],
+    );
+  }
+
+  Widget _buildSubjectBooks(
+    SubjectIndex index,
+    Map<SubjectDefinition, List<Book>> categorySubjects,
+  ) {
+    final selectedBooks =
+        categorySubjects[_selected] ?? const <Book>[];
+
+    final filteredBooks = _filteredBooks(selectedBooks);
+
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Directionality(
+          textDirection: TextDirection.rtl,
+          child: Text(
+            _selected!.categoryTitle,
+            textAlign: TextAlign.right,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Directionality(
+          textDirection: TextDirection.rtl,
+          child: Text(
+            _selected!.title,
+            textAlign: TextAlign.right,
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: _selected!.tags.map((tag) {
+            return Chip(
+              avatar: const Icon(
+                Icons.tag,
+                size: 16,
+              ),
+              label: Directionality(
+                textDirection: TextDirection.rtl,
+                child: Text(tag),
+              ),
+            );
+          }).toList(),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _searchController,
+          onChanged: (value) {
+            setState(() => _search = value);
+          },
+          decoration: InputDecoration(
+            hintText: 'Search related books',
+            prefixIcon: const Icon(Icons.search),
+            suffixIcon: _search.isEmpty
+                ? null
+                : IconButton(
+                    onPressed: () {
+                      setState(() {
+                        _searchController.clear();
+                        _search = '';
+                      });
+                    },
+                    icon: const Icon(Icons.clear),
+                  ),
+            border: const OutlineInputBorder(),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Text('${filteredBooks.length} related editions'),
+        const SizedBox(height: 8),
+        if (filteredBooks.isEmpty)
+          const Padding(
+            padding: EdgeInsets.all(20),
+            child: Text(
+              'No books were found for this subject or search term.',
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ...filteredBooks.map((book) {
+          final direction =
+              bookTextDirection(book.languageCode);
+
+          return Card(
+            margin: const EdgeInsets.only(bottom: 8),
+            child: ListTile(
+              leading: const Icon(
+                Icons.menu_book_outlined,
+              ),
+              title: Directionality(
+                textDirection: direction,
+                child: Text(
+                  book.title,
+                  textAlign:
+                      direction == TextDirection.rtl
+                          ? TextAlign.right
+                          : TextAlign.left,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              subtitle: Column(
+                crossAxisAlignment:
+                    CrossAxisAlignment.start,
+                children: [
+                  Directionality(
+                    textDirection: direction,
+                    child: Text(
+                      book.language ?? 'Unknown language',
+                      textAlign:
+                          direction == TextDirection.rtl
+                              ? TextAlign.right
+                              : TextAlign.left,
+                    ),
+                  ),
+                  if (book.catalogId != null &&
+                      book.catalogId!.isNotEmpty)
+                    Text(
+                      'Book ID: ${book.catalogId}',
+                      textDirection: TextDirection.ltr,
+                    ),
+                  if (book.persianTitle != null &&
+                      book.persianTitle!.isNotEmpty)
+                    Directionality(
+                      textDirection: TextDirection.rtl,
+                      child: Text(
+                        'عنوان فارسی: ${book.persianTitle}',
+                        textAlign: TextAlign.right,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                ],
+              ),
+              trailing: const Icon(
+                Icons.chevron_right,
+              ),
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        BookDetailScreen(book: book),
+                  ),
+                );
+              },
+            ),
+          );
+        }),
+      ],
     );
   }
 }
