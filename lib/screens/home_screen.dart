@@ -14,7 +14,7 @@ import 'subjects_screen.dart';
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
-  static const _version = '0.1.29';
+  static const _version = '0.1.30';
   static const _logo = 'assets/brand/1000175512.png';
 
   void _openCatalog(BuildContext context, {String query = ''}) {
