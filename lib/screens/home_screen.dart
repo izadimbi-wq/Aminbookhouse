@@ -212,7 +212,7 @@ class HomeScreen extends StatelessWidget {
               ListTile(
                 leading: const Icon(Icons.info_outline),
                 title: const Text('About'),
-                subtitle: const Text('Last updated: 2026-11-29'),
+                subtitle: const Text('Last updated: 2026-12-02'),
                 onTap: () {
                   Navigator.pop(context);
                   _showAbout(context);
