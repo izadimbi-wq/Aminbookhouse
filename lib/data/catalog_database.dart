@@ -167,6 +167,11 @@ Compiler: Mohammad Ali Azarshab
           await _createSchema(db, newVersion);
           await _migrateCatalogIdsToFourDigits(db);
         },
+        // Repair missing columns in databases that were already created
+        // with version 13. This does not renumber or replace either ID.
+        onOpen: (db) async {
+          await _ensureEditionColumns(db);
+        },
       );
       await _seedCatalog(openedDatabase);
       _database = openedDatabase;
@@ -645,7 +650,7 @@ Compiler: Mohammad Ali Azarshab
     final missingIds = Sqflite.firstIntValue(
           await db.rawQuery(
             'SELECT COUNT(*) FROM editions '
-            'WHERE catalog_id IS NULL OR TRIM(catalog_id) = ""',
+            'WHERE catalog_id IS NULL OR TRIM(catalog_id) = ?',[''],
           ),
         ) ??
         0;
@@ -740,7 +745,26 @@ Compiler: Mohammad Ali Azarshab
 
     addCondition('e.publisher', publisher);
     addCondition('e.publication_place', publicationPlace);
-    addCondition('e.subjects', subjects);
+
+    // Subjects are free-form metadata, not a fixed vocabulary.
+    // Accept one or several search terms separated by comma, semicolon,
+    // pipe, or newline, and match any term anywhere in the stored field.
+    final subjectTerms = subjects
+        .split(RegExp(r'[,;|\n]+'))
+        .map((term) => term.trim())
+        .where((term) => term.isNotEmpty)
+        .toList(growable: false);
+
+    if (subjectTerms.isNotEmpty) {
+      final subjectConditions = <String>[];
+      for (final term in subjectTerms) {
+        subjectConditions.add(
+          "instr(lower(coalesce(e.subjects, '')), lower(?)) > 0",
+        );
+        args.add(term);
+      }
+      conditions.add('(' + subjectConditions.join(' OR ') + ')');
+    }
 
     final yearQuery = years.trim();
     if (yearQuery.isNotEmpty) {
