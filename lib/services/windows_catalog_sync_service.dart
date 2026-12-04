@@ -53,6 +53,35 @@ class WindowsCatalogSyncService {
     return incoming;
   }
 
+  Future<void> _ensureCompatibleSchema(
+    DatabaseExecutor db,
+  ) async {
+    final info = await db.rawQuery('PRAGMA table_info(editions)');
+    final existing = info
+        .map((row) => row['name'] as String)
+        .toSet();
+
+    const requiredColumns = <String, String>{
+      'catalog_id': 'TEXT',
+      'cover_image_path': 'TEXT',
+      'summary_text': 'TEXT',
+      'author': 'TEXT',
+      'editor': 'TEXT',
+      'subjects': 'TEXT',
+      'hashtags': 'TEXT',
+      'audiobook_asset_path': 'TEXT',
+    };
+
+    for (final entry in requiredColumns.entries) {
+      if (existing.contains(entry.key)) continue;
+
+      await db.execute(
+        'ALTER TABLE editions ADD COLUMN '
+        '${entry.key} ${entry.value}',
+      );
+    }
+  }
+
   Future<WindowsCatalogSyncResult?> synchronize() async {
     final String source;
 
@@ -65,9 +94,7 @@ class WindowsCatalogSyncService {
     final decoded = jsonDecode(source);
 
     if (decoded is! Map<String, dynamic>) {
-      throw const FormatException(
-        'Invalid catalog snapshot.',
-      );
+      throw const FormatException('Invalid catalog snapshot.');
     }
 
     if (decoded['schemaVersion'] != 1) {
@@ -84,8 +111,7 @@ class WindowsCatalogSyncService {
       );
     }
 
-    // An empty placeholder means that no Windows update
-    // has been published yet. Do not modify the Android DB.
+    // An empty snapshot must never delete the Android catalog.
     if (rawRecords.isEmpty) {
       return null;
     }
@@ -141,6 +167,9 @@ class WindowsCatalogSyncService {
     var deleted = 0;
 
     await database.transaction((txn) async {
+      // Migrate old Android databases safely before using hashtags.
+      await _ensureCompatibleSchema(txn);
+
       await txn.execute('''
         CREATE TABLE IF NOT EXISTS $_managedTable (
           catalog_id TEXT PRIMARY KEY,
@@ -191,8 +220,7 @@ class WindowsCatalogSyncService {
 
         final previous = existingByCatalogId[catalogId];
 
-        // Never use the Windows database's internal ID
-        // as the Android database's internal ID.
+        // Keep Android's internal ID when updating an existing edition.
         final internalId = previous?['id']?.toString() ??
             _makeLocalId('win', catalogId);
 
@@ -202,8 +230,7 @@ class WindowsCatalogSyncService {
         final languageName =
             record['languageName'].toString().trim();
 
-        // Namespace Windows work IDs to avoid collisions
-        // with existing Android work IDs.
+        // Namespace Windows work IDs to prevent collisions.
         final incomingWorkId =
             record['workId'].toString().trim();
 
@@ -295,9 +322,8 @@ class WindowsCatalogSyncService {
         );
       }
 
-      // Delete only records that were managed by a previous
-      // Windows sync and are now absent from the new snapshot.
-      // The first sync never deletes pre-existing Android data.
+      // Delete only records previously managed by Windows sync.
+      // Never delete pre-existing Android records on the first sync.
       for (final oldCatalogId in previouslyManaged) {
         if (seenCatalogIds.contains(oldCatalogId)) {
           continue;
