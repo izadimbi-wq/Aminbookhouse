@@ -198,7 +198,9 @@ class CatalogExportService {
       'bold': bold,
 
       // Persian
-      'persian': await _loadFont('B Lotus.ttf'),
+      'persian': await _loadFont(
+  'NotoNaskhArabic-VariableFont_wght.ttf',
+),
 
       // Urdu
       'urdu': await _loadFont('Noto Nastaliq Urdu.ttf'),
