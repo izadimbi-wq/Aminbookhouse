@@ -45,6 +45,7 @@ flutter:
     - lib/pdf/منتخب خون دل کوردی.PDF
     - assets/data/catalog_seed.json
     - assets/data/catalog_additions.json
+    - assets/data/catalog_windows_sync.json
     - assets/brand/
     - assets/fonts/
 
