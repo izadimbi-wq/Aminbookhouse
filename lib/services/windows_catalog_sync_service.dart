@@ -29,20 +29,45 @@ class WindowsCatalogSyncService {
   static const String snapshotAsset =
       'assets/data/catalog_windows_sync.json';
 
+  static const String _managedTable =
+      'windows_catalog_sync_managed';
+
+  String _makeLocalId(String prefix, String value) {
+    final encoded = base64Url
+        .encode(utf8.encode(value))
+        .replaceAll('=', '');
+
+    return '${prefix}_$encoded';
+  }
+
+  Object? _preserveLocalValue(
+    dynamic incoming,
+    Object? previous,
+  ) {
+    if (incoming == null) return previous;
+
+    if (incoming is String && incoming.trim().isEmpty) {
+      return previous;
+    }
+
+    return incoming;
+  }
+
   Future<WindowsCatalogSyncResult?> synchronize() async {
     final String source;
 
     try {
       source = await rootBundle.loadString(snapshotAsset);
     } on FlutterError {
-      // Older APKs do not contain a Windows snapshot.
       return null;
     }
 
     final decoded = jsonDecode(source);
 
     if (decoded is! Map<String, dynamic>) {
-      throw const FormatException('Invalid catalog snapshot.');
+      throw const FormatException(
+        'Invalid catalog snapshot.',
+      );
     }
 
     if (decoded['schemaVersion'] != 1) {
@@ -53,10 +78,16 @@ class WindowsCatalogSyncService {
 
     final rawRecords = decoded['records'];
 
-    if (rawRecords is! List || rawRecords.isEmpty) {
+    if (rawRecords is! List) {
       throw const FormatException(
-        'The Windows catalog snapshot is empty.',
+        'Invalid records in Windows catalog snapshot.',
       );
+    }
+
+    // An empty placeholder means that no Windows update
+    // has been published yet. Do not modify the Android DB.
+    if (rawRecords.isEmpty) {
+      return null;
     }
 
     final records = rawRecords.map((item) {
@@ -87,15 +118,15 @@ class WindowsCatalogSyncService {
         );
       }
 
-      for (final requiredField in [
+      for (final field in [
         'languageCode',
         'languageName',
         'title',
         'workId',
       ]) {
-        if ((record[requiredField] ?? '').toString().trim().isEmpty) {
+        if ((record[field] ?? '').toString().trim().isEmpty) {
           throw FormatException(
-            'Required field $requiredField is empty '
+            'Required field $field is empty '
             'for Book ID $catalogId.',
           );
         }
@@ -110,6 +141,22 @@ class WindowsCatalogSyncService {
     var deleted = 0;
 
     await database.transaction((txn) async {
+      await txn.execute('''
+        CREATE TABLE IF NOT EXISTS $_managedTable (
+          catalog_id TEXT PRIMARY KEY,
+          last_synced_at TEXT NOT NULL
+        )
+      ''');
+
+      final managedRows = await txn.query(
+        _managedTable,
+        columns: ['catalog_id'],
+      );
+
+      final previouslyManaged = managedRows
+          .map((row) => row['catalog_id'].toString())
+          .toSet();
+
       final existingRows = await txn.query(
         'editions',
         columns: [
@@ -128,14 +175,15 @@ class WindowsCatalogSyncService {
           <String, Map<String, Object?>>{};
 
       for (final row in existingRows) {
-        final id = (row['catalog_id'] ?? '').toString().trim();
+        final catalogId =
+            (row['catalog_id'] ?? '').toString().trim();
 
-        if (id.isNotEmpty) {
-          existingByCatalogId[id] = row;
+        if (catalogId.isNotEmpty) {
+          existingByCatalogId[catalogId] = row;
         }
       }
 
-      final existingIds = <String>{};
+      final now = DateTime.now().toUtc().toIso8601String();
 
       for (final record in records) {
         final catalogId =
@@ -143,14 +191,10 @@ class WindowsCatalogSyncService {
 
         final previous = existingByCatalogId[catalogId];
 
+        // Never use the Windows database's internal ID
+        // as the Android database's internal ID.
         final internalId = previous?['id']?.toString() ??
-            record['id']?.toString();
-
-        if (internalId == null || internalId.isEmpty) {
-          throw FormatException(
-            'Missing internal ID for $catalogId.',
-          );
-        }
+            _makeLocalId('win', catalogId);
 
         final languageCode =
             record['languageCode'].toString().trim();
@@ -158,31 +202,38 @@ class WindowsCatalogSyncService {
         final languageName =
             record['languageName'].toString().trim();
 
-        final workId =
+        // Namespace Windows work IDs to avoid collisions
+        // with existing Android work IDs.
+        final incomingWorkId =
             record['workId'].toString().trim();
 
-        await txn.insert(
-          'languages',
-          {
-            'code': languageCode,
-            'name': languageName,
-          },
-          conflictAlgorithm: ConflictAlgorithm.replace,
+        final localWorkId =
+            _makeLocalId('win_work', incomingWorkId);
+
+        await txn.rawInsert(
+          '''
+          INSERT INTO languages (code, name)
+          VALUES (?, ?)
+          ON CONFLICT(code) DO UPDATE SET
+            name = excluded.name
+          ''',
+          [languageCode, languageName],
         );
 
-        await txn.insert(
-          'works',
-          {
-            'id': workId,
-            'persian_title': record['persianTitle'],
-          },
-          conflictAlgorithm: ConflictAlgorithm.replace,
+        await txn.rawInsert(
+          '''
+          INSERT INTO works (id, persian_title)
+          VALUES (?, ?)
+          ON CONFLICT(id) DO UPDATE SET
+            persian_title = excluded.persian_title
+          ''',
+          [localWorkId, record['persianTitle']],
         );
 
         final values = <String, Object?>{
           'id': internalId,
           'catalog_id': catalogId,
-          'work_id': workId,
+          'work_id': localWorkId,
           'language_code': languageCode,
           'title': record['title'],
           'translator': record['translator'],
@@ -193,19 +244,28 @@ class WindowsCatalogSyncService {
           'publication_year': record['publicationYear'],
           'page_count': record['pageCount'],
           'source_page': record['sourcePage'],
-          'pdf_asset_path': record['pdfAssetPath'] ??
-              previous?['pdf_asset_path'],
-          'pdf_remote_id': record['pdfRemoteId'] ??
-              previous?['pdf_remote_id'],
-          'cover_image_path': record['coverImagePath'] ??
-              previous?['cover_image_path'],
-          'summary_text': record['summaryText'] ??
-              previous?['summary_text'],
+          'pdf_asset_path': _preserveLocalValue(
+            record['pdfAssetPath'],
+            previous?['pdf_asset_path'],
+          ),
+          'pdf_remote_id': _preserveLocalValue(
+            record['pdfRemoteId'],
+            previous?['pdf_remote_id'],
+          ),
+          'cover_image_path': _preserveLocalValue(
+            record['coverImagePath'],
+            previous?['cover_image_path'],
+          ),
+          'summary_text': _preserveLocalValue(
+            record['summaryText'],
+            previous?['summary_text'],
+          ),
           'subjects': record['subjects'],
           'hashtags': record['hashtags'],
-          'audiobook_asset_path':
-              record['audiobookAssetPath'] ??
-                  previous?['audiobook_asset_path'],
+          'audiobook_asset_path': _preserveLocalValue(
+            record['audiobookAssetPath'],
+            previous?['audiobook_asset_path'],
+          ),
         };
 
         if (previous == null) {
@@ -225,39 +285,40 @@ class WindowsCatalogSyncService {
           updated++;
         }
 
-        existingIds.add(internalId);
+        await txn.insert(
+          _managedTable,
+          {
+            'catalog_id': catalogId,
+            'last_synced_at': now,
+          },
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
       }
 
-      // Remove records no longer present in the authoritative
-      // Windows catalog snapshot.
-      for (final previous in existingRows) {
-        final internalId = previous['id'].toString();
-
-        if (!existingIds.contains(internalId)) {
-          await txn.delete(
-            'editions',
-            where: 'id = ?',
-            whereArgs: [internalId],
-          );
-          deleted++;
+      // Delete only records that were managed by a previous
+      // Windows sync and are now absent from the new snapshot.
+      // The first sync never deletes pre-existing Android data.
+      for (final oldCatalogId in previouslyManaged) {
+        if (seenCatalogIds.contains(oldCatalogId)) {
+          continue;
         }
+
+        final removed = await txn.delete(
+          'editions',
+          where: 'catalog_id = ?',
+          whereArgs: [oldCatalogId],
+        );
+
+        if (removed > 0) {
+          deleted += removed;
+        }
+
+        await txn.delete(
+          _managedTable,
+          where: 'catalog_id = ?',
+          whereArgs: [oldCatalogId],
+        );
       }
-
-      // Remove unused works after the edition reconciliation.
-      await txn.rawDelete('''
-        DELETE FROM works
-        WHERE id NOT IN (
-          SELECT DISTINCT work_id FROM editions
-        )
-      ''');
-
-      // Remove languages no longer referenced by any edition.
-      await txn.rawDelete('''
-        DELETE FROM languages
-        WHERE code NOT IN (
-          SELECT DISTINCT language_code FROM editions
-        )
-      ''');
     });
 
     return WindowsCatalogSyncResult(
