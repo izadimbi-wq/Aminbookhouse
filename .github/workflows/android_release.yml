@@ -1,3 +1,4 @@
+
 name: Aminbookhouse Android Release
 
 on:
@@ -37,8 +38,15 @@ jobs:
           channel: stable
           cache: true
 
+      # Generate missing Android platform files.
+      - name: Generate Android Platform Files
+        run: flutter create --platforms=android --project-name aminbookhouse .
+
       - name: Install dependencies
         run: flutter pub get
+
+      - name: Analyze Flutter project
+        run: flutter analyze --no-fatal-infos
 
       - name: Build release APK
         run: flutter build apk --release
