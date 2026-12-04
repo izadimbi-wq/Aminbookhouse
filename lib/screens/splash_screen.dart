@@ -1,9 +1,10 @@
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-/// Displays the Aminbookhouse splash artwork, then reveals the existing
-/// home screen widget without changing its implementation.
+import '../services/windows_catalog_sync_service.dart';
+
 class AminbookhouseSplashScreen extends StatefulWidget {
   const AminbookhouseSplashScreen({
     super.key,
@@ -20,12 +21,49 @@ class AminbookhouseSplashScreen extends StatefulWidget {
 class _AminbookhouseSplashScreenState
     extends State<AminbookhouseSplashScreen> {
   bool _showSplash = true;
+  bool _syncing = true;
+  String? _statusMessage;
   Timer? _timer;
 
   @override
   void initState() {
     super.initState();
-    _timer = Timer(const Duration(milliseconds: 2200), () {
+    _synchronizeCatalog();
+  }
+
+  Future<void> _synchronizeCatalog() async {
+    try {
+      final result =
+          await WindowsCatalogSyncService.instance.synchronize();
+
+      if (!mounted) return;
+
+      setState(() {
+        _statusMessage = result == null
+            ? 'Catalog is up to date.'
+            : 'Catalog updated: ${result.added} added, '
+                '${result.updated} updated, '
+                '${result.deleted} deleted.';
+      });
+    } catch (error) {
+      debugPrint('Catalog synchronization failed: $error');
+
+      if (mounted) {
+        setState(() {
+          _statusMessage = 'Catalog update could not be applied.';
+        });
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _syncing = false);
+        _startSplashTimer();
+      }
+    }
+  }
+
+  void _startSplashTimer() {
+    _timer?.cancel();
+    _timer = Timer(const Duration(milliseconds: 1800), () {
       if (mounted) {
         setState(() => _showSplash = false);
       }
@@ -42,14 +80,14 @@ class _AminbookhouseSplashScreenState
   Widget build(BuildContext context) {
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 650),
-      switchInCurve: Curves.easeOut,
-      switchOutCurve: Curves.easeIn,
-      transitionBuilder: (child, animation) =>
-          FadeTransition(opacity: animation, child: child),
       child: _showSplash
-          ? const _SplashContent(key: ValueKey('aminbookhouse-splash'))
+          ? _SplashContent(
+              key: const ValueKey('splash'),
+              syncing: _syncing,
+              message: _statusMessage,
+            )
           : KeyedSubtree(
-              key: const ValueKey('aminbookhouse-home'),
+              key: const ValueKey('home'),
               child: widget.child,
             ),
     );
@@ -57,49 +95,55 @@ class _AminbookhouseSplashScreenState
 }
 
 class _SplashContent extends StatelessWidget {
-  const _SplashContent({super.key});
+  const _SplashContent({
+    super.key,
+    required this.syncing,
+    required this.message,
+  });
 
-  static const Color _navy = Color(0xFF0F1B29);
-  static const String _artwork = 'assets/brand/aminbookhouse_splash.png';
+  final bool syncing;
+  final String? message;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: _navy,
+      backgroundColor: const Color(0xFF0F1B29),
       body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 12,
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(26),
-                  clipBehavior: Clip.antiAlias,
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxWidth: constraints.maxWidth,
-                      maxHeight: constraints.maxHeight,
-                    ),
-                    child: Image.asset(
-                      _artwork,
-                      fit: BoxFit.contain,
-                      filterQuality: FilterQuality.high,
-                      errorBuilder: (_, error, stackTrace) => const Center(
-                        child: Icon(
-                          Icons.image_not_supported_outlined,
-                          color: Color(0xFFD4AF37),
-                          size: 42,
-                        ),
-                      ),
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: Image.asset(
+                    'assets/brand/aminbookhouse_splash.png',
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, error, stackTrace) =>
+                        const Icon(
+                      Icons.image_not_supported_outlined,
+                      color: Color(0xFFD4AF37),
+                      size: 42,
                     ),
                   ),
                 ),
-              ),
-            );
-          },
+                const SizedBox(height: 12),
+                if (syncing)
+                  const CircularProgressIndicator(
+                    color: Color(0xFFD4AF37),
+                  )
+                else
+                  Text(
+                    message ?? 'Ready',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: Colors.white70,
+                      fontSize: 12,
+                    ),
+                  ),
+              ],
+            ),
+          ),
         ),
       ),
     );
