@@ -173,9 +173,14 @@ Compiler: Mohammad Ali Azarshab
           await _ensureEditionColumns(db);
         },
       );
-      await _seedCatalog(openedDatabase);
-      _database = openedDatabase;
-      return openedDatabase;
+     await _seedCatalog(openedDatabase);
+
+// Apply the latest Windows-generated catalog snapshot
+// every time the database is opened, including existing installations.
+await CatalogWindowsSync.apply(openedDatabase);
+
+_database = openedDatabase;
+return openedDatabase;
     } catch (_) {
       if (openedDatabase != null) await openedDatabase.close();
       _databaseFuture = null;
