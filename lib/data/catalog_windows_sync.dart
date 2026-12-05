@@ -80,13 +80,14 @@ class CatalogWindowsSync {
         );
       }
 
+      // A few valid Windows records intentionally have no English/localized
+      // title. Their title is resolved safely inside the transaction below.
       for (final key in [
         'id',
         'catalogId',
         'workId',
         'languageCode',
         'languageName',
-        'title',
       ]) {
         final value = row[key];
         if (value is! String || value.trim().isEmpty) {
@@ -141,6 +142,38 @@ class CatalogWindowsSync {
       }
 
       for (final row in records) {
+        final rawTitle = row['title'];
+        var title = rawTitle is String ? rawTitle.trim() : '';
+
+        if (title.isEmpty) {
+          final existingRows = await txn.query(
+            'editions',
+            columns: ['title'],
+            where: 'id = ?',
+            whereArgs: [row['id']],
+            limit: 1,
+          );
+          final existingTitle = existingRows.isNotEmpty
+              ? existingRows.first['title']?.toString().trim() ?? ''
+              : '';
+
+          final persianTitle = row['persianTitle'] is String
+              ? (row['persianTitle'] as String).trim()
+              : '';
+
+          title = existingTitle.isNotEmpty
+              ? existingTitle
+              : (persianTitle.isNotEmpty
+                  ? persianTitle
+                  : (row['catalogId'] as String).trim());
+        }
+
+        if (title.isEmpty) {
+          throw StateError(
+            'Cannot resolve a non-empty title for catalog record ${row['id']}.',
+          );
+        }
+
         await txn.rawInsert(
           '''
           INSERT INTO editions(
@@ -201,7 +234,7 @@ class CatalogWindowsSync {
             row['catalogId'],
             row['workId'],
             row['languageCode'],
-            row['title'],
+            title,
             row['translator'],
             row['author'],
             row['editor'],
@@ -222,8 +255,11 @@ class CatalogWindowsSync {
       }
 
       final appliedCount = Sqflite.firstIntValue(
-            await txn.rawQuery('SELECT COUNT(*) FROM editions WHERE id IN '
-                '(${List.filled(ids.length, '?').join(',')})', ids.toList()),
+            await txn.rawQuery(
+              'SELECT COUNT(*) FROM editions WHERE id IN '
+              '(${List.filled(ids.length, '?').join(',')})',
+              ids.toList(),
+            ),
           ) ??
           0;
 
