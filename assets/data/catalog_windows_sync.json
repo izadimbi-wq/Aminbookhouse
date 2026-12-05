@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-05T12:03:21.905372Z",
+  "generatedAt": "2026-12-05T12:31:40.694420Z",
   "records": [
     {
       "id": "ar-edition-019974d5f99e",
@@ -10286,8 +10286,8 @@
       "author": null,
       "editor": null,
       "publisher": "انقلاب اسلامی",
-      "publicationPlace": null,
-      "publicationYear": null,
+      "publicationPlace": "تهزان",
+      "publicationYear": 2025,
       "pageCount": null,
       "sourcePage": null,
       "pdfAssetPath": "lib/pdf/خون دل قزاق.PDF",
@@ -11103,7 +11103,7 @@
       "editor": null,
       "publisher": "انقلاب اسلامی",
       "publicationPlace": null,
-      "publicationYear": 1396,
+      "publicationYear": 1402,
       "pageCount": 251,
       "sourcePage": 335,
       "pdfAssetPath": "lib/pdf/منتخب خون دل پشتو.PDF",
