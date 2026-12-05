@@ -1,3 +1,4 @@
+
 import '../services/pdf_source.dart';
 
 /// One translated edition. Several editions can point to the same original work.
@@ -23,6 +24,7 @@ class Book {
     this.coverImagePath,
     this.summaryText,
     this.subjects,
+    this.hashtags,
   });
 
   /// Internal database identifier.
@@ -58,6 +60,9 @@ class Book {
   /// User-editable summary for this specific translated edition.
   final String? summaryText;
 
-  /// Bibliographic subjects and hashtags in their original language.
+  /// Bibliographic subjects in their original language.
   final String? subjects;
+
+  /// Hashtags assigned to this translated edition.
+  final String? hashtags;
 }
