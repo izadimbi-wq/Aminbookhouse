@@ -1,4 +1,3 @@
-
 name: Aminbookhouse Android Release
 
 on:
@@ -44,6 +43,10 @@ jobs:
 
       - name: Install dependencies
         run: flutter pub get
+
+      # Regenerate launcher icons from the approved Amin Publication icon.
+      - name: Generate Android Launcher Icons
+        run: dart run flutter_launcher_icons
 
       - name: Analyze Flutter project
         run: flutter analyze --no-fatal-infos
