@@ -36,18 +36,24 @@ flutter:
     - lib/Audiobook/06-KhooneDel-Bangali_64.mp3
     - assets/books/
     - assets/books/pdfs/
-    - lib/pdf/خون دل قزاق.PDF
-    - lib/pdf/منتخب خون دل هوسا.PDF
-    - lib/pdf/منتخب سلول شماره ۱۴ .PDF
-    - lib/pdf/منتخب خون دل سواحیلی.PDF
-    - lib/pdf/منتخب خون دل پشتو.PDF
-    - lib/pdf/منتخب خون دل کوردی.PDF
     - assets/data/catalog_seed.json
     - assets/data/catalog_additions.json
     - assets/data/catalog_windows_sync.json
     - assets/brand/
     - assets/fonts/
 
+    - lib/pdf/en0006.pdf
+    - lib/pdf/ha0002.pdf
+    - lib/pdf/kk0002.pdf
+    - lib/pdf/ks0002.pdf
+    - lib/pdf/ps0004.pdf
+    - lib/pdf/sw0007.pdf
+    - lib/pdf/sw0009.pdf
+    - lib/pdf/th0001.pdf
+    - lib/pdf/tr0031.pdf
+    - lib/pdf/ur0065.pdf
+    - lib/pdf/ur0067.pdf
+    - lib/pdf/zh0001.pdf
   fonts:
     - family: BLotus
       fonts:
