@@ -42,42 +42,48 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
       'author': 'نویسنده',
       'editor': 'ویراستار',
       'bibliography': 'اطلاعات کتاب‌شناختی',
-      'subjects': 'موضوعات و برچسب‌ها',
+      'subjects': 'موضوعات',
+      'keywords': 'کلیدواژه‌ها',
       'readBook': 'مطالعه کتاب',
     },
     'ar': {
       'author': 'المؤلف',
       'editor': 'المحرر',
       'bibliography': 'المعلومات الببليوغرافية',
-      'subjects': 'الموضوعات والوسوم',
+      'subjects': 'الموضوعات',
+      'keywords': 'الكلمات المفتاحية',
       'readBook': 'اقرأ الكتاب',
     },
     'ur': {
       'author': 'مصنف',
       'editor': 'مدیر',
       'bibliography': 'کتابی معلومات',
-      'subjects': 'موضوعات اور ہیش ٹیگز',
+      'subjects': 'موضوعات',
+      'keywords': 'کلیدی الفاظ',
       'readBook': 'کتاب پڑھیں',
     },
     'ps': {
       'author': 'لیکوال',
       'editor': 'سمونګر',
       'bibliography': 'کتابتوني معلومات',
-      'subjects': 'موضوعات او نښانونه',
+      'subjects': 'موضوعات',
+      'keywords': 'کلیدي کلمې',
       'readBook': 'کتاب ولولئ',
     },
     'ku': {
       'author': 'Nivîskar',
       'editor': 'Edîtor',
       'bibliography': 'Agahiyên pirtûkê',
-      'subjects': 'Mijar û hashtag',
+      'subjects': 'Mijar',
+      'keywords': 'Peyvên sereke',
       'readBook': 'Pirtûkê bixwîne',
     },
     'ku-sor': {
       'author': 'نووسەر',
       'editor': 'دەستکار',
       'bibliography': 'زانیاری کتێب',
-      'subjects': 'بابەتەکان و هاشتاک',
+      'subjects': 'بابەتەکان',
+      'keywords': 'وشە سەرەکییەکان',
       'readBook': 'خوێندنەوەی کتێب',
     },
   };
@@ -423,6 +429,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
     required String value,
     bool rtl = false,
     bool persian = false,
+    bool valueLtr = false,
     String? languageCode,
     String? publicationPlace,
   }) {
@@ -466,12 +473,16 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
               ),
               child: Text(
                 value,
-                textDirection: persian || rtl
-                    ? TextDirection.rtl
-                    : TextDirection.ltr,
-                textAlign: persian || rtl
-                    ? TextAlign.right
-                    : TextAlign.left,
+                textDirection: valueLtr
+                    ? TextDirection.ltr
+                    : (persian || rtl
+                        ? TextDirection.rtl
+                        : TextDirection.ltr),
+                textAlign: valueLtr
+                    ? TextAlign.left
+                    : (persian || rtl
+                        ? TextAlign.right
+                        : TextAlign.left),
                 style: TextStyle(
                   fontFamily: family,
                   height: book.languageCode == 'ur'
@@ -504,6 +515,34 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
         .toList();
   }
 
+  List<String> _keywordList() {
+    final raw = book.hashtags?.trim() ?? '';
+    if (raw.isEmpty) return const [];
+
+    final seen = <String>{};
+    final result = <String>[];
+
+    for (final item in raw.split(
+      RegExp(r'[\s,،;؛|\n\r]+'),
+    )) {
+      var keyword = item.trim();
+
+      if (keyword.startsWith('#')) {
+        keyword = keyword.substring(1);
+      }
+
+      if (keyword.isEmpty) continue;
+
+      final key = keyword.toLowerCase();
+
+      if (seen.add(key)) {
+        result.add(keyword);
+      }
+    }
+
+    return result;
+  }
+
   void _openPdf(BuildContext context) {
     final source = book.pdfSource;
     if (source == null) return;
@@ -518,7 +557,6 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
     );
   }
 
-  // Compact and consistent section heading for every language.
   Widget _sectionTitle(
     BuildContext context,
     String value,
@@ -577,6 +615,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
 
     final family = bookFontFamily(code);
     final subjects = _subjectList();
+    final keywords = _keywordList();
     final summary = book.summaryText?.trim();
 
     final bookId = book.catalogId?.trim().isNotEmpty == true
@@ -763,6 +802,8 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                     label:
                         bibliographicLabel('year', code),
                     value: '${book.publicationYear}',
+                    rtl: rtl,
+                    valueLtr: true,
                   ),
 
                 if (book.pageCount != null)
@@ -771,6 +812,8 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                     label:
                         bibliographicLabel('pages', code),
                     value: '${book.pageCount}',
+                    rtl: rtl,
+                    valueLtr: true,
                   ),
 
                 if (subjects.isNotEmpty) ...[
@@ -799,6 +842,31 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                         ),
                         onPressed: () =>
                             _openSearch(context, subject),
+                      );
+                    }).toList(),
+                  ),
+                ],
+
+                if (keywords.isNotEmpty) ...[
+                  const SizedBox(height: 20),
+                  _sectionTitle(
+                    context,
+                    _label('keywords'),
+                    family,
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 9,
+                    children: keywords.map((keyword) {
+                      return ActionChip(
+                        label: Text(
+                          '#$keyword',
+                          textDirection: TextDirection.ltr,
+                          style: TextStyle(fontFamily: family),
+                        ),
+                        onPressed: () =>
+                            _openSearch(context, keyword),
                       );
                     }).toList(),
                   ),
