@@ -1,8 +1,16 @@
-
 name: Rename Book Covers by Book ID
 
 on:
   workflow_dispatch:
+    inputs:
+      confirm_apply:
+        description: "Choose preview first. Select apply only after reviewing the preview."
+        required: true
+        type: choice
+        default: preview
+        options:
+          - preview
+          - apply
 
 permissions:
   contents: write
@@ -22,20 +30,21 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Validate changes (dry run)
-        run: |
-          python scripts/rename_book_covers.py
+      - name: Preview cover renaming
+        run: python scripts/rename_book_covers.py
 
       - name: Apply cover renaming
-        run: |
-          python scripts/rename_book_covers.py --apply
+        if: inputs.confirm_apply == 'apply'
+        run: python scripts/rename_book_covers.py --apply
 
       - name: Check changes
+        if: inputs.confirm_apply == 'apply'
         run: |
           git status --short
           git diff --check
 
       - name: Commit changes
+        if: inputs.confirm_apply == 'apply'
         run: |
           if [ -n "$(git status --porcelain)" ]; then
             git config user.name "github-actions[bot]"
@@ -50,4 +59,3 @@ jobs:
           else
             echo "No changes required."
           fi
-
