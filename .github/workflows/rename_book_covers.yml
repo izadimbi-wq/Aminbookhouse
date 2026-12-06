@@ -1,1 +1,53 @@
 
+name: Rename Book Covers by Book ID
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  rename-covers:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate changes (dry run)
+        run: |
+          python scripts/rename_book_covers.py
+
+      - name: Apply cover renaming
+        run: |
+          python scripts/rename_book_covers.py --apply
+
+      - name: Check changes
+        run: |
+          git status --short
+          git diff --check
+
+      - name: Commit changes
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+            git add assets/books/
+            git add assets/data/catalog_seed.json
+            git add assets/data/catalog_windows_sync.json
+
+            git commit -m "Rename book covers using public Book IDs"
+            git push
+          else
+            echo "No changes required."
+          fi
+
