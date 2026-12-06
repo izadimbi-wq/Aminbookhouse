@@ -264,6 +264,7 @@ return openedDatabase;
       'author': 'TEXT',
       'editor': 'TEXT',
       'subjects': 'TEXT',
+      'hashtags': 'TEXT',
       'audiobook_asset_path': 'TEXT',
     };
 
@@ -891,6 +892,7 @@ return openedDatabase;
       coverImagePath: coverImagePath,
       summaryText: row['summary_text'] as String?,
       subjects: row['subjects'] as String?,
+      hashtags: row['subjects'] as String?,
       audiobookAssetPath: row['audiobook_asset_path'] as String?,
       pdfSource: assetPath != null
           ? AssetPdfSource(assetPath)
