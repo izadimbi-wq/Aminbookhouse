@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 
 import '../data/catalog_database.dart';
@@ -29,9 +30,7 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
     super.dispose();
   }
 
-  List<Book> _filteredBooks(
-    List<Book> books,
-  ) {
+  List<Book> _filteredBooks(List<Book> books) {
     final query = _search.trim().toLowerCase();
 
     if (query.isEmpty) return books;
@@ -45,6 +44,7 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
         book.translator ?? '',
         book.editor ?? '',
         book.subjects ?? '',
+        book.hashtags ?? '',
         book.catalogId ?? '',
       ].join(' ').toLowerCase();
 
@@ -52,9 +52,7 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
     }).toList(growable: false);
   }
 
-  void _selectSubject(
-    SubjectDefinition subject,
-  ) {
+  void _selectSubject(SubjectDefinition subject) {
     setState(() {
       _selected = subject;
       _search = '';
@@ -86,7 +84,7 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Subjects & Hashtags'),
+        title: const Text('Subjects & Keywords'),
         actions: [
           if (_selected != null)
             IconButton(
