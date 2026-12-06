@@ -3,23 +3,24 @@
 # -*- coding: utf-8 -*-
 
 """
-Rename book cover files using their public Book ID.
+Aminbookhouse - Safe Book Cover Renaming
 
-Example:
-assets/books/cover_763.png
-    ->
-assets/books/cover_AR0001.png
+Features:
+- Uses public Book IDs.
+- Finds covers even when their old catalog path is outdated.
+- Recognizes already-renamed lowercase and uppercase filenames.
+- Preserves all original files.
+- Updates both catalog JSON files.
+- Stops on ambiguous or conflicting cover files.
+- Supports safe dry-run preview.
 
-Updates:
-- assets/data/catalog_seed.json
-- assets/data/catalog_windows_sync.json
-
-Original cover files are NEVER deleted.
-Run without --apply for a dry run.
+Default: Preview only.
+Apply: python scripts/rename_book_covers.py --apply
 """
 
 import argparse
 import json
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -31,19 +32,25 @@ BOOKS_DIR = ROOT / "assets" / "books"
 SEED_FILE = ROOT / "assets" / "data" / "catalog_seed.json"
 SYNC_FILE = ROOT / "assets" / "data" / "catalog_windows_sync.json"
 
-SUPPORTED_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp"}
+SUPPORTED_EXTENSIONS = {
+    ".png", ".jpg", ".jpeg", ".webp"
+}
 
 
 def load_json(path):
     if not path.is_file():
-        raise FileNotFoundError(f"Required file not found: {path}")
+        raise FileNotFoundError(f"File not found: {path}")
 
     with path.open("r", encoding="utf-8") as file:
         return json.load(file)
 
 
 def save_json(path, data):
-    with path.open("w", encoding="utf-8", newline="\n") as file:
+    temporary = path.with_suffix(path.suffix + ".tmp")
+
+    with temporary.open(
+        "w", encoding="utf-8", newline="\n"
+    ) as file:
         json.dump(
             data,
             file,
@@ -52,16 +59,17 @@ def save_json(path, data):
         )
         file.write("\n")
 
+    temporary.replace(path)
+
 
 def safe_repo_path(value):
-    """Resolve a repository-relative path without allowing traversal."""
     if not isinstance(value, str) or not value.strip():
         return None
 
     relative = Path(value.replace("\\", "/"))
 
     if relative.is_absolute() or ".." in relative.parts:
-        raise ValueError(f"Unsafe repository path: {value}")
+        raise ValueError(f"Unsafe path: {value}")
 
     resolved = (ROOT / relative).resolve()
 
@@ -71,17 +79,75 @@ def safe_repo_path(value):
     return resolved
 
 
+def validate_book_id(book_id):
+    if not isinstance(book_id, str):
+        return False
+
+    return bool(
+        re.fullmatch(r"[A-Z]{2,3}\d{4}", book_id.upper())
+    )
+
+
+def find_existing_cover(book_id, old_path):
+    """
+    Find the cover using:
+    1. Catalog path, if it exists.
+    2. cover_BOOKID.ext
+    3. Case-insensitive filename matching.
+
+    Multiple different candidates are treated as an error.
+    """
+
+    candidates = {}
+
+    old_file = safe_repo_path(old_path)
+
+    if old_file is not None and old_file.is_file():
+        if old_file.suffix.lower() in SUPPORTED_EXTENSIONS:
+            candidates[old_file.resolve()] = old_file
+
+    if not BOOKS_DIR.is_dir():
+        raise FileNotFoundError(
+            f"Books directory not found: {BOOKS_DIR}"
+        )
+
+    expected_name = f"cover_{book_id}".lower()
+
+    for item in BOOKS_DIR.iterdir():
+        if not item.is_file():
+            continue
+
+        if item.suffix.lower() not in SUPPORTED_EXTENSIONS:
+            continue
+
+        if item.stem.lower() == expected_name:
+            candidates[item.resolve()] = item
+
+    if len(candidates) > 1:
+        paths = [str(x) for x in candidates.values()]
+        raise RuntimeError(
+            f"Ambiguous covers for {book_id}: {paths}"
+        )
+
+    if not candidates:
+        return None
+
+    return next(iter(candidates.values()))
+
+
 def main():
     parser = argparse.ArgumentParser()
+
     parser.add_argument(
         "--apply",
         action="store_true",
-        help="Apply changes. Without this option, only preview."
+        help="Apply changes. Default is preview only."
     )
+
     args = parser.parse_args()
 
-    print("Aminbookhouse - Book Cover Renaming")
-    print("-----------------------------------")
+    print("Aminbookhouse - Safe Book Cover Renaming")
+    print("----------------------------------------")
 
     seed = load_json(SEED_FILE)
     sync = load_json(SYNC_FILE)
@@ -90,58 +156,60 @@ def main():
     sync_records = sync.get("records")
 
     if not isinstance(seed_records, list):
-        raise ValueError("Invalid records in catalog_seed.json")
+        raise ValueError("Invalid seed records.")
 
     if not isinstance(sync_records, list):
-        raise ValueError("Invalid records in catalog_windows_sync.json")
+        raise ValueError("Invalid sync records.")
 
-    # Public catalog ID -> record
-    id_map = {}
+    updated_seed = json.loads(json.dumps(seed))
+    updated_sync = json.loads(json.dumps(sync))
 
-    for record in sync_records:
-        book_id = record.get("catalogId")
+    seed_by_id = {
+        record.get("id"): record
+        for record in updated_seed["records"]
+        if record.get("id")
+    }
 
-        if not book_id:
+    seen_ids = set()
+    plans = []
+    missing = []
+    changed_sync = 0
+    changed_seed = 0
+
+    # Phase 1: Validate and prepare all operations.
+    for record in updated_sync["records"]:
+
+        book_id = str(
+            record.get("catalogId") or ""
+        ).strip().upper()
+
+        old_path = record.get("coverImagePath")
+
+        if not old_path:
             continue
 
-        if book_id in id_map:
-            raise ValueError(f"Duplicate Book ID: {book_id}")
-
-        id_map[book_id] = record
-
-    # Plan all file operations before changing anything.
-    operations = []
-    missing_files = []
-    used_destinations = set()
-
-    for record in sync_records:
-        old_value = record.get("coverImagePath")
-        book_id = record.get("catalogId")
-
-        if not old_value:
-            continue
-
-        if not book_id:
-            missing_files.append(
-                (record.get("id"), old_value, "Missing Book ID")
+        if not validate_book_id(book_id):
+            raise ValueError(
+                f"Invalid or missing Book ID: {book_id}"
             )
-            continue
 
-        source = safe_repo_path(old_value)
-
-        if source is None or not source.is_file():
-            missing_files.append(
-                (book_id, old_value, "Source file not found")
+        if book_id in seen_ids:
+            raise ValueError(
+                f"Duplicate Book ID: {book_id}"
             )
+
+        seen_ids.add(book_id)
+
+        source = find_existing_cover(
+            book_id,
+            old_path
+        )
+
+        if source is None:
+            missing.append((book_id, old_path))
             continue
 
         extension = source.suffix.lower()
-
-        if extension not in SUPPORTED_EXTENSIONS:
-            missing_files.append(
-                (book_id, old_value, "Unsupported image extension")
-            )
-            continue
 
         destination_relative = (
             Path("assets")
@@ -151,106 +219,121 @@ def main():
 
         destination = ROOT / destination_relative
 
-        if destination_relative.as_posix() in used_destinations:
-            raise ValueError(
-                f"Multiple records target the same file: "
-                f"{destination_relative}"
-            )
-
-        used_destinations.add(destination_relative.as_posix())
-
-        if source.resolve() == destination.resolve():
-            continue
-
         if destination.exists():
-            if source.read_bytes() != destination.read_bytes():
-                raise FileExistsError(
-                    f"Destination exists with different content: "
-                    f"{destination_relative}"
-                )
+            if source.resolve() != destination.resolve():
+                if source.read_bytes() != destination.read_bytes():
+                    raise FileExistsError(
+                        f"Different files already exist for "
+                        f"{book_id}: {source} and {destination}"
+                    )
 
-        operations.append({
-            "record": record,
+        new_path = destination_relative.as_posix()
+
+        needs_copy = (
+            source.resolve() != destination.resolve()
+            and not destination.exists()
+        )
+
+        needs_sync_update = (
+            record.get("coverImagePath") != new_path
+        )
+
+        plans.append({
+            "book_id": book_id,
+            "record_id": record.get("id"),
             "source": source,
             "destination": destination,
-            "new_path": destination_relative.as_posix(),
+            "new_path": new_path,
+            "needs_copy": needs_copy,
+            "needs_sync_update": needs_sync_update,
         })
 
-    # Prepare updated JSON in memory.
-    updated_sync = json.loads(json.dumps(sync))
-    updated_seed = json.loads(json.dumps(seed))
+        if needs_sync_update:
+            record["coverImagePath"] = new_path
+            changed_sync += 1
 
-    sync_by_id = {
-        record.get("id"): record
-        for record in updated_sync["records"]
-        if record.get("id")
-    }
+        # Update seed only when the exact internal record ID matches.
+        seed_record = seed_by_id.get(record.get("id"))
 
-    changed_paths = {}
+        if seed_record is not None:
+            if seed_record.get("coverImagePath") != new_path:
+                seed_record["coverImagePath"] = new_path
+                changed_seed += 1
 
-    for operation in operations:
-        record = operation["record"]
-        record_id = record.get("id")
-        old_path = record.get("coverImagePath")
-        new_path = operation["new_path"]
+        action = (
+            "COPY"
+            if needs_copy
+            else "ALREADY EXISTS"
+        )
 
-        changed_paths[record_id] = new_path
+        print(
+            f"{book_id}: {action}\n"
+            f"  Found: {source.relative_to(ROOT)}\n"
+            f"  Target: {new_path}"
+        )
 
-        if record_id in sync_by_id:
-            sync_by_id[record_id]["coverImagePath"] = new_path
+    # Phase 2: Summary.
+    copy_count = sum(
+        1 for item in plans if item["needs_copy"]
+    )
 
-        print(f"{old_path} -> {new_path}")
+    print("\n----------------------------------------")
+    print(f"Books checked: {len(seen_ids)}")
+    print(f"Resolved covers: {len(plans)}")
+    print(f"New copies required: {copy_count}")
+    print(f"Sync records to update: {changed_sync}")
+    print(f"Seed records to update: {changed_seed}")
+    print(f"Missing covers: {len(missing)}")
 
-    # Update seed using the stable internal record ID.
-    seed_updates = 0
+    if missing:
+        print("\nMissing or unresolved covers:")
 
-    for record in updated_seed["records"]:
-        record_id = record.get("id")
-
-        if record_id in changed_paths:
-            record["coverImagePath"] = changed_paths[record_id]
-            seed_updates += 1
-
-    print()
-    print(f"Planned cover copies: {len(operations)}")
-    print(f"Seed records updated: {seed_updates}")
-    print(f"Missing/unusable covers: {len(missing_files)}")
-
-    if missing_files:
-        print("\nSkipped items:")
-        for book_id, path, reason in missing_files:
-            print(f"- {book_id}: {path} ({reason})")
+        for book_id, path in missing:
+            print(f"- {book_id}: {path}")
 
     if not args.apply:
-        print("\nDRY RUN ONLY - no files were changed.")
-        print("Run again with --apply to perform the operation.")
+        print("\nDRY RUN ONLY")
+        print("No files or catalog records were changed.")
+        print("Run with --apply after reviewing the report.")
         return 0
 
-    # Copy images first. Never delete or overwrite a different file.
+    if missing:
+        raise RuntimeError(
+            "Apply stopped because some covers are missing. "
+            "Resolve them before applying."
+        )
+
+    # Phase 3: Copy images without deleting originals.
     copied = 0
 
-    for operation in operations:
-        source = operation["source"]
-        destination = operation["destination"]
-
-        destination.parent.mkdir(parents=True, exist_ok=True)
-
-        if destination.exists():
-            # Identical destination was checked during preflight.
+    for item in plans:
+        if not item["needs_copy"]:
             continue
 
-        shutil.copy2(source, destination)
+        destination = item["destination"]
+
+        destination.parent.mkdir(
+            parents=True,
+            exist_ok=True
+        )
+
+        shutil.copy2(
+            item["source"],
+            destination
+        )
+
         copied += 1
 
-    # Write catalog files only after all image copies succeed.
+    # Phase 4: Update catalogs.
     save_json(SYNC_FILE, updated_sync)
     save_json(SEED_FILE, updated_seed)
 
     print("\nSUCCESS")
-    print(f"New cover files copied: {copied}")
-    print(f"Catalog seed records updated: {seed_updates}")
-    print("Windows sync catalog updated.")
-    print("Original cover files were preserved.")
+    print(f"New covers copied: {copied}")
+    print(f"Sync records updated: {changed_sync}")
+    print(f"Seed records updated: {changed_seed}")
+    print("Original files preserved.")
+    print("PDF files untouched.")
 
     return 0
 
@@ -259,6 +342,8 @@ if __name__ == "__main__":
     try:
         sys.exit(main())
     except Exception as error:
-        print(f"\nERROR: {error}", file=sys.stderr)
+        print(
+            f"\nERROR: {error}",
+            file=sys.stderr
+        )
         sys.exit(1)
-
