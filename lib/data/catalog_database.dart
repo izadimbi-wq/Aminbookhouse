@@ -771,7 +771,22 @@ return openedDatabase;
       }
       conditions.add('(' + subjectConditions.join(' OR ') + ')');
     }
+final keywordTerms = keywords
+    .split(RegExp(r'[,;|\n]+'))
+    .map((term) => term.trim())
+    .where((term) => term.isNotEmpty)
+    .toList(growable: false);
 
+if (keywordTerms.isNotEmpty) {
+  final keywordConditions = <String>[];
+  for (final term in keywordTerms) {
+    keywordConditions.add(
+      "instr(lower(coalesce(e.hashtags, '')), lower(?)) > 0",
+    );
+    args.add(term);
+  }
+  conditions.add('(' + keywordConditions.join(' OR ') + ')');
+}
     final yearQuery = years.trim();
     if (yearQuery.isNotEmpty) {
       final range = RegExp(r'^(\d{1,4})\s*-\s*(\d{1,4})$').firstMatch(yearQuery);
