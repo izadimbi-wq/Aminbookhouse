@@ -719,6 +719,7 @@ return openedDatabase;
     String publicationPlace = '',
     String years = '',
     String subjects = '',
+    String keywords = '',
   }) async {
     final db = await database;
     final conditions = <String>[];
