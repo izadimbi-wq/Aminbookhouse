@@ -1,0 +1,45 @@
+name: Remove duplicate book covers
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'scripts/remove_duplicate_book_covers.py'
+      - '.github/workflows/remove_duplicate_book_covers.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  remove-duplicates:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Preview duplicate covers
+        run: python scripts/remove_duplicate_book_covers.py
+
+      - name: Delete exact unreferenced duplicates
+        run: python scripts/remove_duplicate_book_covers.py --apply
+
+      - name: Commit deletions
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -u assets/books
+          if git diff --cached --quiet; then
+            echo "No duplicate cover files to delete."
+          else
+            git commit -m "Remove exact duplicate unreferenced book covers"
+            git push
+          fi
