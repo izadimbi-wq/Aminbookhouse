@@ -828,7 +828,22 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                     spacing: 8,
                     runSpacing: 9,
                     children: subjects.map((subject) {
-                      final tag = subject.startsWith('#')
+                    final cleanSubject = subject.replaceFirst(
+                      RegExp(r'^#+'),
+                                        '',
+  );
+
+  return ActionChip(
+    label: Text(
+      cleanSubject,
+      textDirection: direction,
+      style: TextStyle(
+        fontFamily: family,
+      ),
+    ),
+    onPressed: () => _openSearch(context, cleanSubject),
+  );
+}).toList(),
                           ? subject
                           : '#$subject';
 
