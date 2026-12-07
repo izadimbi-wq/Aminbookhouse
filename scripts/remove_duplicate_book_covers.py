@@ -1,67 +1,47 @@
+
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-Remove byte-identical, unreferenced duplicate book-cover files.
 
-Run from any directory:
-  python scripts/remove_duplicate_book_covers.py          # dry run
-  python scripts/remove_duplicate_book_covers.py --apply  # delete safe duplicates
-
-Safety rules:
-- Only image files inside assets/books are considered.
-- Duplicate means identical SHA-256 bytes, not similar-looking images.
-- A file referenced by either catalog is never deleted.
-- If every file in a duplicate group is unreferenced, one deterministic
-  canonical copy is retained and the rest may be deleted.
-- If files have different bytes, none are treated as duplicates.
-- No catalog, PDF, book text, audio, or other asset is modified.
 """
+Aminbookhouse - Safe duplicate cover cleanup
+
+Default: DRY RUN (no changes)
+Apply:   python scripts/cleanup_duplicate_covers.py --apply
+
+Only removes numeric cover files when:
+1) Their SHA-256 exactly matches a Book-ID cover.
+2) No text/catalog file references the numeric filename.
+3) The canonical Book-ID cover still exists.
+
+No catalog, PDF, audio, database, or sync files are modified.
+"""
+
+from __future__ import annotations
+
 import argparse
 import hashlib
-import json
+import re
 import sys
-from collections import defaultdict
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-BOOKS_DIR = ROOT / "assets" / "books"
-CATALOG_FILES = (
-    ROOT / "assets" / "data" / "catalog_seed.json",
-    ROOT / "assets" / "data" / "catalog_windows_sync.json",
+IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp"}
+TEXT_EXTENSIONS = {
+    ".json", ".dart", ".yaml", ".yml", ".md",
+    ".txt", ".csv", ".xml", ".py"
+}
+
+NUMERIC_PATTERN = re.compile(
+    r"^cover_(\d+)(\.[^.]+)$",
+    re.IGNORECASE
 )
-IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp"}
+
+BOOK_ID_PATTERN = re.compile(
+    r"^cover_([a-z]{2,3}\d{4})(\.[^.]+)$",
+    re.IGNORECASE
+)
 
 
-def normalize_repo_path(value):
-    if not isinstance(value, str) or not value.strip():
-        return ""
-    return value.replace("\\", "/").lstrip("./").casefold()
-
-
-def load_references():
-    references = set()
-    for catalog_path in CATALOG_FILES:
-        if not catalog_path.is_file():
-            raise FileNotFoundError(f"Required catalog not found: {catalog_path}")
-        with catalog_path.open("r", encoding="utf-8") as file:
-            catalog = json.load(file)
-        records = catalog.get("records")
-        if not isinstance(records, list):
-            raise ValueError(f"Invalid records array in {catalog_path}")
-        for record in records:
-            if not isinstance(record, dict):
-                continue
-            for key, value in record.items():
-                # Cover-specific path fields only; avoid treating unrelated
-                # attachment paths as cover references.
-                if key.casefold() in {
-                    "coverimagepath", "coverpath", "cover_image_path"
-                } and isinstance(value, str) and value.strip():
-                    references.add(normalize_repo_path(value))
-    return references
-
-
-def sha256(path):
+def sha256(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as file:
         for chunk in iter(lambda: file.read(1024 * 1024), b""):
@@ -69,112 +49,171 @@ def sha256(path):
     return digest.hexdigest()
 
 
-def canonical_order(path):
-    # Prefer the conventional cover_ prefix, then stable case-insensitive name.
-    return (0 if path.name.casefold().startswith("cover_") else 1,
-            path.name.casefold(), path.name)
-
-
-def collect_groups(references):
-    if not BOOKS_DIR.is_dir():
-        raise FileNotFoundError(f"Cover directory not found: {BOOKS_DIR}")
-
-    groups = defaultdict(list)
-    image_count = 0
-    for path in BOOKS_DIR.rglob("*"):
-        if not path.is_file() or path.suffix.casefold() not in IMAGE_EXTENSIONS:
+def read_text_files(root: Path):
+    for path in root.rglob("*"):
+        if not path.is_file():
             continue
-        image_count += 1
-        relative = path.relative_to(ROOT).as_posix()
-        groups[sha256(path)].append((path, normalize_repo_path(relative) in references))
 
-    safe_deletions = []
-    protected_groups = []
-    duplicate_groups = 0
-
-    for digest, entries in groups.items():
-        if len(entries) < 2:
+        if path.suffix.lower() not in TEXT_EXTENSIONS:
             continue
-        duplicate_groups += 1
-        entries.sort(key=lambda item: canonical_order(item[0]))
-        referenced = [item for item in entries if item[1]]
-        unreferenced = [item for item in entries if not item[1]]
 
-        # Keep every referenced path. Delete only byte-identical extras
-        # that neither catalog points to.
-        if referenced:
-            deletions = unreferenced
-        else:
-            # No catalog uses this identical-content group. Retain one copy.
-            deletions = unreferenced[1:]
+        # Ignore Git internals and generated build folders.
+        if any(part in {
+            ".git", "build", ".dart_tool",
+            ".gradle", "node_modules"
+        } for part in path.parts):
+            continue
 
-        if deletions:
-            safe_deletions.extend(
-                (path, digest, len(entries), len(referenced))
-                for path, _ in deletions
+        try:
+            yield path, path.read_text(
+                encoding="utf-8",
+                errors="ignore"
             )
-        if len(referenced) > 1:
-            protected_groups.append((digest, [p for p, _ in referenced]))
+        except OSError:
+            continue
 
-    return image_count, duplicate_groups, safe_deletions, protected_groups
+
+def find_references(root: Path, filename: str):
+    references = []
+
+    for path, content in read_text_files(root):
+        if filename in content:
+            references.append(path.relative_to(root))
+
+    return references
 
 
 def main():
-    parser = argparse.ArgumentParser(
-        description="Remove only byte-identical cover files unused by both catalogs."
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--root",
+        default=".",
+        help="Repository root directory"
     )
     parser.add_argument(
-        "--apply", action="store_true",
-        help="Actually delete safe duplicate files. Without this flag, only preview."
+        "--apply",
+        action="store_true",
+        help="Actually delete verified duplicate files"
     )
     args = parser.parse_args()
 
-    references = load_references()
-    image_count, duplicate_groups, deletions, protected = collect_groups(references)
+    root = Path(args.root).resolve()
+    books_dir = root / "assets" / "books"
 
-    print("Aminbookhouse - Duplicate Cover Cleanup")
-    print(f"Image files scanned: {image_count}")
-    print(f"Exact duplicate groups: {duplicate_groups}")
-    print(f"Safe unreferenced files to delete: {len(deletions)}")
-    print(f"Groups with multiple catalog-referenced copies preserved: {len(protected)}")
+    if not books_dir.is_dir():
+        print(f"ERROR: folder not found: {books_dir}")
+        sys.exit(1)
 
-    if deletions:
-        print("\nFILES TO DELETE:")
-        for path, digest, group_size, referenced_count in deletions:
-            print(f"- {path.relative_to(ROOT).as_posix()} | sha256={digest}")
-    else:
-        print("\nNo safe duplicate files found.")
+    files = [
+        p for p in books_dir.iterdir()
+        if p.is_file()
+        and p.suffix.lower() in IMAGE_EXTENSIONS
+    ]
+
+    canonical = []
+    numeric = []
+
+    for path in files:
+        if BOOK_ID_PATTERN.match(path.name):
+            canonical.append(path)
+        elif NUMERIC_PATTERN.match(path.name):
+            numeric.append(path)
+
+    print("=" * 65)
+    print("AMINBOOKHOUSE COVER DUPLICATE AUDIT")
+    print(f"Repository: {root}")
+    print(f"Book-ID covers: {len(canonical)}")
+    print(f"Numeric covers: {len(numeric)}")
+    print(f"Mode: {'APPLY' if args.apply else 'DRY RUN'}")
+    print("=" * 65)
+
+    # Hash index of canonical Book-ID covers.
+    canonical_by_hash = {}
+
+    for path in canonical:
+        try:
+            file_hash = sha256(path)
+            canonical_by_hash.setdefault(file_hash, []).append(path)
+        except OSError as exc:
+            print(f"READ ERROR: {path.name}: {exc}")
+
+    candidates = []
+    preserved = 0
+
+    for old_path in sorted(numeric):
+        try:
+            old_hash = sha256(old_path)
+        except OSError as exc:
+            print(f"READ ERROR: {old_path.name}: {exc}")
+            preserved += 1
+            continue
+
+        matches = canonical_by_hash.get(old_hash, [])
+
+        if not matches:
+            print(f"PRESERVE - no identical Book-ID cover: {old_path.name}")
+            preserved += 1
+            continue
+
+        references = find_references(root, old_path.name)
+
+        if references:
+            print(f"PRESERVE - still referenced: {old_path.name}")
+            for ref in references:
+                print(f"    reference: {ref}")
+            preserved += 1
+            continue
+
+        # Confirm at least one canonical target still exists.
+        valid_targets = [p for p in matches if p.is_file()]
+
+        if not valid_targets:
+            print(f"PRESERVE - canonical target missing: {old_path.name}")
+            preserved += 1
+            continue
+
+        target_names = ", ".join(p.name for p in valid_targets)
+        candidates.append(old_path)
+
+        print(f"SAFE DUPLICATE: {old_path.name}")
+        print(f"    identical to: {target_names}")
+
+    print("-" * 65)
+    print(f"Verified deletion candidates: {len(candidates)}")
+    print(f"Preserved numeric files: {preserved}")
 
     if not args.apply:
-        print("\nDRY RUN ONLY - no files were deleted.")
-        return 0
+        print("\nDRY RUN ONLY. No files were deleted.")
+        print("After reviewing the report, run with --apply.")
+        return
 
-    # Re-check all candidate files immediately before deletion.
     deleted = 0
-    for path, expected_hash, _, _ in deletions:
+
+    for path in candidates:
+        # Recheck immediately before deletion.
         if not path.is_file():
-            print(f"SKIP (already absent): {path.relative_to(ROOT)}")
             continue
-        if sha256(path) != expected_hash:
-            raise RuntimeError(
-                f"File changed after scan; refusing to delete: {path.relative_to(ROOT)}"
-            )
-        relative_key = normalize_repo_path(path.relative_to(ROOT).as_posix())
-        if relative_key in references:
-            raise RuntimeError(
-                f"File is catalog-referenced; refusing to delete: {path.relative_to(ROOT)}"
-            )
+
+        current_hash = sha256(path)
+        current_matches = canonical_by_hash.get(current_hash, [])
+        valid_targets = [p for p in current_matches if p.is_file()]
+
+        if not valid_targets:
+            print(f"SKIPPED - target changed or missing: {path.name}")
+            continue
+
+        if find_references(root, path.name):
+            print(f"SKIPPED - reference appeared: {path.name}")
+            continue
+
         path.unlink()
         deleted += 1
+        print(f"DELETED: {path.name}")
 
-    print(f"\nSUCCESS: deleted {deleted} byte-identical, unreferenced cover files.")
-    print("Catalogs, referenced covers, PDFs, text, and audio were not modified.")
-    return 0
+    print("-" * 65)
+    print(f"Deleted: {deleted}")
+    print("Catalogs and Android synchronization were not modified.")
 
 
 if __name__ == "__main__":
-    try:
-        sys.exit(main())
-    except Exception as error:
-        print(f"\nERROR: {error}", file=sys.stderr)
-        sys.exit(1)
+    main()
