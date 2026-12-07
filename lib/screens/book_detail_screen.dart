@@ -1,4 +1,3 @@
-
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -866,7 +865,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                     children: keywords.map((keyword) {
                       return ActionChip(
                         label: Text(
-                          '#$keyword',
+                          keyword,
                           textDirection: TextDirection.ltr,
                           style: TextStyle(fontFamily: family),
                         ),
