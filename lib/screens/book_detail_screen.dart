@@ -828,33 +828,25 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                     spacing: 8,
                     runSpacing: 9,
                     children: subjects.map((subject) {
-                    final cleanSubject = subject.replaceFirst(
-                      RegExp(r'^#+'),
-                                        '',
-  );
+                      final cleanSubject = subject.replaceFirst(
+                        RegExp(r'^#+'),
+                        '',
+                      ).trim();
 
-  return ActionChip(
-    label: Text(
-      cleanSubject,
-      textDirection: direction,
-      style: TextStyle(
-        fontFamily: family,
-      ),
-    ),
-    onPressed: () => _openSearch(context, cleanSubject),
-  );
-}).toList(),
-                        
+                      if (cleanSubject.isEmpty) {
+                        return const SizedBox.shrink();
+                      }
+
                       return ActionChip(
                         label: Text(
-                          tag,
+                          cleanSubject,
                           textDirection: direction,
                           style: TextStyle(
                             fontFamily: family,
                           ),
                         ),
                         onPressed: () =>
-                            _openSearch(context, subject),
+                            _openSearch(context, cleanSubject),
                       );
                     }).toList(),
                   ),
