@@ -844,9 +844,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
     onPressed: () => _openSearch(context, cleanSubject),
   );
 }).toList(),
-                          ? subject
-                          : '#$subject';
-
+                        
                       return ActionChip(
                         label: Text(
                           tag,
