@@ -344,7 +344,7 @@ class HomeScreen extends StatelessWidget {
                     ),
                     CategoryTile(
                       icon: Icons.tag,
-                      title: 'Subjects & Hashtags',
+                      title: 'Subjects & Keywords',
                       onTap: () {
                         Navigator.of(context).push(
                           MaterialPageRoute<void>(
