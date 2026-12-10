@@ -435,8 +435,7 @@ return openedDatabase;
 
   // ignore: unused_element
 Future<void> _seedCatalog(Database db) async {
-  Future<void> _seedCatalog(Database db) async {
-    final decoded = jsonDecode(
+     final decoded = jsonDecode(
       await rootBundle.loadString('assets/data/catalog_seed.json'),
     ) as Map<String, dynamic>;
     final records = (decoded['records'] as List<dynamic>)
