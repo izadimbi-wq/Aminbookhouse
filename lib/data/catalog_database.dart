@@ -433,6 +433,8 @@ return openedDatabase;
     }
   }
 
+  // ignore: unused_element
+Future<void> _seedCatalog(Database db) async {
   Future<void> _seedCatalog(Database db) async {
     final decoded = jsonDecode(
       await rootBundle.loadString('assets/data/catalog_seed.json'),
