@@ -53,7 +53,7 @@ flutter:
     - lib/pdf/tr0031.pdf
     - lib/pdf/ur0065.pdf
     - lib/pdf/ur0067.pdf
-    - lib/pdf/zh0001.pdf
+    
   fonts:
     - family: BLotus
       fonts:
