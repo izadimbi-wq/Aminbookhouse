@@ -173,10 +173,9 @@ Compiler: Mohammad Ali Azarshab
           await _ensureEditionColumns(db);
         },
       );
-     await _seedCatalog(openedDatabase);
 
-// Apply the latest Windows-generated catalog snapshot
-// every time the database is opened, including existing installations.
+// Apply the Windows catalog snapshot.
+// Windows is the sole source of bibliography records.
 await CatalogWindowsSync.apply(openedDatabase);
 
 _database = openedDatabase;
