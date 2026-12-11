@@ -1,14 +1,13 @@
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:pdfx/pdfx.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/pdf_source.dart';
 
-/// In-app PDF reader with page navigation, pinch zoom,
-/// zoom controls and remembered reading position.
 class PdfReaderScreen extends StatefulWidget {
   const PdfReaderScreen({
     required this.title,
@@ -27,7 +26,11 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
   static const double _minZoom = 1.0;
   static const double _maxZoom = 8.0;
 
-  PdfControllerPinch? _controller;
+  bool get _isWindows =>
+      defaultTargetPlatform == TargetPlatform.windows;
+
+  PdfController? _simpleController;
+  PdfControllerPinch? _pinchController;
 
   int _currentPage = 1;
   int _pageCount = 0;
@@ -47,34 +50,36 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
 
   Future<void> _initializeReader() async {
     try {
-      final preferences =
-          await SharedPreferences.getInstance();
+      final preferences = await SharedPreferences.getInstance();
+      final savedPage = preferences.getInt(_progressKey) ?? 1;
+      final initialPage = savedPage < 1 ? 1 : savedPage;
 
-      final savedPage =
-          preferences.getInt(_progressKey) ?? 1;
+      final document = widget.source.open();
 
-      final controller = PdfControllerPinch(
-        document: widget.source.open(),
-        initialPage: savedPage < 1 ? 1 : savedPage,
-      );
-
-      if (!mounted) {
-        controller.dispose();
-        return;
+      if (_isWindows) {
+        _simpleController = PdfController(
+          document: document,
+          initialPage: initialPage,
+        );
+      } else {
+        _pinchController = PdfControllerPinch(
+          document: document,
+          initialPage: initialPage,
+        );
       }
 
-      setState(() {
-        _controller = controller;
-        _currentPage = savedPage < 1 ? 1 : savedPage;
-        _sliderPage = _currentPage;
-        _isLoading = false;
-      });
-    } catch (_) {
       if (!mounted) return;
 
       setState(() {
-        _errorMessage =
-            'Unable to open this PDF file.';
+        _currentPage = initialPage;
+        _sliderPage = initialPage;
+        _isLoading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+
+      setState(() {
+        _errorMessage = 'Unable to open this PDF file.\n$error';
         _isLoading = false;
       });
     }
@@ -84,16 +89,9 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
     if (page < 1) return;
 
     try {
-      final preferences =
-          await SharedPreferences.getInstance();
-
-      await preferences.setInt(
-        _progressKey,
-        page,
-      );
-    } catch (_) {
-      // PDF reading remains available if saving fails.
-    }
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setInt(_progressKey, page);
+    } catch (_) {}
   }
 
   void _onPageChanged(int page) {
@@ -108,41 +106,45 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
   }
 
   Future<void> _goToPage(int page) async {
-    final controller = _controller;
-
-    if (controller == null || _pageCount < 1) {
-      return;
-    }
+    if (_pageCount < 1) return;
 
     final target = page.clamp(1, _pageCount);
 
-    if (target == controller.page) return;
-
     try {
-      await controller.animateToPage(
-        pageNumber: target,
-        duration: const Duration(milliseconds: 250),
-        curve: Curves.easeInOut,
-      );
-    } catch (_) {
-      // Ignore temporary navigation errors.
-    }
+      if (_isWindows) {
+        final controller = _simpleController;
+        if (controller == null || target == controller.page) return;
+
+        await controller.animateToPage(
+          pageNumber: target,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeInOut,
+        );
+      } else {
+        final controller = _pinchController;
+        if (controller == null || target == controller.page) return;
+
+        await controller.animateToPage(
+          pageNumber: target,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeInOut,
+        );
+      }
+    } catch (_) {}
   }
 
   Future<void> _zoomIn() async {
-    final controller = _controller;
+    final controller = _pinchController;
     if (controller == null) return;
 
-    final currentZoom = controller.zoomRatio;
+    final current = controller.zoomRatio;
+    if (current >= _maxZoom) return;
 
-    if (currentZoom >= _maxZoom) return;
-
-    final nextZoom =
-        (currentZoom * 1.25).clamp(_minZoom, _maxZoom);
+    final next = (current * 1.25).clamp(_minZoom, _maxZoom);
 
     try {
       final matrix = controller.value.clone()
-        ..scale(nextZoom / currentZoom);
+        ..scale(next / current);
 
       await controller.goTo(
         destination: matrix,
@@ -153,19 +155,17 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
   }
 
   Future<void> _zoomOut() async {
-    final controller = _controller;
+    final controller = _pinchController;
     if (controller == null) return;
 
-    final currentZoom = controller.zoomRatio;
+    final current = controller.zoomRatio;
+    if (current <= _minZoom) return;
 
-    if (currentZoom <= _minZoom) return;
-
-    final nextZoom =
-        (currentZoom / 1.25).clamp(_minZoom, _maxZoom);
+    final next = (current / 1.25).clamp(_minZoom, _maxZoom);
 
     try {
       final matrix = controller.value.clone()
-        ..scale(nextZoom / currentZoom);
+        ..scale(next / current);
 
       await controller.goTo(
         destination: matrix,
@@ -176,7 +176,7 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
   }
 
   Future<void> _fitPage() async {
-    final controller = _controller;
+    final controller = _pinchController;
     if (controller == null) return;
 
     try {
@@ -194,16 +194,34 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
     } catch (_) {}
   }
 
-  String get _zoomText {
-    final zoom = _controller?.zoomRatio ?? 1.0;
-    return '${(zoom * 100).round()}%';
+  void _onDocumentLoaded(PdfDocument document) {
+    if (!mounted) return;
+
+    setState(() {
+      _pageCount = document.pagesCount;
+
+      _currentPage = _isWindows
+          ? (_simpleController?.page ?? 1)
+          : (_pinchController?.page ?? 1);
+
+      _sliderPage = _currentPage;
+    });
+
+    if (_pageCount > 0 && _currentPage > _pageCount) {
+      _goToPage(_pageCount);
+    }
+  }
+
+  void _onDocumentError(dynamic error) {
+    if (!mounted) return;
+
+    setState(() {
+      _errorMessage = 'Unable to open this PDF file.\n$error';
+    });
   }
 
   Widget _buildControls(BuildContext context) {
-    final controller = _controller;
-    final enabled =
-        controller != null && _pageCount > 0;
-
+    final enabled = _pageCount > 0;
     final theme = Theme.of(context);
 
     return Material(
@@ -212,12 +230,7 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            10,
-            5,
-            10,
-            8,
-          ),
+          padding: const EdgeInsets.fromLTRB(10, 5, 10, 8),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -230,7 +243,6 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
                         : null,
                     icon: const Icon(Icons.chevron_left),
                   ),
-
                   Expanded(
                     child: Slider(
                       min: 1,
@@ -240,10 +252,8 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
                       divisions: _pageCount > 1
                           ? _pageCount - 1
                           : null,
-                      value: _pageCount > 0
-                          ? _sliderPage
-                              .clamp(1, _pageCount)
-                              .toDouble()
+                      value: enabled
+                          ? _sliderPage.clamp(1, _pageCount).toDouble()
                           : 1,
                       onChanged: enabled
                           ? (value) {
@@ -253,26 +263,21 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
                             }
                           : null,
                       onChangeEnd: enabled
-                          ? (value) =>
-                              _goToPage(value.round())
+                          ? (value) => _goToPage(value.round())
                           : null,
                     ),
                   ),
-
                   IconButton(
                     tooltip: 'Next page',
-                    onPressed: enabled &&
-                            _currentPage < _pageCount
+                    onPressed: enabled && _currentPage < _pageCount
                         ? () => _goToPage(_currentPage + 1)
                         : null,
                     icon: const Icon(Icons.chevron_right),
                   ),
                 ],
               ),
-
               Row(
-                mainAxisAlignment:
-                    MainAxisAlignment.spaceBetween,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
                     enabled
@@ -280,53 +285,36 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
                         : 'Loading pages...',
                     style: theme.textTheme.labelMedium,
                   ),
-
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IconButton(
-                        tooltip: 'Zoom out',
-                        onPressed: enabled &&
-                                controller.zoomRatio > _minZoom
-                            ? _zoomOut
-                            : null,
-                        visualDensity:
-                            VisualDensity.compact,
-                        icon: const Icon(Icons.remove),
-                      ),
-
-                      SizedBox(
-                        width: 48,
-                        child: Center(
-                          child: Text(
-                            _zoomText,
-                            style:
-                                theme.textTheme.labelSmall,
-                          ),
+                  if (!_isWindows)
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          tooltip: 'Zoom out',
+                          onPressed: enabled &&
+                                  (_pinchController?.zoomRatio ?? 1) > 1
+                              ? _zoomOut
+                              : null,
+                          icon: const Icon(Icons.remove),
                         ),
-                      ),
-
-                      IconButton(
-                        tooltip: 'Zoom in',
-                        onPressed: enabled &&
-                                controller.zoomRatio < _maxZoom
-                            ? _zoomIn
-                            : null,
-                        visualDensity:
-                            VisualDensity.compact,
-                        icon: const Icon(Icons.add),
-                      ),
-
-                      IconButton(
-                        tooltip: 'Fit page',
-                        onPressed:
-                            enabled ? _fitPage : null,
-                        visualDensity:
-                            VisualDensity.compact,
-                        icon: const Icon(Icons.fit_screen),
-                      ),
-                    ],
-                  ),
+                        Text(
+                          '${((_pinchController?.zoomRatio ?? 1) * 100).round()}%',
+                        ),
+                        IconButton(
+                          tooltip: 'Zoom in',
+                          onPressed: enabled &&
+                                  (_pinchController?.zoomRatio ?? 1) < 8
+                              ? _zoomIn
+                              : null,
+                          icon: const Icon(Icons.add),
+                        ),
+                        IconButton(
+                          tooltip: 'Fit page',
+                          onPressed: enabled ? _fitPage : null,
+                          icon: const Icon(Icons.fit_screen),
+                        ),
+                      ],
+                    ),
                 ],
               ),
             ],
@@ -338,20 +326,20 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
 
   @override
   void dispose() {
-    final controller = _controller;
+    final page = _isWindows
+        ? (_simpleController?.page ?? _currentPage)
+        : (_pinchController?.page ?? _currentPage);
 
-    if (controller != null) {
-      unawaited(_savePage(controller.page));
-      controller.dispose();
-    }
+    unawaited(_savePage(page));
+
+    _simpleController?.dispose();
+    _pinchController?.dispose();
 
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final controller = _controller;
-
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -360,7 +348,7 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
           overflow: TextOverflow.ellipsis,
         ),
         actions: [
-          if (controller != null)
+          if (!_isWindows && _pinchController != null)
             IconButton(
               tooltip: 'Fit page',
               onPressed: _fitPage,
@@ -368,64 +356,43 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
             ),
         ],
       ),
-
       body: _isLoading
-          ? const Center(
-              child: CircularProgressIndicator(),
-            )
+          ? const Center(child: CircularProgressIndicator())
           : _errorMessage != null
               ? Center(
-                  child: Padding(
+                  child: SingleChildScrollView(
                     padding: const EdgeInsets.all(24),
-                    child: Text(
+                    child: SelectableText(
                       _errorMessage!,
                       textAlign: TextAlign.center,
                     ),
                   ),
                 )
-              : PdfViewPinch(
-                  controller: controller!,
-                  scrollDirection: Axis.vertical,
-                  padding: 6,
-                  minScale: _minZoom,
-                  maxScale: _maxZoom,
-                  backgroundDecoration: BoxDecoration(
-                    color: Theme.of(context)
-                        .colorScheme
-                        .surfaceContainer,
-                  ),
-                  onDocumentLoaded: (document) {
-                    if (!mounted) return;
-
-                    setState(() {
-                      _pageCount = document.pagesCount;
-                      _currentPage = controller.page;
-                      _sliderPage = _currentPage;
-                    });
-
-                    if (_pageCount > 0 &&
-                        _currentPage > _pageCount) {
-                      _goToPage(_pageCount);
-                    }
-                  },
-                  onPageChanged: _onPageChanged,
-                  onDocumentError: (error) {
-                    if (!mounted) return;
-
-                    ScaffoldMessenger.of(context)
-                        .showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          'Unable to open this PDF file.',
-                        ),
+              : _isWindows
+                  ? PdfView(
+                      controller: _simpleController!,
+                      scrollDirection: Axis.vertical,
+                      onDocumentLoaded: _onDocumentLoaded,
+                      onDocumentError: _onDocumentError,
+                    )
+                  : PdfViewPinch(
+                      controller: _pinchController!,
+                      scrollDirection: Axis.vertical,
+                      padding: 6,
+                      minScale: _minZoom,
+                      maxScale: _maxZoom,
+                      backgroundDecoration: BoxDecoration(
+                        color: Theme.of(context)
+                            .colorScheme.surfaceContainer,
                       ),
-                    );
-                  },
-                ),
-
-      bottomNavigationBar: controller == null
-          ? null
-          : _buildControls(context),
+                      onDocumentLoaded: _onDocumentLoaded,
+                      onPageChanged: _onPageChanged,
+                      onDocumentError: _onDocumentError,
+                    ),
+      bottomNavigationBar:
+          (_simpleController == null && _pinchController == null)
+              ? null
+              : _buildControls(context),
     );
   }
 }
