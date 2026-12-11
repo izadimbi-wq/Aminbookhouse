@@ -108,7 +108,7 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
   Future<void> _goToPage(int page) async {
     if (_pageCount < 1) return;
 
-    final target = page.clamp(1, _pageCount);
+    final int target = page.clamp(1, _pageCount).toInt();
 
     try {
       if (_isWindows) {
@@ -116,7 +116,7 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
         if (controller == null || target == controller.page) return;
 
         await controller.animateToPage(
-          pageNumber: target,
+          target,
           duration: const Duration(milliseconds: 250),
           curve: Curves.easeInOut,
         );
@@ -125,7 +125,7 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
         if (controller == null || target == controller.page) return;
 
         await controller.animateToPage(
-          pageNumber: target,
+          target,
           duration: const Duration(milliseconds: 250),
           curve: Curves.easeInOut,
         );
@@ -253,7 +253,9 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
                           ? _pageCount - 1
                           : null,
                       value: enabled
-                          ? _sliderPage.clamp(1, _pageCount).toDouble()
+                          ? _sliderPage
+                              .clamp(1, _pageCount)
+                              .toDouble()
                           : 1,
                       onChanged: enabled
                           ? (value) {
