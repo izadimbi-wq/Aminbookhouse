@@ -34,9 +34,13 @@ class CatalogDatabase {
   static const _databaseName = 'aminbookhouse_catalog.db';
   static const _databaseVersion = 13;
 
+  
   static const String _bengaliEditionId = 'bn-edition-769e13e5c29f';
   static const String _bengaliAudiobook =
-      'assest/Attachments/AUDIOBOOK/bn0006.mp3',
+      'assest/Attachments/AUDIOBOOK/bn0006.mp3';
+
+  static const Map<String, String> _languagePrefixes = {
+    'ar': 'AR',
     'en': 'EN',
     'fa': 'FA',
     'ur': 'UR',
@@ -64,6 +68,7 @@ class CatalogDatabase {
     'pt': 'PT',
     'el': 'EL',
   };
+
 
   static const String _turkishMemoirSummary = '''
 Bu eser, Ayetullah Seyyid Ali Hamenei'nin birinci tekil şahıs anlatımıyla kaleme alınmış, on beş bölümden oluşan hatıra ve belgesel nitelikli bir kitaptır. Yazar, kendi hayatından kesitleri, tanıklıklarını ve yaşadığı tarihî olayları samimi ve doğrudan bir anlatımla aktarır. Her bölüm, ele aldığı dönemi ve olayları yansıtan alt başlıklara ayrılmıştır.
