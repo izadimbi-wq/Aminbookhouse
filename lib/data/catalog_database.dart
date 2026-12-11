@@ -179,6 +179,7 @@ Compiler: Mohammad Ali Azarshab
 // Apply the Windows catalog snapshot.
 // Windows is the sole source of bibliography records.
 await CatalogWindowsSync.apply(openedDatabase);
+await _repairAttachmentPaths(openedDatabase);
 
 _database = openedDatabase;
 return openedDatabase;
