@@ -645,12 +645,17 @@ Future<void> _seedCatalog(Database db) async {
       await _assignMissingCatalogIds(txn);
 
       final pdfAssetOverrides = <String, String>{
-        'sw-edition-438823b46176': 'lib/pdf/منتخب خون دل سواحیلی.PDF',
-        'ha-edition-46aa3f372ccf': 'lib/pdf/منتخب خون دل هوسا.PDF',
-        'ps-edition-d06bc92ca25f': 'lib/pdf/منتخب خون دل پشتو.PDF',
-        'ku-sor-edition-2df82ba222a8': 'lib/pdf/منتخب خون دل کوردی.PDF',
-        'en-edition-2687e35a5d30': 'lib/pdf/منتخب سلول شماره ۱۴ .PDF',
-      };
+  'sw-edition-438823b46176':
+      'assets/Attachments/TEXT/SW0007.PDF',
+  'ha-edition-46aa3f372ccf':
+      'assets/Attachments/TEXT/HA0002.PDF',
+  'ps-edition-d06bc92ca25f':
+      'assets/Attachments/TEXT/PS0004.PDF',
+  'ku-sor-edition-2df82ba222a8':
+      'assets/Attachments/TEXT/KS0002.PDF',
+  'en-edition-2687e35a5d30':
+      'assets/Attachments/TEXT/EN0006.PDF',
+};
 
       for (final entry in pdfAssetOverrides.entries) {
         await txn.update(
