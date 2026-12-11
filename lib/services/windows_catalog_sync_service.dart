@@ -336,7 +336,7 @@ class WindowsCatalogSyncService {
         );
 
         if (removed > 0) {
-          deleted += removed;
+          deleted += removed.toInt();
         }
 
         await txn.delete(
