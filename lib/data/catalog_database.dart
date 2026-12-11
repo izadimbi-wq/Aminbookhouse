@@ -164,7 +164,34 @@ Compiler: Mohammad Ali Azarshab
         onConfigure: (db) async {
           await db.execute('PRAGMA foreign_keys = ON');
         },
-        Future<void> _repairAttachmentPaths(Database db) async {
+
+        onCreate: _createSchema,
+        onUpgrade: (db, oldVersion, newVersion) async {
+          await _createSchema(db, newVersion);
+          await _migrateCatalogIdsToFourDigits(db);
+        },
+        // Repair missing columns in databases that were already created
+        // with version 13. This does not renumber or replace either ID.
+        onOpen: (db) async {
+          await _ensureEditionColumns(db);
+        },
+      );
+
+// Apply the Windows catalog snapshot.
+// Windows is the sole source of bibliography records.
+await CatalogWindowsSync.apply(openedDatabase);
+await _repairAttachmentPaths(openedDatabase);
+
+_database = openedDatabase;
+return openedDatabase;
+    } catch (_) {
+      if (openedDatabase != null) await openedDatabase.close();
+      _databaseFuture = null;
+      rethrow;
+    }
+  }
+
+Future<void> _repairAttachmentPaths(Database db) async {
   final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
   final assets = manifest.listAssets().toList(growable: false);
 
@@ -183,19 +210,19 @@ Compiler: Mohammad Ali Azarshab
 
     final matches = assets.where((assetPath) {
       if (!assetPath.startsWith(prefix)) {
-        return false;
+return false;
       }
 
       final fileName = assetPath.substring(prefix.length);
 
       if (fileName.contains('/')) {
-        return false;
+return false;
       }
 
       final dotIndex = fileName.lastIndexOf('.');
 
       if (dotIndex <= 0) {
-        return false;
+return false;
       }
 
       final name = fileName.substring(0, dotIndex).toUpperCase();
@@ -231,11 +258,11 @@ Compiler: Mohammad Ali Azarshab
       catalogId: catalogId,
       directory: 'assets/Attachments/AUDIOBOOK',
       extensions: {
-        '.mp3',
-        '.m4a',
-        '.opus',
-        '.ogg',
-        '.wav',
+'.mp3',
+'.m4a',
+'.opus',
+'.ogg',
+'.wav',
       },
     );
 
@@ -252,39 +279,14 @@ Compiler: Mohammad Ali Azarshab
 
     if (values.isNotEmpty) {
       await db.update(
-        'editions',
-        values,
-        where: 'id = ?',
-        whereArgs: [editionId],
+'editions',
+values,
+where: 'id = ?',
+whereArgs: [editionId],
       );
     }
   }
 }
-        onCreate: _createSchema,
-        onUpgrade: (db, oldVersion, newVersion) async {
-          await _createSchema(db, newVersion);
-          await _migrateCatalogIdsToFourDigits(db);
-        },
-        // Repair missing columns in databases that were already created
-        // with version 13. This does not renumber or replace either ID.
-        onOpen: (db) async {
-          await _ensureEditionColumns(db);
-        },
-      );
-
-// Apply the Windows catalog snapshot.
-// Windows is the sole source of bibliography records.
-await CatalogWindowsSync.apply(openedDatabase);
-await _repairAttachmentPaths(openedDatabase);
-
-_database = openedDatabase;
-return openedDatabase;
-    } catch (_) {
-      if (openedDatabase != null) await openedDatabase.close();
-      _databaseFuture = null;
-      rethrow;
-    }
-  }
 
   Future<void> _createSchema(Database db, int version) async {
     await db.execute('''
