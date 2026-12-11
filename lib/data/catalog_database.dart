@@ -36,10 +36,7 @@ class CatalogDatabase {
 
   static const String _bengaliEditionId = 'bn-edition-769e13e5c29f';
   static const String _bengaliAudiobook =
-      'lib/Audiobook/06-KhooneDel-Bangali_64.mp3';
-
-  static const Map<String, String> _languagePrefixes = {
-    'ar': 'AR',
+      'assest/Attachments/AUDIOBOOK/bn0006.mp3',
     'en': 'EN',
     'fa': 'FA',
     'ur': 'UR',
