@@ -37,7 +37,7 @@ class CatalogDatabase {
   
   static const String _bengaliEditionId = 'bn-edition-769e13e5c29f';
   static const String _bengaliAudiobook =
-      'assest/Attachments/AUDIOBOOK/bn0006.mp3';
+      'assest/Attachments/AUDIOBOOK/bn0002.mp3';
 
   static const Map<String, String> _languagePrefixes = {
     'ar': 'AR',
