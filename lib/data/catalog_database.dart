@@ -164,6 +164,102 @@ Compiler: Mohammad Ali Azarshab
         onConfigure: (db) async {
           await db.execute('PRAGMA foreign_keys = ON');
         },
+        Future<void> _repairAttachmentPaths(Database db) async {
+  final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
+  final assets = manifest.listAssets().toList(growable: false);
+
+  String? findAttachment({
+    required String? catalogId,
+    required String directory,
+    required Set<String> extensions,
+  }) {
+    final id = catalogId?.trim().toUpperCase();
+
+    if (id == null || id.isEmpty) {
+      return null;
+    }
+
+    final prefix = '$directory/';
+
+    final matches = assets.where((assetPath) {
+      if (!assetPath.startsWith(prefix)) {
+        return false;
+      }
+
+      final fileName = assetPath.substring(prefix.length);
+
+      if (fileName.contains('/')) {
+        return false;
+      }
+
+      final dotIndex = fileName.lastIndexOf('.');
+
+      if (dotIndex <= 0) {
+        return false;
+      }
+
+      final name = fileName.substring(0, dotIndex).toUpperCase();
+      final extension = fileName.substring(dotIndex).toLowerCase();
+
+      return name == id && extensions.contains(extension);
+    }).toList();
+
+    if (matches.isEmpty) {
+      return null;
+    }
+
+    matches.sort();
+    return matches.first;
+  }
+
+  final rows = await db.query(
+    'editions',
+    columns: ['id', 'catalog_id'],
+  );
+
+  for (final row in rows) {
+    final editionId = row['id'] as String;
+    final catalogId = row['catalog_id'] as String?;
+
+    final pdfPath = findAttachment(
+      catalogId: catalogId,
+      directory: 'assets/Attachments/TEXT',
+      extensions: {'.pdf'},
+    );
+
+    final audioPath = findAttachment(
+      catalogId: catalogId,
+      directory: 'assets/Attachments/AUDIOBOOK',
+      extensions: {
+        '.mp3',
+        '.m4a',
+        '.opus',
+        '.ogg',
+        '.wav',
+      },
+    );
+
+    final values = <String, Object?>{};
+
+    if (pdfPath != null) {
+      values['pdf_asset_path'] = pdfPath;
+      values['pdf_remote_id'] = null;
+    }
+
+    if (audioPath != null) {
+      values['audiobook_asset_path'] = audioPath;
+    }
+
+    if (values.isNotEmpty) {
+      await db.update(
+        'editions',
+        values,
+        where: 'id = ?',
+        whereArgs: [editionId],
+      );
+    }
+  }
+}
         onCreate: _createSchema,
         onUpgrade: (db, oldVersion, newVersion) async {
           await _createSchema(db, newVersion);
