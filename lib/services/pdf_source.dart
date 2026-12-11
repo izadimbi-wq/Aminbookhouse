@@ -2,6 +2,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:pdfx/pdfx.dart';
+import 'package:path/path.dart' as p;
 
 /// Abstraction for where a book's PDF is stored.
 abstract class PdfSource {
@@ -11,7 +12,6 @@ abstract class PdfSource {
 }
 
 /// Opens a PDF bundled inside the application package.
-/// Resolves filename case differences without changing stored paths.
 class AssetPdfSource extends PdfSource {
   const AssetPdfSource(this.assetPath);
 
@@ -20,48 +20,66 @@ class AssetPdfSource extends PdfSource {
   String _normalize(String value) {
     return value
         .replaceAll('\\', '/')
-        .replaceFirst(RegExp(r'^\./'), '')
+        .replaceFirst(RegExp(r'^(\./|/)+'), '')
         .toLowerCase();
   }
 
-  Future<ByteData> _loadAssetData() async {
+  Future<String> _resolveAssetPath() async {
     final requestedPath = assetPath.trim();
 
     if (requestedPath.isEmpty) {
-      throw const FormatException('The PDF asset path is empty.');
+      throw const FormatException(
+        'The PDF asset path is empty.',
+      );
     }
 
-    try {
-      return await rootBundle.load(requestedPath);
-    } on FlutterError {
-      final manifest =
-          await AssetManifest.loadFromAssetBundle(rootBundle);
+    final manifest =
+        await AssetManifest.loadFromAssetBundle(rootBundle);
 
-      final normalized = _normalize(requestedPath);
+    final assets = manifest.listAssets();
 
-      String? actualPath;
+    final normalizedRequested = _normalize(requestedPath);
 
-      for (final candidate in manifest.listAssets()) {
-        if (_normalize(candidate) == normalized) {
-          actualPath = candidate;
-          break;
-        }
+    // 1. Try exact path, ignoring case differences.
+    for (final candidate in assets) {
+      if (_normalize(candidate) == normalizedRequested) {
+        return candidate;
       }
-
-      if (actualPath == null) {
-        throw FlutterError(
-          'PDF asset not found: $requestedPath. '
-          'Check flutter.assets configuration.',
-        );
-      }
-
-      return rootBundle.load(actualPath);
     }
+
+    // 2. Try matching by filename inside attachment folders.
+    final requestedName =
+        p.basename(normalizedRequested);
+
+    final matches = assets.where((candidate) {
+      return p.basename(_normalize(candidate)) ==
+          requestedName;
+    }).toList();
+
+    if (matches.length == 1) {
+      return matches.first;
+    }
+
+    if (matches.length > 1) {
+      throw FlutterError(
+        'Multiple PDF files have the same filename: '
+        '$requestedName\n'
+        'Please ensure the attachment path identifies '
+        'the correct file.',
+      );
+    }
+
+    throw FlutterError(
+      'PDF asset not found: $requestedPath\n'
+      'The file was not found in the application asset manifest.',
+    );
   }
 
   @override
   Future<PdfDocument> open() async {
-    final data = await _loadAssetData();
+    final resolvedPath = await _resolveAssetPath();
+
+    final data = await rootBundle.load(resolvedPath);
 
     final bytes = data.buffer.asUint8List(
       data.offsetInBytes,
@@ -74,8 +92,8 @@ class AssetPdfSource extends PdfSource {
         bytes[2] != 0x44 ||
         bytes[3] != 0x46 ||
         bytes[4] != 0x2D) {
-      throw const FormatException(
-        'The selected attachment is not a valid PDF file.',
+      throw FormatException(
+        'Invalid PDF file: $resolvedPath',
       );
     }
 
@@ -90,9 +108,12 @@ class RemotePdfSource extends PdfSource {
   final String resourceId;
 
   @override
-  Future<PdfDocument> open() => Future<PdfDocument>.error(
-        UnsupportedError(
-          'Remote PDF access is not enabled in this application version.',
-        ),
-      );
+  Future<PdfDocument> open() {
+    return Future<PdfDocument>.error(
+      UnsupportedError(
+        'Remote PDF access is not enabled '
+        'in this application version.',
+      ),
+    );
+  }
 }
