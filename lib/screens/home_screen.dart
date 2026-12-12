@@ -6,7 +6,6 @@ import '../data/catalog_database.dart';
 import '../services/catalog_export_service.dart';
 import '../widgets/category_tile.dart';
 import 'about_screen.dart';
-import 'advanced_search_screen.dart';
 import 'appearance_settings_screen.dart';
 import 'catalog_screen.dart';
 import 'language_screen.dart';
