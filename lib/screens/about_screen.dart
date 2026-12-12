@@ -4,8 +4,6 @@ import 'package:url_launcher/url_launcher.dart';
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
 
-  static const String _title =
-      'کتابشناسی آثار رهبر شهید آیت الله سیدعلی خامنه‌ای';
   static const String _englishTitle =
       'Bibliography of the Works of the Martyred Leader, Ayatollah Sayyid Ali Khamenei';
   static const String _version = '0.1.30';
@@ -62,6 +60,41 @@ class AboutScreen extends StatelessWidget {
     );
   }
 
+  Widget _persianTitle(BuildContext context) {
+    final titleColor = Theme.of(context).colorScheme.onSurface;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          'کتابشناسی',
+          textAlign: TextAlign.center,
+          textDirection: TextDirection.rtl,
+          style: TextStyle(
+            fontFamily: 'BLotus',
+            fontSize: 25,
+            fontWeight: FontWeight.bold,
+            height: 1.45,
+            color: titleColor,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          'آثار رهبر شهید آیت‌الله سیدعلی خامنه‌ای',
+          textAlign: TextAlign.center,
+          textDirection: TextDirection.rtl,
+          style: TextStyle(
+            fontFamily: 'BLotus',
+            fontSize: 21,
+            fontWeight: FontWeight.bold,
+            height: 1.5,
+            color: titleColor,
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -72,16 +105,8 @@ class AboutScreen extends StatelessWidget {
           padding: const EdgeInsets.all(20),
           children: [
             const SizedBox(height: 12),
-            Text(
-              _title,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                height: 1.5,
-              ),
-            ),
-            const SizedBox(height: 8),
+            _persianTitle(context),
+            const SizedBox(height: 12),
             Text(
               _englishTitle,
               textAlign: TextAlign.center,
@@ -171,7 +196,11 @@ class AboutScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(persianLabel),
+              Text(
+                persianLabel,
+                textDirection: TextDirection.rtl,
+                style: const TextStyle(fontFamily: 'BLotus'),
+              ),
               const SizedBox(height: 2),
               Text(
                 englishLabel,
