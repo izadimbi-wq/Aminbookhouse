@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+
 import '../data/catalog_database.dart';
 import '../models/book.dart';
 import 'book_detail_screen.dart';
@@ -12,87 +13,155 @@ class AdvancedSearchScreen extends StatefulWidget {
       _AdvancedSearchScreenState();
 }
 
-class _AdvancedSearchScreenState
-    extends State<AdvancedSearchScreen> {
-  final _title = TextEditingController();
-  final _authors = TextEditingController();
-  final _publisher = TextEditingController();
-  final _place = TextEditingController();
-  final _years = TextEditingController();
-  final _subjects = TextEditingController();
-  final _keywords = TextEditingController();
+class _AdvancedSearchScreenState extends State<AdvancedSearchScreen> {
+  final TextEditingController _query = TextEditingController();
 
+  String _selectedField = 'title';
   Future<List<Book>>? _results;
+  String? _searchMessage;
 
-  void _search() {
+  static const Map<String, String> _fields = {
+    'title': 'Title',
+    'authors': 'Author / Translator / Editor',
+    'publisher': 'Publisher',
+    'place': 'Publication Place',
+    'years': 'Publication Year',
+    'subjects': 'Subjects',
+    'keywords': 'Keywords',
+    'language': 'Language',
+  };
+
+  Future<void> _search() async {
+    final value = _query.text.trim();
+
+    if (value.isEmpty) {
+      setState(() {
+        _results = null;
+        _searchMessage = 'Enter a search term first.';
+      });
+      return;
+    }
+
     setState(() {
-      _results = CatalogDatabase.instance.advancedSearch(
-        title: _title.text,
-        authors: _authors.text,
-        publisher: _publisher.text,
-        publicationPlace: _place.text,
-        years: _years.text,
-        subjects: _subjects.text,
-        keywords: _keywords.text,
-      );
+      _searchMessage = null;
+      _results = null;
     });
+
+    try {
+      Future<List<Book>> searchFuture;
+
+      switch (_selectedField) {
+        case 'title':
+          searchFuture = CatalogDatabase.instance.advancedSearch(
+            title: value,
+          );
+          break;
+
+        case 'authors':
+          searchFuture = CatalogDatabase.instance.advancedSearch(
+            authors: value,
+          );
+          break;
+
+        case 'publisher':
+          searchFuture = CatalogDatabase.instance.advancedSearch(
+            publisher: value,
+          );
+          break;
+
+        case 'place':
+          searchFuture = CatalogDatabase.instance.advancedSearch(
+            publicationPlace: value,
+          );
+          break;
+
+        case 'years':
+          searchFuture = CatalogDatabase.instance.advancedSearch(
+            years: value,
+          );
+          break;
+
+        case 'subjects':
+          searchFuture = CatalogDatabase.instance.advancedSearch(
+            subjects: value,
+          );
+          break;
+
+        case 'keywords':
+          searchFuture = CatalogDatabase.instance.advancedSearch(
+            keywords: value,
+          );
+          break;
+
+        case 'language':
+          searchFuture = _searchLanguage(value);
+          break;
+
+        default:
+          searchFuture = CatalogDatabase.instance.advancedSearch(
+            title: value,
+          );
+      }
+
+      setState(() {
+        _results = searchFuture;
+      });
+    } catch (error) {
+      setState(() {
+        _searchMessage = 'Search could not be completed: $error';
+      });
+    }
+  }
+
+  Future<List<Book>> _searchLanguage(String value) async {
+    final languages = await CatalogDatabase.instance.getLanguages();
+    final term = value.toLowerCase();
+
+    final matches = languages.where((language) {
+      final name = (language['name'] ?? '').toLowerCase();
+      final code = (language['code'] ?? '').toLowerCase();
+
+      return name == term || code == term;
+    }).toList();
+
+    if (matches.isEmpty) {
+      final partialMatches = languages.where((language) {
+        final name = (language['name'] ?? '').toLowerCase();
+        final code = (language['code'] ?? '').toLowerCase();
+
+        return name.contains(term) || code.contains(term);
+      }).toList();
+
+      if (partialMatches.length != 1) {
+        throw StateError(
+          partialMatches.isEmpty
+              ? 'No language matched this search.'
+              : 'More than one language matched. Enter the full language name or code.',
+        );
+      }
+
+      matches.add(partialMatches.first);
+    }
+
+    return CatalogDatabase.instance.getBooks(
+      languageCode: matches.first['code'],
+    );
   }
 
   void _clear() {
-    for (final c in [
-      _title,
-      _authors,
-      _publisher,
-      _place,
-      _years,
-      _subjects,
-      _keywords,
-    ]) {
-      c.clear();
-    }
+    _query.clear();
 
-    setState(() => _results = null);
+    setState(() {
+      _selectedField = 'title';
+      _results = null;
+      _searchMessage = null;
+    });
   }
 
   @override
   void dispose() {
-    for (final c in [
-      _title,
-      _authors,
-      _publisher,
-      _place,
-      _years,
-      _subjects,
-      _keywords,
-    ]) {
-      c.dispose();
-    }
-
+    _query.dispose();
     super.dispose();
-  }
-
-  Widget _field(
-    String label,
-    TextEditingController controller, {
-    String? hint,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: TextField(
-        controller: controller,
-        textInputAction: TextInputAction.next,
-        decoration: InputDecoration(
-          labelText: label,
-          hintText: hint,
-          border: const OutlineInputBorder(),
-          isDense: true,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 12,
-            vertical: 13,
-          ),
-        ),
-      ),
-    );
   }
 
   @override
@@ -108,38 +177,71 @@ class _AdvancedSearchScreenState
               padding: const EdgeInsets.all(14),
               children: [
                 Text(
-                  'Search bibliographic records. Filled fields are combined.',
+                  'Select a field and enter your search term.',
                   style: Theme.of(context).textTheme.bodyMedium,
                 ),
+                const SizedBox(height: 16),
 
-                const SizedBox(height: 14),
+                Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _query,
+                          textInputAction: TextInputAction.search,
+                          onSubmitted: (_) => _search(),
+                          decoration: const InputDecoration(
+                            labelText: 'Search term',
+                            hintText: 'Enter your search...',
+                            prefixIcon: Icon(Icons.search),
+                            border: OutlineInputBorder(),
+                            isDense: true,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      SizedBox(
+                        width: 150,
+                        child: DropdownButtonFormField<String>(
+                          initialValue: _selectedField,
+                          isExpanded: true,
+                          decoration: const InputDecoration(
+                            labelText: 'Field',
+                            border: OutlineInputBorder(),
+                            isDense: true,
+                            contentPadding: EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 13,
+                            ),
+                          ),
+                          items: _fields.entries.map((entry) {
+                            return DropdownMenuItem<String>(
+                              value: entry.key,
+                              child: Text(
+                                entry.value,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 12),
+                              ),
+                            );
+                          }).toList(),
+                          onChanged: (value) {
+                            if (value == null) return;
 
-                _field('Title', _title),
-
-                _field(
-                  'Authors',
-                  _authors,
-                  hint: 'Author, translator or editor',
+                            setState(() {
+                              _selectedField = value;
+                              _results = null;
+                              _searchMessage = null;
+                            });
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
 
-                _field('Publisher', _publisher),
-
-                _field('Place publisher', _place),
-
-                _field(
-                  'Years',
-                  _years,
-                  hint: 'e.g. 2015 or 2010-2020',
-                ),
-
-                _field('Subjects', _subjects),
-
-                // New independent Keywords search field
-                _field(
-                  'Keywords',
-                  _keywords,
-                  hint: 'Search by book keywords',
-                ),
+                const SizedBox(height: 12),
 
                 Row(
                   children: [
@@ -150,9 +252,7 @@ class _AdvancedSearchScreenState
                         label: const Text('Search'),
                       ),
                     ),
-
                     const SizedBox(width: 10),
-
                     OutlinedButton.icon(
                       onPressed: _clear,
                       icon: const Icon(Icons.clear),
@@ -161,72 +261,88 @@ class _AdvancedSearchScreenState
                   ],
                 ),
 
-                if (_results != null)
+                if (_searchMessage != null) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    _searchMessage!,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                ],
+
+                if (_results != null) ...[
+                  const SizedBox(height: 14),
                   FutureBuilder<List<Book>>(
                     future: _results,
-                    builder: (context, s) {
-                      if (s.connectionState ==
+                    builder: (context, snapshot) {
+                      if (snapshot.connectionState ==
                           ConnectionState.waiting) {
                         return const LinearProgressIndicator();
                       }
 
-                      if (s.hasError) {
-                        return const Text(
-                          'Search could not be completed. Please try again.',
+                      if (snapshot.hasError) {
+                        return Text(
+                          snapshot.error.toString(),
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.error,
+                          ),
                         );
                       }
 
-                      final n = s.data?.length ?? 0;
+                      final count = snapshot.data?.length ?? 0;
 
                       return Text(
-                        '$n ${n == 1 ? 'result' : 'results'} found',
+                        '$count ${count == 1 ? 'result' : 'results'} found',
+                        style: Theme.of(context).textTheme.titleSmall,
                       );
                     },
                   ),
+                ],
               ],
             ),
           ),
 
           if (_results != null)
             SizedBox(
-              height: MediaQuery.sizeOf(context).height * .34,
+              height: MediaQuery.sizeOf(context).height * .48,
               child: FutureBuilder<List<Book>>(
                 future: _results,
-                builder: (context, s) {
-                  if (s.connectionState ==
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState ==
                       ConnectionState.waiting) {
                     return const Center(
                       child: CircularProgressIndicator(),
                     );
                   }
 
-                  if (s.hasError) {
-                    return const Center(
-                      child: Text(
-                        'Unable to load search results.',
+                  if (snapshot.hasError) {
+                    return Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Text(
+                          snapshot.error.toString(),
+                          textAlign: TextAlign.center,
+                        ),
                       ),
                     );
                   }
 
-                  final books = s.data ?? const <Book>[];
+                  final books = snapshot.data ?? const <Book>[];
 
                   if (books.isEmpty) {
                     return const Center(
-                      child: Text(
-                        'No matching records found.',
-                      ),
+                      child: Text('No matching records found.'),
                     );
                   }
 
                   return ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(
-                      14, 0, 14, 16,
-                    ),
+                    padding: const EdgeInsets.fromLTRB(14, 0, 14, 16),
                     itemCount: books.length,
                     separatorBuilder: (_, __) =>
                         const SizedBox(height: 5),
-                    itemBuilder: (context, i) {
-                      final b = books[i];
+                    itemBuilder: (context, index) {
+                      final book = books[index];
 
                       return Card(
                         child: ListTile(
@@ -235,19 +351,19 @@ class _AdvancedSearchScreenState
                             Icons.menu_book_outlined,
                           ),
                           title: Text(
-                            b.title,
+                            book.title,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                           ),
                           subtitle: Text(
-                            '${b.language ?? 'Unknown language'} · '
-                            '${b.translator ?? 'No translator listed'}',
+                            '${book.language ?? 'Unknown language'} · '
+                            '${book.translator ?? 'No translator listed'}',
                           ),
                           onTap: () {
                             Navigator.of(context).push(
                               MaterialPageRoute<void>(
                                 builder: (_) =>
-                                    BookDetailScreen(book: b),
+                                    BookDetailScreen(book: book),
                               ),
                             );
                           },
