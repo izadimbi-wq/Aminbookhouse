@@ -27,6 +27,9 @@ class _CatalogScreenState extends State<CatalogScreen> {
   final TextEditingController _searchController = TextEditingController();
 
   String? _languageCode;
+  bool _hasText = false;
+  bool _hasAudio = false;
+
   late Future<List<Book>> _booksFuture;
   late Future<List<Map<String, String>>> _languagesFuture;
 
@@ -44,6 +47,8 @@ class _CatalogScreenState extends State<CatalogScreen> {
       query: _searchController.text,
       languageCode: _languageCode,
       publicationPlace: widget.initialPublicationPlace,
+      hasText: _hasText,
+      hasAudio: _hasAudio,
     );
   }
 
@@ -55,7 +60,12 @@ class _CatalogScreenState extends State<CatalogScreen> {
 
   void _clearSearch() {
     _searchController.clear();
-    _refresh();
+    setState(() {
+      _hasText = false;
+      _hasAudio = false;
+      _languageCode = widget.initialLanguageCode;
+      _booksFuture = _loadBooks();
+    });
   }
 
   @override
@@ -68,6 +78,67 @@ class _CatalogScreenState extends State<CatalogScreen> {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => BookDetailScreen(book: book),
+      ),
+    );
+  }
+
+  Widget _attachmentFilters() {
+    final theme = Theme.of(context);
+
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(12, 0, 12, 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: CheckboxListTile(
+              value: _hasText,
+              onChanged: (value) {
+                setState(() {
+                  _hasText = value ?? false;
+                  _booksFuture = _loadBooks();
+                });
+              },
+              title: Text(
+                'TEXT',
+                style: theme.textTheme.bodyMedium,
+              ),
+              secondary: Icon(
+                Icons.description_outlined,
+                color: theme.colorScheme.secondary,
+                size: 20,
+              ),
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              visualDensity: VisualDensity.compact,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: CheckboxListTile(
+              value: _hasAudio,
+              onChanged: (value) {
+                setState(() {
+                  _hasAudio = value ?? false;
+                  _booksFuture = _loadBooks();
+                });
+              },
+              title: Text(
+                'AUDIO',
+                style: theme.textTheme.bodyMedium,
+              ),
+              secondary: Icon(
+                Icons.headphones_outlined,
+                color: theme.colorScheme.secondary,
+                size: 20,
+              ),
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              visualDensity: VisualDensity.compact,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -103,6 +174,10 @@ class _CatalogScreenState extends State<CatalogScreen> {
               ),
             ),
           ),
+
+          // Attachment filters
+          _attachmentFilters(),
+
           Padding(
             padding: const EdgeInsets.fromLTRB(18, 0, 18, 10),
             child: FutureBuilder<List<Book>>(
@@ -197,6 +272,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
                 }
 
                 final books = snapshot.data ?? const <Book>[];
+
                 if (books.isEmpty) {
                   return const Center(
                     child: Text('No matching books found.'),
@@ -441,10 +517,7 @@ class _CatalogBookCard extends StatelessWidget {
                           color: theme.colorScheme.secondary,
                         ),
                         const SizedBox(width: 4),
-                        Text(
-                          'PDF',
-                          style: theme.textTheme.labelSmall,
-                        ),
+                        Text('PDF', style: theme.textTheme.labelSmall),
                         const SizedBox(width: 14),
                       ],
                       if (hasAudiobook) ...[
