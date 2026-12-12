@@ -5,6 +5,7 @@ import '../appearance/appearance_controller.dart';
 import '../data/catalog_database.dart';
 import '../services/catalog_export_service.dart';
 import '../widgets/category_tile.dart';
+import 'advanced_search_screen.dart';
 import 'about_screen.dart';
 import 'creators_screen.dart';
 import 'appearance_settings_screen.dart';
