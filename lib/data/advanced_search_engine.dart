@@ -1,5 +1,4 @@
 
-import 'package:sqflite/sqflite.dart';
 
 import 'catalog_database.dart';
 import '../models/book.dart';
