@@ -17,7 +17,7 @@ class HomeScreen extends StatelessWidget {
 
   static const _version = '0.1.30';
   static const _logo = 'assets/brand/1000175512.png';
-  static const _banner = 'assets/brand/IMG11485502.jpg';
+  static const _banner = 'assets/brand/Khamenei.jpg';
 
   void _openCatalog(BuildContext context, {String query = ''}) {
     Navigator.of(context).push(
