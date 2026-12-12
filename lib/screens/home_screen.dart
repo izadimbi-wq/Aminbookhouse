@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../appearance/appearance_controller.dart';
@@ -32,6 +31,14 @@ class HomeScreen extends StatelessWidget {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => const AdvancedSearchScreen(),
+      ),
+    );
+  }
+
+  void _openCreators(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const CreatorsScreen(),
       ),
     );
   }
@@ -416,6 +423,11 @@ class HomeScreen extends StatelessWidget {
                       ),
                     );
                   },
+                ),
+                CategoryTile(
+                  icon: Icons.people_alt_rounded,
+                  title: 'Creators',
+                  onTap: () => _openCreators(context),
                 ),
               ],
             ),
