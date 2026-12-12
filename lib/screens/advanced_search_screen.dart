@@ -17,6 +17,8 @@ class _AdvancedSearchScreenState extends State<AdvancedSearchScreen> {
   final TextEditingController _query = TextEditingController();
 
   String _selectedField = 'title';
+  bool _hasText = false;
+  bool _hasAudio = false;
   Future<List<Book>>? _results;
   String? _searchMessage;
 
@@ -53,42 +55,56 @@ class _AdvancedSearchScreenState extends State<AdvancedSearchScreen> {
       switch (_selectedField) {
         case 'title':
           searchFuture = CatalogDatabase.instance.advancedSearch(
+            hasText: _hasText,
+            hasAudio: _hasAudio,
             title: value,
           );
           break;
 
         case 'authors':
           searchFuture = CatalogDatabase.instance.advancedSearch(
+            hasText: _hasText,
+            hasAudio: _hasAudio,
             authors: value,
           );
           break;
 
         case 'publisher':
           searchFuture = CatalogDatabase.instance.advancedSearch(
+            hasText: _hasText,
+            hasAudio: _hasAudio,
             publisher: value,
           );
           break;
 
         case 'place':
           searchFuture = CatalogDatabase.instance.advancedSearch(
+            hasText: _hasText,
+            hasAudio: _hasAudio,
             publicationPlace: value,
           );
           break;
 
         case 'years':
           searchFuture = CatalogDatabase.instance.advancedSearch(
+            hasText: _hasText,
+            hasAudio: _hasAudio,
             years: value,
           );
           break;
 
         case 'subjects':
           searchFuture = CatalogDatabase.instance.advancedSearch(
+            hasText: _hasText,
+            hasAudio: _hasAudio,
             subjects: value,
           );
           break;
 
         case 'keywords':
           searchFuture = CatalogDatabase.instance.advancedSearch(
+            hasText: _hasText,
+            hasAudio: _hasAudio,
             keywords: value,
           );
           break;
@@ -99,6 +115,8 @@ class _AdvancedSearchScreenState extends State<AdvancedSearchScreen> {
 
         default:
           searchFuture = CatalogDatabase.instance.advancedSearch(
+            hasText: _hasText,
+            hasAudio: _hasAudio,
             title: value,
           );
       }
@@ -145,6 +163,8 @@ class _AdvancedSearchScreenState extends State<AdvancedSearchScreen> {
 
     return CatalogDatabase.instance.getBooks(
       languageCode: matches.first['code'],
+      hasText: _hasText,
+      hasAudio: _hasAudio,
     );
   }
 
@@ -153,6 +173,8 @@ class _AdvancedSearchScreenState extends State<AdvancedSearchScreen> {
 
     setState(() {
       _selectedField = 'title';
+      _hasText = false;
+      _hasAudio = false;
       _results = null;
       _searchMessage = null;
     });
@@ -239,6 +261,60 @@ class _AdvancedSearchScreenState extends State<AdvancedSearchScreen> {
                       ),
                     ],
                   ),
+                ),
+
+                const SizedBox(height: 10),
+
+                Row(
+                  children: [
+                    Expanded(
+                      child: CheckboxListTile(
+                        value: _hasText,
+                        onChanged: (value) {
+                          setState(() {
+                            _hasText = value ?? false;
+                          });
+                        },
+                        title: Text(
+                          'TEXT',
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                        secondary: Icon(
+                          Icons.description_outlined,
+                          color: Theme.of(context).colorScheme.secondary,
+                          size: 20,
+                        ),
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        controlAffinity: ListTileControlAffinity.leading,
+                        visualDensity: VisualDensity.compact,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: CheckboxListTile(
+                        value: _hasAudio,
+                        onChanged: (value) {
+                          setState(() {
+                            _hasAudio = value ?? false;
+                          });
+                        },
+                        title: Text(
+                          'AUDIO',
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                        secondary: Icon(
+                          Icons.headphones_outlined,
+                          color: Theme.of(context).colorScheme.secondary,
+                          size: 20,
+                        ),
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        controlAffinity: ListTileControlAffinity.leading,
+                        visualDensity: VisualDensity.compact,
+                      ),
+                    ),
+                  ],
                 ),
 
                 const SizedBox(height: 12),
