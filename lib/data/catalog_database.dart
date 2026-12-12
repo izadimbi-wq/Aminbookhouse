@@ -34,7 +34,6 @@ class CatalogDatabase {
   static const _databaseName = 'aminbookhouse_catalog.db';
   static const _databaseVersion = 13;
 
-  
   static const String _bengaliEditionId = 'bn-edition-769e13e5c29f';
   static const String _bengaliAudiobook =
       'assest/Attachments/AUDIOBOOK/bn0002.mp3';
@@ -68,7 +67,6 @@ class CatalogDatabase {
     'pt': 'PT',
     'el': 'EL',
   };
-
 
   static const String _turkishMemoirSummary = '''
 Bu eser, Ayetullah Seyyid Ali Hamenei'nin birinci tekil şahıs anlatımıyla kaleme alınmış, on beş bölümden oluşan hatıra ve belgesel nitelikli bir kitaptır. Yazar, kendi hayatından kesitleri, tanıklıklarını ve yaşadığı tarihî olayları samimi ve doğrudan bir anlatımla aktarır. Her bölüm, ele aldığı dönemi ve olayları yansıtan alt başlıklara ayrılmıştır.
@@ -153,8 +151,7 @@ Compiler: Mohammad Ali Azarshab
     if (_database != null) return Future.value(_database!);
     return _databaseFuture ??= _openDatabase();
   }
-
-  Future<Database> _openDatabase() async {
+    Future<Database> _openDatabase() async {
     Database? openedDatabase;
     try {
       final directory = await getDatabasesPath();
@@ -164,26 +161,22 @@ Compiler: Mohammad Ali Azarshab
         onConfigure: (db) async {
           await db.execute('PRAGMA foreign_keys = ON');
         },
-
         onCreate: _createSchema,
         onUpgrade: (db, oldVersion, newVersion) async {
           await _createSchema(db, newVersion);
           await _migrateCatalogIdsToFourDigits(db);
         },
-        // Repair missing columns in databases that were already created
-        // with version 13. This does not renumber or replace either ID.
         onOpen: (db) async {
           await _ensureEditionColumns(db);
         },
       );
 
-// Apply the Windows catalog snapshot.
-// Windows is the sole source of bibliography records.
-await CatalogWindowsSync.apply(openedDatabase);
-await _repairAttachmentPaths(openedDatabase);
+      await CatalogWindowsSync.apply(openedDatabase);
+      await _ensureEditionColumns(openedDatabase);
+      await _repairAttachmentPaths(openedDatabase);
 
-_database = openedDatabase;
-return openedDatabase;
+      _database = openedDatabase;
+      return openedDatabase;
     } catch (_) {
       if (openedDatabase != null) await openedDatabase.close();
       _databaseFuture = null;
@@ -191,102 +184,107 @@ return openedDatabase;
     }
   }
 
-Future<void> _repairAttachmentPaths(Database db) async {
-  final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
-  final assets = manifest.listAssets().toList(growable: false);
+  Future<void> _repairAttachmentPaths(Database db) async {
+    final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
+    final assets = manifest.listAssets().toList(growable: false);
 
-  String? findAttachment({
-    required String? catalogId,
-    required String directory,
-    required Set<String> extensions,
-  }) {
-    final id = catalogId?.trim().toUpperCase();
+    String? findAttachment({
+      required String? catalogId,
+      required String directory,
+      required Set<String> extensions,
+    }) {
+      final id = catalogId?.trim().toUpperCase();
 
-    if (id == null || id.isEmpty) {
-      return null;
+      if (id == null || id.isEmpty) return null;
+
+      final prefix = '$directory/';
+
+      final matches = assets.where((assetPath) {
+        if (!assetPath.startsWith(prefix)) return false;
+
+        final fileName = assetPath.substring(prefix.length);
+        if (fileName.contains('/')) return false;
+
+        final dotIndex = fileName.lastIndexOf('.');
+        if (dotIndex <= 0) return false;
+
+        final name = fileName.substring(0, dotIndex).toUpperCase();
+        final extension = fileName.substring(dotIndex).toLowerCase();
+
+        return name == id && extensions.contains(extension);
+      }).toList();
+
+      if (matches.isEmpty) return null;
+
+      matches.sort();
+      return matches.first;
     }
 
-    final prefix = '$directory/';
-
-    final matches = assets.where((assetPath) {
-      if (!assetPath.startsWith(prefix)) {
-return false;
-      }
-
-      final fileName = assetPath.substring(prefix.length);
-
-      if (fileName.contains('/')) {
-return false;
-      }
-
-      final dotIndex = fileName.lastIndexOf('.');
-
-      if (dotIndex <= 0) {
-return false;
-      }
-
-      final name = fileName.substring(0, dotIndex).toUpperCase();
-      final extension = fileName.substring(dotIndex).toLowerCase();
-
-      return name == id && extensions.contains(extension);
-    }).toList();
-
-    if (matches.isEmpty) {
-      return null;
-    }
-
-    matches.sort();
-    return matches.first;
-  }
-
-  final rows = await db.query(
-    'editions',
-    columns: ['id', 'catalog_id'],
-  );
-
-  for (final row in rows) {
-    final editionId = row['id'] as String;
-    final catalogId = row['catalog_id'] as String?;
-
-    final pdfPath = findAttachment(
-      catalogId: catalogId,
-      directory: 'assets/Attachments/TEXT',
-      extensions: {'.pdf'},
+    final rows = await db.query(
+      'editions',
+      columns: ['id', 'catalog_id'],
     );
 
-    final audioPath = findAttachment(
-      catalogId: catalogId,
-      directory: 'assets/Attachments/AUDIOBOOK',
-      extensions: {
-'.mp3',
-'.m4a',
-'.opus',
-'.ogg',
-'.wav',
-      },
-    );
+    for (final row in rows) {
+      final editionId = row['id'] as String;
+      final catalogId = row['catalog_id'] as String?;
 
-    final values = <String, Object?>{};
-
-    if (pdfPath != null) {
-      values['pdf_asset_path'] = pdfPath;
-      values['pdf_remote_id'] = null;
-    }
-
-    if (audioPath != null) {
-      values['audiobook_asset_path'] = audioPath;
-    }
-
-    if (values.isNotEmpty) {
-      await db.update(
-'editions',
-values,
-where: 'id = ?',
-whereArgs: [editionId],
+      final textPath = findAttachment(
+        catalogId: catalogId,
+        directory: 'assets/Attachments/TEXT',
+        extensions: {
+          '.pdf',
+          '.doc',
+          '.docx',
+          '.epub',
+          '.djvu',
+          '.djv',
+        },
       );
+
+      final pdfPath = findAttachment(
+        catalogId: catalogId,
+        directory: 'assets/Attachments/TEXT',
+        extensions: {'.pdf'},
+      );
+
+      final audioPath = findAttachment(
+        catalogId: catalogId,
+        directory: 'assets/Attachments/AUDIOBOOK',
+        extensions: {
+          '.mp3',
+          '.m4a',
+          '.opus',
+          '.ogg',
+          '.wav',
+        },
+      );
+
+      final values = <String, Object?>{};
+
+      if (textPath != null) {
+        values['text_asset_path'] = textPath;
+      }
+
+      if (pdfPath != null) {
+        values['pdf_asset_path'] = pdfPath;
+        values['pdf_remote_id'] = null;
+      }
+
+      if (audioPath != null) {
+        values['audiobook_asset_path'] = audioPath;
+      }
+
+      if (values.isNotEmpty) {
+        await db.update(
+          'editions',
+          values,
+          where: 'id = ?',
+          whereArgs: [editionId],
+        );
+      }
     }
   }
-}
 
   Future<void> _createSchema(Database db, int version) async {
     await db.execute('''
@@ -324,6 +322,7 @@ whereArgs: [editionId],
         summary_text TEXT,
         subjects TEXT,
         audiobook_asset_path TEXT,
+        text_asset_path TEXT,
         FOREIGN KEY(work_id) REFERENCES works(id),
         FOREIGN KEY(language_code) REFERENCES languages(code)
       )
@@ -357,6 +356,7 @@ whereArgs: [editionId],
   Future<void> _ensureEditionColumns(DatabaseExecutor db) async {
     final info = await db.rawQuery('PRAGMA table_info(editions)');
     final existing = info.map((row) => row['name'] as String).toSet();
+
     const columns = <String, String>{
       'catalog_id': 'TEXT',
       'cover_image_path': 'TEXT',
@@ -366,17 +366,18 @@ whereArgs: [editionId],
       'subjects': 'TEXT',
       'hashtags': 'TEXT',
       'audiobook_asset_path': 'TEXT',
+      'text_asset_path': 'TEXT',
     };
 
     for (final entry in columns.entries) {
       if (existing.contains(entry.key)) continue;
+
       await db.execute(
         'ALTER TABLE editions ADD COLUMN ${entry.key} ${entry.value}',
       );
     }
   }
-
-  String _catalogId(String languageCode, int number) {
+    String _catalogId(String languageCode, int number) {
     final prefix = _languagePrefixes[languageCode];
     if (prefix == null) {
       throw StateError(
@@ -429,13 +430,17 @@ whereArgs: [editionId],
       if (number < 1 || number > 9999) {
         throw StateError('Catalog ID number is out of range: $current');
       }
+
       parsedRows.add((
         id: internalId,
         languageCode: languageCode,
         number: number,
       ));
+
       final previousMaximum = maximumByLanguage[languageCode] ?? 0;
-      if (number > previousMaximum) maximumByLanguage[languageCode] = number;
+      if (number > previousMaximum) {
+        maximumByLanguage[languageCode] = number;
+      }
     }
 
     final assignedNumbers = <String, Set<int>>{};
@@ -447,29 +452,35 @@ whereArgs: [editionId],
         row.languageCode,
         () => <int>{},
       );
+
       var number = row.number;
       if (used.contains(number)) {
         number = (nextNumbers[row.languageCode] ?? 0) + 1;
         while (used.contains(number)) {
           number++;
         }
+
         if (number > 9999) {
           throw StateError(
             'No four-digit catalog ID remains for ${row.languageCode}.',
           );
         }
+
         nextNumbers[row.languageCode] = number;
       }
+
       used.add(number);
       updates.add(MapEntry(row.id, _catalogId(row.languageCode, number)));
     }
 
     if (updates.isEmpty) return;
+
     await db.update(
       'editions',
       {'catalog_id': null},
       where: 'catalog_id IS NOT NULL',
     );
+
     for (final update in updates) {
       await db.update(
         'editions',
@@ -486,11 +497,13 @@ whereArgs: [editionId],
       columns: ['id', 'language_code', 'catalog_id'],
       orderBy: 'language_code ASC, id ASC',
     );
+
     final nextNumbers = <String, int>{};
 
     for (final row in rows) {
       final languageCode = row['language_code'] as String;
       final prefix = _languagePrefixes[languageCode];
+
       if (prefix == null) {
         throw StateError(
           'No catalog ID prefix configured for language: $languageCode',
@@ -502,6 +515,7 @@ whereArgs: [editionId],
 
       final pattern = RegExp('^${RegExp.escape(prefix)}(\\d{4})\$');
       final match = pattern.firstMatch(current);
+
       if (match == null) {
         throw StateError(
           'Invalid catalog ID "$current" for language $languageCode. '
@@ -530,30 +544,31 @@ whereArgs: [editionId],
         where: 'id = ? AND (catalog_id IS NULL OR TRIM(catalog_id) = ?)',
         whereArgs: [internalId, ''],
       );
+
       nextNumbers[languageCode] = nextNumber;
     }
   }
 
   // ignore: unused_element
-Future<void> _seedCatalog(Database db) async {
-     final decoded = jsonDecode(
+  Future<void> _seedCatalog(Database db) async {
+    final decoded = jsonDecode(
       await rootBundle.loadString('assets/data/catalog_seed.json'),
     ) as Map<String, dynamic>;
+
     final records = (decoded['records'] as List<dynamic>)
         .cast<Map<String, dynamic>>();
 
-    // Load the supplementary bibliography records.
     final additionsDecoded = jsonDecode(
       await rootBundle.loadString('assets/data/catalog_additions.json'),
     ) as Map<String, dynamic>;
+
     final additions = (additionsDecoded['records'] as List<dynamic>)
         .cast<Map<String, dynamic>>();
+
     records.addAll(additions);
 
-    // Identify every edition of the memoir from its Persian title.
-    // This deliberately uses contains() so explanatory prefixes/suffixes
-    // and multiple editions in the same language are included.
     final memoirEditionIds = <String, List<String>>{};
+
     for (final row in records) {
       final persianTitle = (row['persianTitle'] as String? ?? '').trim();
       if (!persianTitle.contains('خون دلی که لعل شد')) continue;
@@ -573,6 +588,7 @@ Future<void> _seedCatalog(Database db) async {
 
         final workId = row['workId'] as String;
         final persianTitle = row['persianTitle'] as String?;
+
         if (!workTitles.containsKey(workId) ||
             ((workTitles[workId] == null ||
                     workTitles[workId]!.trim().isEmpty) &&
@@ -647,17 +663,17 @@ Future<void> _seedCatalog(Database db) async {
       await _assignMissingCatalogIds(txn);
 
       final pdfAssetOverrides = <String, String>{
-  'sw-edition-438823b46176':
-      'assets/Attachments/TEXT/SW0007.PDF',
-  'ha-edition-46aa3f372ccf':
-      'assets/Attachments/TEXT/HA0002.PDF',
-  'ps-edition-d06bc92ca25f':
-      'assets/Attachments/TEXT/PS0004.PDF',
-  'ku-sor-edition-2df82ba222a8':
-      'assets/Attachments/TEXT/KS0002.PDF',
-  'en-edition-2687e35a5d30':
-      'assets/Attachments/TEXT/EN0006.PDF',
-};
+        'sw-edition-438823b46176':
+            'assets/Attachments/TEXT/SW0007.PDF',
+        'ha-edition-46aa3f372ccf':
+            'assets/Attachments/TEXT/HA0002.PDF',
+        'ps-edition-d06bc92ca25f':
+            'assets/Attachments/TEXT/PS0004.PDF',
+        'ku-sor-edition-2df82ba222a8':
+            'assets/Attachments/TEXT/KS0002.PDF',
+        'en-edition-2687e35a5d30':
+            'assets/Attachments/TEXT/EN0006.PDF',
+      };
 
       for (final entry in pdfAssetOverrides.entries) {
         await txn.update(
@@ -675,11 +691,6 @@ Future<void> _seedCatalog(Database db) async {
         whereArgs: ['kk-edition-0bd1e20551b9'],
       );
 
-      // Attach reviewed memoir summaries to every matching edition.
-      // Existing non-empty summaries are preserved. Matching editions are
-      // discovered from the Persian title above, so all editions in a
-      // language (including the five Azerbaijani and two Swahili editions)
-      // are covered without hard-coding individual edition IDs.
       final memoirSummaries = <String, String>{
         'ar': arabicMemoirSummary,
         'az': azerbaijaniMemoirSummary,
@@ -707,6 +718,7 @@ Future<void> _seedCatalog(Database db) async {
       for (final entry in memoirSummaries.entries) {
         final languageCode = entry.key;
         final summary = entry.value;
+
         for (final editionId
             in memoirEditionIds[languageCode] ?? const <String>[]) {
           await txn.update(
@@ -721,9 +733,6 @@ Future<void> _seedCatalog(Database db) async {
         }
       }
 
-      // Correct the Turkish edition metadata and attach its Turkish summary.
-      // The publisher must remain FETA; it was merged into the Persian title
-      // in the original seed data.
       await txn.update(
         'works',
         {'persian_title': 'خون دلی که لعل شد'},
@@ -753,6 +762,7 @@ Future<void> _seedCatalog(Database db) async {
           await db.rawQuery('SELECT COUNT(*) FROM editions'),
         ) ??
         0;
+
     if (seeded < records.length) {
       throw StateError(
         'Catalog seed incomplete: expected at least ${records.length}, loaded $seeded.',
@@ -762,21 +772,24 @@ Future<void> _seedCatalog(Database db) async {
     final missingIds = Sqflite.firstIntValue(
           await db.rawQuery(
             'SELECT COUNT(*) FROM editions '
-            'WHERE catalog_id IS NULL OR TRIM(catalog_id) = ?',[''],
+            'WHERE catalog_id IS NULL OR TRIM(catalog_id) = ?',
+            [''],
           ),
         ) ??
         0;
+
     if (missingIds > 0) {
       throw StateError(
         'Catalog ID assignment incomplete: $missingIds editions have no catalog ID.',
       );
     }
   }
-
-  Future<List<Book>> getBooks({
+    Future<List<Book>> getBooks({
     String query = '',
     String? languageCode,
     String? publicationPlace,
+    bool hasText = false,
+    bool hasAudio = false,
   }) async {
     final db = await database;
     final conditions = <String>[];
@@ -784,6 +797,7 @@ Future<void> _seedCatalog(Database db) async {
 
     if (query.trim().isNotEmpty) {
       final pattern = '%${query.trim()}%';
+
       conditions.add('''
         (
           e.catalog_id LIKE ? OR e.title LIKE ? OR
@@ -793,6 +807,7 @@ Future<void> _seedCatalog(Database db) async {
           CAST(e.publication_year AS TEXT) LIKE ?
         )
       ''');
+
       args.addAll(List<Object?>.filled(12, pattern));
     }
 
@@ -800,12 +815,28 @@ Future<void> _seedCatalog(Database db) async {
       conditions.add('e.language_code = ?');
       args.add(languageCode);
     }
+
     if (publicationPlace != null && publicationPlace.isNotEmpty) {
       conditions.add('e.publication_place = ?');
       args.add(publicationPlace);
     }
 
-    final where = conditions.isEmpty ? '' : 'WHERE ${conditions.join(' AND ')}';
+    if (hasText) {
+      conditions.add(
+        "e.text_asset_path IS NOT NULL AND TRIM(e.text_asset_path) <> ''",
+      );
+    }
+
+    if (hasAudio) {
+      conditions.add(
+        "e.audiobook_asset_path IS NOT NULL AND TRIM(e.audiobook_asset_path) <> ''",
+      );
+    }
+
+    final where = conditions.isEmpty
+        ? ''
+        : 'WHERE ${conditions.join(' AND ')}';
+
     final rows = await db.rawQuery('''
       SELECT e.*, w.persian_title, l.name AS language_name
       FROM editions e
@@ -826,6 +857,8 @@ Future<void> _seedCatalog(Database db) async {
     String years = '',
     String subjects = '',
     String keywords = '',
+    bool hasText = false,
+    bool hasAudio = false,
   }) async {
     final db = await database;
     final conditions = <String>[];
@@ -838,6 +871,7 @@ Future<void> _seedCatalog(Database db) async {
     }) {
       final normalized = value.trim();
       if (normalized.isEmpty) return;
+
       if (alternateColumn == null) {
         conditions.add('$column LIKE ?');
         args.add('%$normalized%');
@@ -851,7 +885,10 @@ Future<void> _seedCatalog(Database db) async {
 
     final creator = authors.trim();
     if (creator.isNotEmpty) {
-      conditions.add('(e.author LIKE ? OR e.translator LIKE ? OR e.editor LIKE ?)');
+      conditions.add(
+        '(e.author LIKE ? OR e.translator LIKE ? OR e.editor LIKE ?)',
+      );
+
       final pattern = '%$creator%';
       args.addAll([pattern, pattern, pattern]);
     }
@@ -859,9 +896,6 @@ Future<void> _seedCatalog(Database db) async {
     addCondition('e.publisher', publisher);
     addCondition('e.publication_place', publicationPlace);
 
-    // Subjects are free-form metadata, not a fixed vocabulary.
-    // Accept one or several search terms separated by comma, semicolon,
-    // pipe, or newline, and match any term anywhere in the stored field.
     final subjectTerms = subjects
         .split(RegExp(r'[,;|\n]+'))
         .map((term) => term.trim())
@@ -870,43 +904,56 @@ Future<void> _seedCatalog(Database db) async {
 
     if (subjectTerms.isNotEmpty) {
       final subjectConditions = <String>[];
+
       for (final term in subjectTerms) {
         subjectConditions.add(
           "instr(lower(coalesce(e.subjects, '')), lower(?)) > 0",
         );
         args.add(term);
       }
-      conditions.add('(' + subjectConditions.join(' OR ') + ')');
-    }
-final keywordTerms = keywords
-    .split(RegExp(r'[,;|\n]+'))
-    .map((term) => term.trim())
-    .where((term) => term.isNotEmpty)
-    .toList(growable: false);
 
-if (keywordTerms.isNotEmpty) {
-  final keywordConditions = <String>[];
-  for (final term in keywordTerms) {
-    keywordConditions.add(
-      "instr(lower(coalesce(e.hashtags, '')), lower(?)) > 0",
-    );
-    args.add(term);
-  }
-  conditions.add('(' + keywordConditions.join(' OR ') + ')');
-}
+      conditions.add('(${subjectConditions.join(' OR ')})');
+    }
+
+    final keywordTerms = keywords
+        .split(RegExp(r'[,;|\n]+'))
+        .map((term) => term.trim())
+        .where((term) => term.isNotEmpty)
+        .toList(growable: false);
+
+    if (keywordTerms.isNotEmpty) {
+      final keywordConditions = <String>[];
+
+      for (final term in keywordTerms) {
+        keywordConditions.add(
+          "instr(lower(coalesce(e.hashtags, '')), lower(?)) > 0",
+        );
+        args.add(term);
+      }
+
+      conditions.add('(${keywordConditions.join(' OR ')})');
+    }
+
     final yearQuery = years.trim();
+
     if (yearQuery.isNotEmpty) {
-      final range = RegExp(r'^(\d{1,4})\s*-\s*(\d{1,4})$').firstMatch(yearQuery);
+      final range = RegExp(
+        r'^(\d{1,4})\s*-\s*(\d{1,4})$',
+      ).firstMatch(yearQuery);
+
       if (range != null) {
         final first = int.parse(range.group(1)!);
         final second = int.parse(range.group(2)!);
+
         conditions.add('e.publication_year BETWEEN ? AND ?');
+
         args.addAll([
           first < second ? first : second,
           first > second ? first : second,
         ]);
       } else {
         final year = int.tryParse(yearQuery);
+
         if (year != null) {
           conditions.add('e.publication_year = ?');
           args.add(year);
@@ -917,7 +964,22 @@ if (keywordTerms.isNotEmpty) {
       }
     }
 
-    final where = conditions.isEmpty ? '' : 'WHERE ${conditions.join(' AND ')}';
+    if (hasText) {
+      conditions.add(
+        "e.text_asset_path IS NOT NULL AND TRIM(e.text_asset_path) <> ''",
+      );
+    }
+
+    if (hasAudio) {
+      conditions.add(
+        "e.audiobook_asset_path IS NOT NULL AND TRIM(e.audiobook_asset_path) <> ''",
+      );
+    }
+
+    final where = conditions.isEmpty
+        ? ''
+        : 'WHERE ${conditions.join(' AND ')}';
+
     final rows = await db.rawQuery('''
       SELECT e.*, w.persian_title, l.name AS language_name
       FROM editions e
@@ -932,6 +994,7 @@ if (keywordTerms.isNotEmpty) {
 
   Future<List<Map<String, Object?>>> getPublicationPlaces() async {
     final db = await database;
+
     return db.rawQuery('''
       SELECT e.publication_place AS place,
              COUNT(e.id) AS edition_count,
@@ -946,6 +1009,7 @@ if (keywordTerms.isNotEmpty) {
 
   Future<void> updateBookSummary(String bookId, String? summary) async {
     final db = await database;
+
     await db.update(
       'editions',
       {
@@ -959,6 +1023,7 @@ if (keywordTerms.isNotEmpty) {
 
   Future<Book?> getBook(String bookId) async {
     final db = await database;
+
     final rows = await db.rawQuery('''
       SELECT e.*, w.persian_title, l.name AS language_name
       FROM editions e
@@ -973,6 +1038,7 @@ if (keywordTerms.isNotEmpty) {
 
   Future<List<Map<String, String>>> getLanguages() async {
     final db = await database;
+
     final rows = await db.rawQuery('''
       SELECT l.code, l.name, COUNT(e.id) AS edition_count
       FROM languages l
