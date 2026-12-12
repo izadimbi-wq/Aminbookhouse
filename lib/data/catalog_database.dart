@@ -5,7 +5,6 @@ import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 import 'catalog_windows_sync.dart';
 import '../models/book.dart';
-import '../models/advanced_search_query.dart';
 import '../services/pdf_source.dart';
 import 'translations/german_memoir_summary.dart';
 import 'translations/arabic_memoir_summary.dart';
