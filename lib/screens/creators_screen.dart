@@ -2,7 +2,6 @@
 import 'package:flutter/material.dart';
 
 import '../data/catalog_database.dart';
-import '../models/book.dart';
 import 'catalog_screen.dart';
 
 class CreatorsScreen extends StatefulWidget {
