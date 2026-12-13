@@ -1,7 +1,8 @@
-
 import 'package:flutter/material.dart';
 
 import '../data/catalog_database.dart';
+import '../data/advanced_search_engine.dart';
+import '../models/advanced_search_query.dart';
 import '../models/book.dart';
 import 'book_detail_screen.dart';
 
@@ -13,176 +14,427 @@ class AdvancedSearchScreen extends StatefulWidget {
       _AdvancedSearchScreenState();
 }
 
-class _AdvancedSearchScreenState extends State<AdvancedSearchScreen> {
-  final TextEditingController _query = TextEditingController();
+class _SearchRow {
+  SearchField field = SearchField.title;
+  SearchOperator operator = SearchOperator.contains;
+  final TextEditingController value = TextEditingController();
+  final TextEditingController secondValue = TextEditingController();
 
-  String _selectedField = 'title';
+  void dispose() {
+    value.dispose();
+    secondValue.dispose();
+  }
+}
+
+class _AdvancedSearchScreenState
+    extends State<AdvancedSearchScreen> {
+  final List<_SearchRow> _rows = [_SearchRow()];
+
+  BooleanOperator _booleanOperator = BooleanOperator.and;
+  bool _negated = false;
   bool _hasText = false;
   bool _hasAudio = false;
-  Future<List<Book>>? _results;
-  String? _searchMessage;
 
-  static const Map<String, String> _fields = {
-    'title': 'Title',
-    'authors': 'Author / Translator / Editor',
-    'publisher': 'Publisher',
-    'place': 'Publication Place',
-    'years': 'Publication Year',
-    'subjects': 'Subjects',
-    'keywords': 'Keywords',
-    'language': 'Language',
+  Future<List<Book>>? _results;
+  String? _error;
+
+  static const Map<SearchField, String> _fields = {
+    SearchField.title: 'Title',
+    SearchField.persianTitle: 'Persian Title',
+    SearchField.catalogId: 'Book ID',
+    SearchField.author: 'Author',
+    SearchField.translator: 'Translator',
+    SearchField.editor: 'Editor',
+    SearchField.publisher: 'Publisher',
+    SearchField.publicationPlace: 'Publication Place',
+    SearchField.publicationYear: 'Publication Year',
+    SearchField.language: 'Language',
+    SearchField.languageCode: 'Language Code',
+    SearchField.subjects: 'Subjects',
+    SearchField.keywords: 'Keywords',
   };
 
-  Future<void> _search() async {
-    final value = _query.text.trim();
-
-    if (value.isEmpty) {
-      setState(() {
-        _results = null;
-        _searchMessage = 'Enter a search term first.';
-      });
-      return;
+  List<SearchOperator> _operators(SearchField field) {
+    if (field == SearchField.publicationYear) {
+      return [
+        SearchOperator.equals,
+        SearchOperator.greaterThan,
+        SearchOperator.greaterThanOrEqual,
+        SearchOperator.lessThan,
+        SearchOperator.lessThanOrEqual,
+        SearchOperator.between,
+        SearchOperator.isEmpty,
+        SearchOperator.isNotEmpty,
+      ];
     }
 
-    setState(() {
-      _searchMessage = null;
-      _results = null;
-    });
+    return [
+      SearchOperator.contains,
+      SearchOperator.equals,
+      SearchOperator.startsWith,
+      SearchOperator.endsWith,
+      SearchOperator.doesNotContain,
+      SearchOperator.isEmpty,
+      SearchOperator.isNotEmpty,
+    ];
+  }
 
-    try {
-      Future<List<Book>> searchFuture;
-
-      switch (_selectedField) {
-        case 'title':
-          searchFuture = CatalogDatabase.instance.advancedSearch(
-            hasText: _hasText,
-            hasAudio: _hasAudio,
-            title: value,
-          );
-          break;
-
-        case 'authors':
-          searchFuture = CatalogDatabase.instance.advancedSearch(
-            hasText: _hasText,
-            hasAudio: _hasAudio,
-            authors: value,
-          );
-          break;
-
-        case 'publisher':
-          searchFuture = CatalogDatabase.instance.advancedSearch(
-            hasText: _hasText,
-            hasAudio: _hasAudio,
-            publisher: value,
-          );
-          break;
-
-        case 'place':
-          searchFuture = CatalogDatabase.instance.advancedSearch(
-            hasText: _hasText,
-            hasAudio: _hasAudio,
-            publicationPlace: value,
-          );
-          break;
-
-        case 'years':
-          searchFuture = CatalogDatabase.instance.advancedSearch(
-            hasText: _hasText,
-            hasAudio: _hasAudio,
-            years: value,
-          );
-          break;
-
-        case 'subjects':
-          searchFuture = CatalogDatabase.instance.advancedSearch(
-            hasText: _hasText,
-            hasAudio: _hasAudio,
-            subjects: value,
-          );
-          break;
-
-        case 'keywords':
-          searchFuture = CatalogDatabase.instance.advancedSearch(
-            hasText: _hasText,
-            hasAudio: _hasAudio,
-            keywords: value,
-          );
-          break;
-
-        case 'language':
-          searchFuture = _searchLanguage(value);
-          break;
-
-        default:
-          searchFuture = CatalogDatabase.instance.advancedSearch(
-            hasText: _hasText,
-            hasAudio: _hasAudio,
-            title: value,
-          );
-      }
-
-      setState(() {
-        _results = searchFuture;
-      });
-    } catch (error) {
-      setState(() {
-        _searchMessage = 'Search could not be completed: $error';
-      });
+  String _operatorLabel(SearchOperator operator) {
+    switch (operator) {
+      case SearchOperator.contains:
+        return 'Contains';
+      case SearchOperator.equals:
+        return 'Equals';
+      case SearchOperator.startsWith:
+        return 'Starts with';
+      case SearchOperator.endsWith:
+        return 'Ends with';
+      case SearchOperator.doesNotContain:
+        return 'Does not contain';
+      case SearchOperator.isEmpty:
+        return 'Is empty';
+      case SearchOperator.isNotEmpty:
+        return 'Is not empty';
+      case SearchOperator.greaterThan:
+        return 'Greater than';
+      case SearchOperator.greaterThanOrEqual:
+        return 'At least';
+      case SearchOperator.lessThan:
+        return 'Less than';
+      case SearchOperator.lessThanOrEqual:
+        return 'At most';
+      case SearchOperator.between:
+        return 'Between';
     }
   }
 
-  Future<List<Book>> _searchLanguage(String value) async {
-    final languages = await CatalogDatabase.instance.getLanguages();
-    final term = value.toLowerCase();
+  void _addRow() {
+    setState(() {
+      _rows.add(_SearchRow());
+      _results = null;
+      _error = null;
+    });
+  }
 
-    final matches = languages.where((language) {
-      final name = (language['name'] ?? '').toLowerCase();
-      final code = (language['code'] ?? '').toLowerCase();
+  void _removeRow(int index) {
+    if (_rows.length == 1) return;
 
-      return name == term || code == term;
-    }).toList();
-
-    if (matches.isEmpty) {
-      final partialMatches = languages.where((language) {
-        final name = (language['name'] ?? '').toLowerCase();
-        final code = (language['code'] ?? '').toLowerCase();
-
-        return name.contains(term) || code.contains(term);
-      }).toList();
-
-      if (partialMatches.length != 1) {
-        throw StateError(
-          partialMatches.isEmpty
-              ? 'No language matched this search.'
-              : 'More than one language matched. Enter the full language name or code.',
-        );
-      }
-
-      matches.add(partialMatches.first);
-    }
-
-    return CatalogDatabase.instance.getBooks(
-      languageCode: matches.first['code'],
-      hasText: _hasText,
-      hasAudio: _hasAudio,
-    );
+    setState(() {
+      _rows.removeAt(index).dispose();
+      _results = null;
+      _error = null;
+    });
   }
 
   void _clear() {
-    _query.clear();
+    for (final row in _rows) {
+      row.dispose();
+    }
 
     setState(() {
-      _selectedField = 'title';
+      _rows
+        ..clear()
+        ..add(_SearchRow());
+
+      _booleanOperator = BooleanOperator.and;
+      _negated = false;
       _hasText = false;
       _hasAudio = false;
       _results = null;
-      _searchMessage = null;
+      _error = null;
     });
+  }
+
+  Future<void> _search() async {
+    final expressions = <SearchExpression>[];
+
+    for (final row in _rows) {
+      final noValue =
+          row.operator == SearchOperator.isEmpty ||
+          row.operator == SearchOperator.isNotEmpty;
+
+      final first = row.value.text.trim();
+      final second = row.secondValue.text.trim();
+
+      if (!noValue && first.isEmpty) {
+        setState(() {
+          _error = 'Please complete all search conditions.';
+          _results = null;
+        });
+        return;
+      }
+
+      if (row.operator == SearchOperator.between &&
+          second.isEmpty) {
+        setState(() {
+          _error = 'Please enter both year values.';
+          _results = null;
+        });
+        return;
+      }
+
+      expressions.add(
+        SearchCondition(
+          field: row.field,
+          operator: row.operator,
+          value: first,
+          secondValue: second.isEmpty ? null : second,
+        ),
+      );
+    }
+
+    if (_hasText) {
+      expressions.add(
+        const SearchCondition(
+          field: SearchField.textAttachment,
+          operator: SearchOperator.isNotEmpty,
+        ),
+      );
+    }
+
+    if (_hasAudio) {
+      expressions.add(
+        const SearchCondition(
+          field: SearchField.audioAttachment,
+          operator: SearchOperator.isNotEmpty,
+        ),
+      );
+    }
+
+    if (_negated) {
+      final group = SearchGroup(
+        expressions: expressions,
+        operator: _booleanOperator,
+      );
+
+      expressions
+        ..clear()
+        ..add(
+          SearchGroup(
+            expressions: [group],
+            negated: true,
+          ),
+        );
+    }
+
+    final query = AdvancedSearchQuery(
+      root: SearchGroup(
+        expressions: expressions,
+        operator: _negated
+            ? BooleanOperator.and
+            : _booleanOperator,
+      ),
+    );
+
+    setState(() {
+      _error = null;
+      _results = AdvancedSearchEngine.search(query);
+    });
+  }
+
+  Widget _buildCondition(_SearchRow row, int index) {
+    final operators = _operators(row.field);
+
+    if (!operators.contains(row.operator)) {
+      row.operator = operators.first;
+    }
+
+    final noValue =
+        row.operator == SearchOperator.isEmpty ||
+        row.operator == SearchOperator.isNotEmpty;
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Condition ${index + 1}',
+                    style: Theme.of(context)
+                        .textTheme.titleSmall,
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Remove condition',
+                  onPressed: _rows.length == 1
+                      ? null
+                      : () => _removeRow(index),
+                  icon: const Icon(Icons.delete_outline),
+                ),
+              ],
+            ),
+            DropdownButtonFormField<SearchField>(
+              initialValue: row.field,
+              isExpanded: true,
+              decoration: const InputDecoration(
+                labelText: 'Search field',
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
+              items: _fields.entries.map((entry) {
+                return DropdownMenuItem(
+                  value: entry.key,
+                  child: Text(entry.value),
+                );
+              }).toList(),
+              onChanged: (value) {
+                if (value == null) return;
+
+                setState(() {
+                  row.field = value;
+                  row.operator = _operators(value).first;
+                  _results = null;
+                });
+              },
+            ),
+            const SizedBox(height: 10),
+            DropdownButtonFormField<SearchOperator>(
+              initialValue: row.operator,
+              isExpanded: true,
+              decoration: const InputDecoration(
+                labelText: 'Operator',
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
+              items: operators.map((operator) {
+                return DropdownMenuItem(
+                  value: operator,
+                  child: Text(_operatorLabel(operator)),
+                );
+              }).toList(),
+              onChanged: (value) {
+                if (value == null) return;
+                setState(() {
+                  row.operator = value;
+                  _results = null;
+                });
+              },
+            ),
+            if (!noValue) ...[
+              const SizedBox(height: 10),
+              TextField(
+                controller: row.value,
+                decoration: InputDecoration(
+                  labelText: row.operator ==
+                          SearchOperator.between
+                      ? 'First value'
+                      : 'Search value',
+                  border: const OutlineInputBorder(),
+                  isDense: true,
+                ),
+              ),
+              if (row.operator == SearchOperator.between) ...[
+                const SizedBox(height: 10),
+                TextField(
+                  controller: row.secondValue,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'Second value',
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                ),
+              ],
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildResults() {
+    return FutureBuilder<List<Book>>(
+      future: _results,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState ==
+            ConnectionState.waiting) {
+          return const Center(
+            child: CircularProgressIndicator(),
+          );
+        }
+
+        if (snapshot.hasError) {
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(
+                'Search error: ${snapshot.error}',
+                textAlign: TextAlign.center,
+              ),
+            ),
+          );
+        }
+
+        final books = snapshot.data ?? const <Book>[];
+
+        return Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Text(
+                '${books.length} ${books.length == 1 ? 'result' : 'results'} found',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ),
+            Expanded(
+              child: books.isEmpty
+                  ? const Center(
+                      child: Text('No matching records found.'),
+                    )
+                  : ListView.separated(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                      ),
+                      itemCount: books.length,
+                      separatorBuilder: (_, __) =>
+                          const SizedBox(height: 5),
+                      itemBuilder: (context, index) {
+                        final book = books[index];
+
+                        return Card(
+                          child: ListTile(
+                            leading: const Icon(
+                              Icons.menu_book_outlined,
+                            ),
+                            title: Text(
+                              book.title,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            subtitle: Text(
+                              '${book.language ?? 'Unknown'}'
+                              ' · ${book.author ?? book.translator ?? ''}',
+                              maxLines: 2,
+                            ),
+                            onTap: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) =>
+                                      BookDetailScreen(book: book),
+                                ),
+                              );
+                            },
+                          ),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   @override
   void dispose() {
-    _query.dispose();
+    for (final row in _rows) {
+      row.dispose();
+    }
     super.dispose();
   }
 
@@ -195,130 +447,87 @@ class _AdvancedSearchScreenState extends State<AdvancedSearchScreen> {
       body: Column(
         children: [
           Expanded(
+            flex: _results == null ? 1 : 5,
             child: ListView(
               padding: const EdgeInsets.all(14),
               children: [
                 Text(
-                  'Select a field and enter your search term.',
+                  'Build a combined bibliographic search.',
                   style: Theme.of(context).textTheme.bodyMedium,
                 ),
-                const SizedBox(height: 16),
-
-                Directionality(
-                  textDirection: TextDirection.ltr,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: _query,
-                          textInputAction: TextInputAction.search,
-                          onSubmitted: (_) => _search(),
-                          decoration: const InputDecoration(
-                            labelText: 'Search term',
-                            hintText: 'Enter your search...',
-                            prefixIcon: Icon(Icons.search),
-                            border: OutlineInputBorder(),
-                            isDense: true,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      SizedBox(
-                        width: 150,
-                        child: DropdownButtonFormField<String>(
-                          initialValue: _selectedField,
-                          isExpanded: true,
-                          decoration: const InputDecoration(
-                            labelText: 'Field',
-                            border: OutlineInputBorder(),
-                            isDense: true,
-                            contentPadding: EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 13,
-                            ),
-                          ),
-                          items: _fields.entries.map((entry) {
-                            return DropdownMenuItem<String>(
-                              value: entry.key,
-                              child: Text(
-                                entry.value,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 12),
-                              ),
-                            );
-                          }).toList(),
-                          onChanged: (value) {
-                            if (value == null) return;
-
-                            setState(() {
-                              _selectedField = value;
-                              _results = null;
-                              _searchMessage = null;
-                            });
-                          },
-                        ),
-                      ),
-                    ],
-                  ),
+                const SizedBox(height: 12),
+                ...List.generate(
+                  _rows.length,
+                  (index) => _buildCondition(_rows[index], index),
                 ),
-
-                const SizedBox(height: 10),
-
-                Row(
-                  children: [
-                    Expanded(
-                      child: CheckboxListTile(
-                        value: _hasText,
-                        onChanged: (value) {
-                          setState(() {
-                            _hasText = value ?? false;
-                          });
-                        },
-                        title: Text(
-                          'TEXT',
-                          style: Theme.of(context).textTheme.bodyMedium,
-                        ),
-                        secondary: Icon(
-                          Icons.description_outlined,
-                          color: Theme.of(context).colorScheme.secondary,
-                          size: 20,
-                        ),
-                        dense: true,
-                        contentPadding: EdgeInsets.zero,
-                        controlAffinity: ListTileControlAffinity.leading,
-                        visualDensity: VisualDensity.compact,
-                      ),
+                OutlinedButton.icon(
+                  onPressed: _addRow,
+                  icon: const Icon(Icons.add),
+                  label: const Text('Add condition'),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<BooleanOperator>(
+                  initialValue: _booleanOperator,
+                  decoration: const InputDecoration(
+                    labelText: 'Combine conditions with',
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                  items: const [
+                    DropdownMenuItem(
+                      value: BooleanOperator.and,
+                      child: Text('AND – all conditions'),
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: CheckboxListTile(
-                        value: _hasAudio,
-                        onChanged: (value) {
-                          setState(() {
-                            _hasAudio = value ?? false;
-                          });
-                        },
-                        title: Text(
-                          'AUDIO',
-                          style: Theme.of(context).textTheme.bodyMedium,
-                        ),
-                        secondary: Icon(
-                          Icons.headphones_outlined,
-                          color: Theme.of(context).colorScheme.secondary,
-                          size: 20,
-                        ),
-                        dense: true,
-                        contentPadding: EdgeInsets.zero,
-                        controlAffinity: ListTileControlAffinity.leading,
-                        visualDensity: VisualDensity.compact,
-                      ),
+                    DropdownMenuItem(
+                      value: BooleanOperator.or,
+                      child: Text('OR – any condition'),
                     ),
                   ],
+                  onChanged: (value) {
+                    if (value == null) return;
+                    setState(() {
+                      _booleanOperator = value;
+                      _results = null;
+                    });
+                  },
                 ),
-
-                const SizedBox(height: 12),
-
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('NOT – negate this search'),
+                  value: _negated,
+                  onChanged: (value) {
+                    setState(() {
+                      _negated = value;
+                      _results = null;
+                    });
+                  },
+                ),
+                const Divider(),
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  title: const Text('TEXT – PDF, Word, EPUB, DjVu'),
+                  value: _hasText,
+                  onChanged: (value) {
+                    setState(() {
+                      _hasText = value ?? false;
+                      _results = null;
+                    });
+                  },
+                ),
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  title: const Text('AUDIO – Audiobook available'),
+                  value: _hasAudio,
+                  onChanged: (value) {
+                    setState(() {
+                      _hasAudio = value ?? false;
+                      _results = null;
+                    });
+                  },
+                ),
+                const SizedBox(height: 8),
                 Row(
                   children: [
                     Expanded(
@@ -336,119 +545,22 @@ class _AdvancedSearchScreenState extends State<AdvancedSearchScreen> {
                     ),
                   ],
                 ),
-
-                if (_searchMessage != null) ...[
-                  const SizedBox(height: 12),
+                if (_error != null) ...[
+                  const SizedBox(height: 10),
                   Text(
-                    _searchMessage!,
+                    _error!,
                     style: TextStyle(
                       color: Theme.of(context).colorScheme.error,
                     ),
                   ),
                 ],
-
-                if (_results != null) ...[
-                  const SizedBox(height: 14),
-                  FutureBuilder<List<Book>>(
-                    future: _results,
-                    builder: (context, snapshot) {
-                      if (snapshot.connectionState ==
-                          ConnectionState.waiting) {
-                        return const LinearProgressIndicator();
-                      }
-
-                      if (snapshot.hasError) {
-                        return Text(
-                          snapshot.error.toString(),
-                          style: TextStyle(
-                            color: Theme.of(context).colorScheme.error,
-                          ),
-                        );
-                      }
-
-                      final count = snapshot.data?.length ?? 0;
-
-                      return Text(
-                        '$count ${count == 1 ? 'result' : 'results'} found',
-                        style: Theme.of(context).textTheme.titleSmall,
-                      );
-                    },
-                  ),
-                ],
               ],
             ),
           ),
-
           if (_results != null)
-            SizedBox(
-              height: MediaQuery.sizeOf(context).height * .48,
-              child: FutureBuilder<List<Book>>(
-                future: _results,
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState ==
-                      ConnectionState.waiting) {
-                    return const Center(
-                      child: CircularProgressIndicator(),
-                    );
-                  }
-
-                  if (snapshot.hasError) {
-                    return Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Text(
-                          snapshot.error.toString(),
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-                    );
-                  }
-
-                  final books = snapshot.data ?? const <Book>[];
-
-                  if (books.isEmpty) {
-                    return const Center(
-                      child: Text('No matching records found.'),
-                    );
-                  }
-
-                  return ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(14, 0, 14, 16),
-                    itemCount: books.length,
-                    separatorBuilder: (_, __) =>
-                        const SizedBox(height: 5),
-                    itemBuilder: (context, index) {
-                      final book = books[index];
-
-                      return Card(
-                        child: ListTile(
-                          dense: true,
-                          leading: const Icon(
-                            Icons.menu_book_outlined,
-                          ),
-                          title: Text(
-                            book.title,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          subtitle: Text(
-                            '${book.language ?? 'Unknown language'} · '
-                            '${book.translator ?? 'No translator listed'}',
-                          ),
-                          onTap: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) =>
-                                    BookDetailScreen(book: book),
-                              ),
-                            );
-                          },
-                        ),
-                      );
-                    },
-                  );
-                },
-              ),
+            Expanded(
+              flex: 4,
+              child: _buildResults(),
             ),
         ],
       ),
