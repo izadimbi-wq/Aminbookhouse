@@ -1,4 +1,5 @@
 
+import 'catalog_database.dart';
 import '../models/book.dart';
 import '../models/advanced_search_query.dart';
 import '../services/pdf_source.dart';
