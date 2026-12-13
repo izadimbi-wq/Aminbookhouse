@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../data/catalog_database.dart';
 import '../data/advanced_search_engine.dart';
 import '../models/advanced_search_query.dart';
 import '../models/book.dart';
