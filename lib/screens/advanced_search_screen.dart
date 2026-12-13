@@ -1,6 +1,8 @@
+
 import 'package:flutter/material.dart';
 
 import '../data/advanced_search_engine.dart';
+import '../l10n/app_strings.dart';
 import '../models/advanced_search_query.dart';
 import '../models/book.dart';
 import 'book_detail_screen.dart';
@@ -25,8 +27,7 @@ class _SearchRow {
   }
 }
 
-class _AdvancedSearchScreenState
-    extends State<AdvancedSearchScreen> {
+class _AdvancedSearchScreenState extends State<AdvancedSearchScreen> {
   final List<_SearchRow> _rows = [_SearchRow()];
 
   BooleanOperator _booleanOperator = BooleanOperator.and;
@@ -37,20 +38,22 @@ class _AdvancedSearchScreenState
   Future<List<Book>>? _results;
   String? _error;
 
+  String _t(String key) => AppStrings.get(context, key);
+
   static const Map<SearchField, String> _fields = {
-    SearchField.title: 'Title',
-    SearchField.persianTitle: 'Persian Title',
-    SearchField.catalogId: 'Book ID',
-    SearchField.author: 'Author',
-    SearchField.translator: 'Translator',
-    SearchField.editor: 'Editor',
-    SearchField.publisher: 'Publisher',
-    SearchField.publicationPlace: 'Publication Place',
-    SearchField.publicationYear: 'Publication Year',
-    SearchField.language: 'Language',
-    SearchField.languageCode: 'Language Code',
-    SearchField.subjects: 'Subjects',
-    SearchField.keywords: 'Keywords',
+    SearchField.title: 'title',
+    SearchField.persianTitle: 'persian_title',
+    SearchField.catalogId: 'book_id',
+    SearchField.author: 'author',
+    SearchField.translator: 'translator',
+    SearchField.editor: 'editor',
+    SearchField.publisher: 'publisher',
+    SearchField.publicationPlace: 'publication_place',
+    SearchField.publicationYear: 'publication_year',
+    SearchField.language: 'language',
+    SearchField.languageCode: 'language_code',
+    SearchField.subjects: 'subjects',
+    SearchField.keywords: 'keywords',
   };
 
   List<SearchOperator> _operators(SearchField field) {
@@ -81,29 +84,29 @@ class _AdvancedSearchScreenState
   String _operatorLabel(SearchOperator operator) {
     switch (operator) {
       case SearchOperator.contains:
-        return 'Contains';
+        return _t('contains');
       case SearchOperator.equals:
-        return 'Equals';
+        return _t('equals');
       case SearchOperator.startsWith:
-        return 'Starts with';
+        return _t('starts_with');
       case SearchOperator.endsWith:
-        return 'Ends with';
+        return _t('ends_with');
       case SearchOperator.doesNotContain:
-        return 'Does not contain';
+        return _t('does_not_contain');
       case SearchOperator.isEmpty:
-        return 'Is empty';
+        return _t('is_empty');
       case SearchOperator.isNotEmpty:
-        return 'Is not empty';
+        return _t('is_not_empty');
       case SearchOperator.greaterThan:
-        return 'Greater than';
+        return _t('greater_than');
       case SearchOperator.greaterThanOrEqual:
-        return 'At least';
+        return _t('at_least');
       case SearchOperator.lessThan:
-        return 'Less than';
+        return _t('less_than');
       case SearchOperator.lessThanOrEqual:
-        return 'At most';
+        return _t('at_most');
       case SearchOperator.between:
-        return 'Between';
+        return _t('between');
     }
   }
 
@@ -157,7 +160,7 @@ class _AdvancedSearchScreenState
 
       if (!noValue && first.isEmpty) {
         setState(() {
-          _error = 'Please complete all search conditions.';
+          _error = _t('complete_conditions');
           _results = null;
         });
         return;
@@ -166,7 +169,7 @@ class _AdvancedSearchScreenState
       if (row.operator == SearchOperator.between &&
           second.isEmpty) {
         setState(() {
-          _error = 'Please enter both year values.';
+          _error = _t('enter_both_years');
           _results = null;
         });
         return;
@@ -253,13 +256,12 @@ class _AdvancedSearchScreenState
               children: [
                 Expanded(
                   child: Text(
-                    'Condition ${index + 1}',
-                    style: Theme.of(context)
-                        .textTheme.titleSmall,
+                    '${_t('condition')} ${index + 1}',
+                    style: Theme.of(context).textTheme.titleSmall,
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Remove condition',
+                  tooltip: _t('remove_condition'),
                   onPressed: _rows.length == 1
                       ? null
                       : () => _removeRow(index),
@@ -270,15 +272,15 @@ class _AdvancedSearchScreenState
             DropdownButtonFormField<SearchField>(
               initialValue: row.field,
               isExpanded: true,
-              decoration: const InputDecoration(
-                labelText: 'Search field',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: _t('search_field'),
+                border: const OutlineInputBorder(),
                 isDense: true,
               ),
               items: _fields.entries.map((entry) {
                 return DropdownMenuItem(
                   value: entry.key,
-                  child: Text(entry.value),
+                  child: Text(_t(entry.value)),
                 );
               }).toList(),
               onChanged: (value) {
@@ -295,9 +297,9 @@ class _AdvancedSearchScreenState
             DropdownButtonFormField<SearchOperator>(
               initialValue: row.operator,
               isExpanded: true,
-              decoration: const InputDecoration(
-                labelText: 'Operator',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: _t('operator'),
+                border: const OutlineInputBorder(),
                 isDense: true,
               ),
               items: operators.map((operator) {
@@ -319,10 +321,9 @@ class _AdvancedSearchScreenState
               TextField(
                 controller: row.value,
                 decoration: InputDecoration(
-                  labelText: row.operator ==
-                          SearchOperator.between
-                      ? 'First value'
-                      : 'Search value',
+                  labelText: row.operator == SearchOperator.between
+                      ? _t('first_value')
+                      : _t('search_value'),
                   border: const OutlineInputBorder(),
                   isDense: true,
                 ),
@@ -332,9 +333,9 @@ class _AdvancedSearchScreenState
                 TextField(
                   controller: row.secondValue,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'Second value',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: _t('second_value'),
+                    border: const OutlineInputBorder(),
                     isDense: true,
                   ),
                 ),
@@ -350,8 +351,7 @@ class _AdvancedSearchScreenState
     return FutureBuilder<List<Book>>(
       future: _results,
       builder: (context, snapshot) {
-        if (snapshot.connectionState ==
-            ConnectionState.waiting) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(
             child: CircularProgressIndicator(),
           );
@@ -362,7 +362,7 @@ class _AdvancedSearchScreenState
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Text(
-                'Search error: ${snapshot.error}',
+                '${_t('search_error')}: ${snapshot.error}',
                 textAlign: TextAlign.center,
               ),
             ),
@@ -376,14 +376,14 @@ class _AdvancedSearchScreenState
             Padding(
               padding: const EdgeInsets.all(12),
               child: Text(
-                '${books.length} ${books.length == 1 ? 'result' : 'results'} found',
+                '${books.length} ${_t(books.length == 1 ? 'result' : 'results')} ${_t('found')}',
                 style: Theme.of(context).textTheme.titleMedium,
               ),
             ),
             Expanded(
               child: books.isEmpty
-                  ? const Center(
-                      child: Text('No matching records found.'),
+                  ? Center(
+                      child: Text(_t('no_matching_records')),
                     )
                   : ListView.separated(
                       padding: const EdgeInsets.symmetric(
@@ -406,7 +406,7 @@ class _AdvancedSearchScreenState
                               overflow: TextOverflow.ellipsis,
                             ),
                             subtitle: Text(
-                              '${book.language ?? 'Unknown'}'
+                              '${book.language ?? _t('unknown')}'
                               ' · ${book.author ?? book.translator ?? ''}',
                               maxLines: 2,
                             ),
@@ -441,7 +441,7 @@ class _AdvancedSearchScreenState
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Advanced Search'),
+        title: Text(_t('advanced_search')),
       ),
       body: Column(
         children: [
@@ -451,7 +451,7 @@ class _AdvancedSearchScreenState
               padding: const EdgeInsets.all(14),
               children: [
                 Text(
-                  'Build a combined bibliographic search.',
+                  _t('build_combined_search'),
                   style: Theme.of(context).textTheme.bodyMedium,
                 ),
                 const SizedBox(height: 12),
@@ -462,24 +462,24 @@ class _AdvancedSearchScreenState
                 OutlinedButton.icon(
                   onPressed: _addRow,
                   icon: const Icon(Icons.add),
-                  label: const Text('Add condition'),
+                  label: Text(_t('add_condition')),
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<BooleanOperator>(
                   initialValue: _booleanOperator,
-                  decoration: const InputDecoration(
-                    labelText: 'Combine conditions with',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: _t('combine_conditions'),
+                    border: const OutlineInputBorder(),
                     isDense: true,
                   ),
-                  items: const [
+                  items: [
                     DropdownMenuItem(
                       value: BooleanOperator.and,
-                      child: Text('AND – all conditions'),
+                      child: Text(_t('and_all')),
                     ),
                     DropdownMenuItem(
                       value: BooleanOperator.or,
-                      child: Text('OR – any condition'),
+                      child: Text(_t('or_any')),
                     ),
                   ],
                   onChanged: (value) {
@@ -492,7 +492,7 @@ class _AdvancedSearchScreenState
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('NOT – negate this search'),
+                  title: Text(_t('not_negate')),
                   value: _negated,
                   onChanged: (value) {
                     setState(() {
@@ -505,7 +505,7 @@ class _AdvancedSearchScreenState
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
                   dense: true,
-                  title: const Text('TEXT – PDF, Word, EPUB, DjVu'),
+                  title: Text(_t('text_attachment')),
                   value: _hasText,
                   onChanged: (value) {
                     setState(() {
@@ -517,7 +517,7 @@ class _AdvancedSearchScreenState
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
                   dense: true,
-                  title: const Text('AUDIO – Audiobook available'),
+                  title: Text(_t('audio_available')),
                   value: _hasAudio,
                   onChanged: (value) {
                     setState(() {
@@ -533,14 +533,14 @@ class _AdvancedSearchScreenState
                       child: FilledButton.icon(
                         onPressed: _search,
                         icon: const Icon(Icons.search),
-                        label: const Text('Search'),
+                        label: Text(_t('search')),
                       ),
                     ),
                     const SizedBox(width: 10),
                     OutlinedButton.icon(
                       onPressed: _clear,
                       icon: const Icon(Icons.clear),
-                      label: const Text('Clear'),
+                      label: Text(_t('clear')),
                     ),
                   ],
                 ),
