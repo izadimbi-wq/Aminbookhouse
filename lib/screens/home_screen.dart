@@ -1,6 +1,8 @@
+
 import 'package:flutter/material.dart';
 
 import '../appearance/appearance_controller.dart';
+import '../appearance/app_language_controller.dart';
 import '../data/catalog_database.dart';
 import '../services/catalog_export_service.dart';
 import '../widgets/category_tile.dart';
@@ -58,6 +60,77 @@ class HomeScreen extends StatelessWidget {
       MaterialPageRoute<void>(
         builder: (_) => const AboutScreen(),
       ),
+    );
+  }
+
+  Future<void> _showLanguagePicker(BuildContext context) async {
+    Navigator.pop(context);
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        return SafeArea(
+          child: AnimatedBuilder(
+            animation: appLanguage,
+            builder: (context, _) {
+              return ListView(
+                shrinkWrap: true,
+                padding: const EdgeInsets.only(
+                  left: 12,
+                  right: 12,
+                  bottom: 16,
+                ),
+                children: [
+                  const Padding(
+                    padding: EdgeInsetsDirectional.fromSTEB(
+                      12, 4, 12, 14,
+                    ),
+                    child: Text(
+                      'Interface Language',
+                      style: TextStyle(
+                        fontSize: 19,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                  ...AppLanguageController.languages.map((language) {
+                    final selected =
+                        appLanguage.languageCode == language.code;
+
+                    return ListTile(
+                      leading: const Icon(Icons.translate),
+                      title: Text(
+                        language.nativeName,
+                        textDirection: language.code == 'ar' ||
+                                language.code == 'ur'
+                            ? TextDirection.rtl
+                            : TextDirection.ltr,
+                      ),
+                      trailing: selected
+                          ? Icon(
+                              Icons.check_circle,
+                              color: Theme.of(context)
+                                  .colorScheme.primary,
+                            )
+                          : null,
+                      selected: selected,
+                      onTap: () async {
+                        await appLanguage.setLanguage(language.code);
+
+                        if (sheetContext.mounted) {
+                          Navigator.pop(sheetContext);
+                        }
+                      },
+                    );
+                  }),
+                ],
+              );
+            },
+          ),
+        );
+      },
     );
   }
 
@@ -307,6 +380,23 @@ class HomeScreen extends StatelessWidget {
                   _openAppearance(context);
                 },
               ),
+
+              // Interface language selection
+              ListTile(
+                leading: const Icon(Icons.translate_outlined),
+                title: const Text('Interface Language'),
+                subtitle: AnimatedBuilder(
+                  animation: appLanguage,
+                  builder: (context, _) {
+                    return Text(
+                      appLanguage.selectedLanguage.nativeName,
+                    );
+                  },
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => _showLanguagePicker(context),
+              ),
+
               ListTile(
                 leading: const Icon(Icons.info_outline),
                 title: const Text('About'),
