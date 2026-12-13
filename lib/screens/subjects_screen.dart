@@ -5,6 +5,7 @@ import '../data/catalog_database.dart';
 import '../models/book.dart';
 import '../services/subject_index.dart';
 import '../l10n/bibliographic_labels.dart';
+import '../l10n/subject_localization.dart';
 import 'book_detail_screen.dart';
 
 class SubjectsScreen extends StatefulWidget {
@@ -23,6 +24,18 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
 
   SubjectDefinition? _selected;
   String _search = '';
+
+  String _categoryTitle(String categoryId, String fallback) {
+    return localizedSubjectCategory(
+      context,
+      categoryId,
+      fallback,
+    );
+  }
+
+  String _ui(String key) {
+    return subjectUi(context, key);
+  }
 
   @override
   void dispose() {
@@ -75,8 +88,7 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
       return const {};
     }
 
-    return index.subjectsByCategory[
-            _selected!.categoryId] ??
+    return index.subjectsByCategory[_selected!.categoryId] ??
         const {};
   }
 
@@ -84,11 +96,11 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Subjects & Keywords'),
+        title: Text(_ui('page_title')),
         actions: [
           if (_selected != null)
             IconButton(
-              tooltip: 'Show all categories',
+              tooltip: _ui('all_categories'),
               onPressed: _clearSelection,
               icon: const Icon(Icons.grid_view_rounded),
             ),
@@ -105,11 +117,11 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
           }
 
           if (snapshot.hasError) {
-            return const Center(
+            return Center(
               child: Padding(
-                padding: EdgeInsets.all(24),
+                padding: const EdgeInsets.all(24),
                 child: Text(
-                  'Unable to load the subject index.',
+                  _ui('load_error'),
                   textAlign: TextAlign.center,
                 ),
               ),
@@ -134,12 +146,11 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
 
   Widget _buildCategoryList(SubjectIndex index) {
     if (index.subjectsByCategory.isEmpty) {
-      return const Center(
+      return Center(
         child: Padding(
-          padding: EdgeInsets.all(24),
+          padding: const EdgeInsets.all(24),
           child: Text(
-            'No subjects could be extracted from the Persian '
-            'book titles yet.',
+            _ui('no_subjects'),
             textAlign: TextAlign.center,
           ),
         ),
@@ -149,12 +160,9 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        const Text(
-          'Browse books by their Persian bibliographic subjects. '
-          'Translated editions of the same work are grouped '
-          'under the same subject.',
-        ),
+        Text(_ui('intro')),
         const SizedBox(height: 16),
+
         ...index.categories
             .where(
               (category) => index.subjectsByCategory
@@ -179,19 +187,16 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
               leading: const CircleAvatar(
                 child: Icon(Icons.folder_outlined),
               ),
-              title: Directionality(
-                textDirection: TextDirection.rtl,
-                child: Text(
-                  category.title,
-                  textAlign: TextAlign.right,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                  ),
+              title: Text(
+                _categoryTitle(category.id, category.title),
+                textAlign: TextAlign.start,
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
                 ),
               ),
               subtitle: Text(
-                '${subjects.length} subjects · '
-                '${bookIds.length} editions',
+                '${subjects.length} ${_ui('subjects_count')} · '
+                '${bookIds.length} ${_ui('editions_count')}',
               ),
               children: [
                 Padding(
@@ -234,9 +239,7 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
                           children: [
                             Text('${subjectBooks.length}'),
                             const SizedBox(width: 8),
-                            const Icon(
-                              Icons.chevron_right,
-                            ),
+                            const Icon(Icons.chevron_right),
                           ],
                         ),
                         onTap: () {
@@ -266,15 +269,16 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Directionality(
-          textDirection: TextDirection.rtl,
-          child: Text(
+        Text(
+          _categoryTitle(
+            _selected!.categoryId,
             _selected!.categoryTitle,
-            textAlign: TextAlign.right,
-            style: Theme.of(context).textTheme.titleMedium,
           ),
+          textAlign: TextAlign.start,
+          style: Theme.of(context).textTheme.titleMedium,
         ),
         const SizedBox(height: 8),
+
         Directionality(
           textDirection: TextDirection.rtl,
           child: Text(
@@ -283,7 +287,9 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
             style: Theme.of(context).textTheme.headlineSmall,
           ),
         ),
+
         const SizedBox(height: 12),
+
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -300,14 +306,16 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
             );
           }).toList(),
         ),
+
         const SizedBox(height: 12),
+
         TextField(
           controller: _searchController,
           onChanged: (value) {
             setState(() => _search = value);
           },
           decoration: InputDecoration(
-            hintText: 'Search related books',
+            hintText: _ui('search_books'),
             prefixIcon: const Icon(Icons.search),
             suffixIcon: _search.isEmpty
                 ? null
@@ -323,17 +331,24 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
             border: const OutlineInputBorder(),
           ),
         ),
+
         const SizedBox(height: 12),
-        Text('${filteredBooks.length} related editions'),
+
+        Text(
+          '${filteredBooks.length} ${_ui('related_editions')}',
+        ),
+
         const SizedBox(height: 8),
+
         if (filteredBooks.isEmpty)
-          const Padding(
-            padding: EdgeInsets.all(20),
+          Padding(
+            padding: const EdgeInsets.all(20),
             child: Text(
-              'No books were found for this subject or search term.',
+              _ui('no_books'),
               textAlign: TextAlign.center,
             ),
           ),
+
         ...filteredBooks.map((book) {
           final direction =
               bookTextDirection(book.languageCode);
@@ -363,19 +378,21 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
                   Directionality(
                     textDirection: direction,
                     child: Text(
-                      book.language ?? 'Unknown language',
+                      book.language ?? _ui('unknown_language'),
                       textAlign:
                           direction == TextDirection.rtl
                               ? TextAlign.right
                               : TextAlign.left,
                     ),
                   ),
+
                   if (book.catalogId != null &&
                       book.catalogId!.isNotEmpty)
                     Text(
-                      'Book ID: ${book.catalogId}',
+                      '${_ui('book_id')}: ${book.catalogId}',
                       textDirection: TextDirection.ltr,
                     ),
+
                   if (book.persianTitle != null &&
                       book.persianTitle!.isNotEmpty)
                     Directionality(
