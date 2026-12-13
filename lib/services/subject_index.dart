@@ -5,7 +5,7 @@ class SubjectCategory {
   const SubjectCategory({
     required this.id,
     required this.title,
-    required this.description,
+    this.description = '',
   });
 
   final String id;
@@ -32,6 +32,7 @@ class SubjectDefinition {
 
   @override
   bool operator ==(Object other) =>
+      identical(this, other) ||
       other is SubjectDefinition && other.id == id;
 
   @override
@@ -47,586 +48,646 @@ class SubjectIndex {
   final List<SubjectCategory> categories;
   final Map<String, Map<SubjectDefinition, List<Book>>>
       subjectsByCategory;
+
+  List<SubjectDefinition> get allSubjects =>
+      subjectsByCategory.values.expand((group) => group.keys).toList();
+
+  List<String> get allHashtags {
+    final result = <String>{};
+    for (final group in subjectsByCategory.values) {
+      for (final subject in group.keys) {
+        result.addAll(subject.tags);
+      }
+    }
+    return result.toList()..sort();
+  }
+
+  List<Book> booksForSubject(String id) {
+    for (final group in subjectsByCategory.values) {
+      for (final entry in group.entries) {
+        if (entry.key.id == id) return entry.value;
+      }
+    }
+    return const [];
+  }
+
+  List<Book> booksForHashtag(String hashtag) {
+    final wanted = _normalize(
+      hashtag.replaceAll(RegExp(r'^#+'), '').replaceAll('_', ' '),
+    );
+    final result = <Book>[];
+    final seen = <String>{};
+
+    for (final group in subjectsByCategory.values) {
+      for (final entry in group.entries) {
+        final matches = entry.key.tags.any(
+          (tag) => _normalize(
+            tag.replaceAll(RegExp(r'^#+'), '').replaceAll('_', ' '),
+          ) == wanted,
+        );
+
+        if (!matches) continue;
+
+        for (final book in entry.value) {
+          if (seen.add(book.id)) result.add(book);
+        }
+      }
+    }
+    return result;
+  }
 }
 
+class _CategoryRule {
+  const _CategoryRule(this.id, this.aliases);
+
+  final String id;
+  final List<String> aliases;
+}
+
+/// Canonical taxonomy: 13 approved categories + Other.
+/// IDs are stable and independent of interface language.
 const List<SubjectCategory> subjectCategories = [
   SubjectCategory(
-    id: 'principles',
-    title: 'اصول دین',
-    description: 'توحید، عدل، نبوت، امامت و معاد',
+    id: 'principles_of_faith',
+    title: 'Principles of Faith',
+    description: 'اصول دین و مباحث اعتقادی',
   ),
   SubjectCategory(
-    id: 'branches',
-    title: 'فروع دین',
-    description: 'احکام، عبادات و مسائل شرعی',
+    id: 'branches_of_religion',
+    title: 'Branches of Religion',
+    description: 'فروع دین، احکام و عبادات',
   ),
   SubjectCategory(
-    id: 'quran',
-    title: 'علوم قرآنی و تفاسیر',
-    description: 'قرآن، تفسیر و معارف قرآنی',
+    id: 'quran_and_hadith',
+    title: 'Quran and Hadith',
+    description: 'قرآن، تفسیر و حدیث',
   ),
   SubjectCategory(
-    id: 'hadith',
-    title: 'حدیث و روایات',
-    description: 'احادیث، روایات و منابع حدیثی',
+    id: 'philosophy_and_logic',
+    title: 'Philosophy and Logic',
+    description: 'فلسفه، منطق و حکمت',
   ),
   SubjectCategory(
-    id: 'politics',
-    title: 'سیاست و اقتصاد',
-    description: 'سیاست، حکومت، اقتصاد و روابط بین‌الملل',
+    id: 'politics_and_economics',
+    title: 'Politics and Economics',
+    description: 'سیاست، حکومت و اقتصاد',
   ),
   SubjectCategory(
-    id: 'culture',
-    title: 'فرهنگ و اجتماع',
-    description: 'فرهنگ، خانواده، جامعه، هنر و موسیقی',
+    id: 'culture_arts_music',
+    title: 'Culture, Arts and Music',
+    description: 'فرهنگ، هنر، موسیقی و ورزش',
   ),
   SubjectCategory(
-    id: 'education',
-    title: 'حوزه و دانشگاه',
-    description: 'علوم حوزوی، دانشگاهی و پژوهشی',
+    id: 'literature_memoirs',
+    title: 'Literature, Memoirs and Biography',
+    description: 'شعر، ادبیات، خاطرات و زندگی‌نامه',
   ),
   SubjectCategory(
-    id: 'literature',
-    title: 'شعر و ادبیات',
-    description: 'شعر، ادبیات، داستان و نقد ادبی',
+    id: 'books_and_reading',
+    title: 'Books and Reading',
+    description: 'کتاب، کتاب‌شناسی و کتاب‌خوانی',
+  ),
+  SubjectCategory(
+    id: 'family_and_society',
+    title: 'Family and Society',
+    description: 'خانواده و مسائل اجتماعی',
+  ),
+  SubjectCategory(
+    id: 'islamic_education',
+    title: 'Islamic Education',
+    description: 'آموزش و تربیت اسلامی',
+  ),
+  SubjectCategory(
+    id: 'seminaries_universities',
+    title: 'Seminaries and Universities',
+    description: 'حوزه‌های علمیه و دانشگاه‌ها',
+  ),
+  SubjectCategory(
+    id: 'science_and_technology',
+    title: 'Science and Technology',
+    description: 'علوم و فناوری',
+  ),
+  SubjectCategory(
+    id: 'law_and_human_rights',
+    title: 'Law and Human Rights',
+    description: 'حقوق، حقوق بشر و روابط بین‌الملل',
   ),
   SubjectCategory(
     id: 'other',
-    title: 'سایر موضوعات تخصصی',
-    description: 'موضوعات تخصصی خارج از دسته‌های اصلی',
+    title: 'Other',
+    description: 'موضوعات بررسی‌نشده یا خارج از دسته‌های اصلی',
   ),
 ];
 
-class _SubjectRule {
-  const _SubjectRule({
-    required this.id,
-    required this.categoryId,
-    required this.title,
-    required this.keywords,
-    this.tags = const [],
-  });
-
-  final String id;
-  final String categoryId;
-  final String title;
-  final List<String> keywords;
-  final List<String> tags;
-}
-
-const List<_SubjectRule> _rules = [
-  // اصول دین
-  _SubjectRule(
-    id: 'tawhid',
-    categoryId: 'principles',
-    title: 'توحید',
-    keywords: ['توحید', 'خداشناسی', 'یگانگی خدا', 'اسماء الهی'],
-  ),
-  _SubjectRule(
-    id: 'divine-justice',
-    categoryId: 'principles',
-    title: 'عدل',
-    keywords: ['عدل الهی', 'عدالت الهی', 'عدالت'],
-  ),
-  _SubjectRule(
-    id: 'prophethood',
-    categoryId: 'principles',
-    title: 'نبوت',
-    keywords: ['نبوت', 'پیامبر', 'پیامبران', 'رسالت'],
-  ),
-  _SubjectRule(
-    id: 'imamate',
-    categoryId: 'principles',
-    title: 'امامت',
-    keywords: ['امامت', 'امام', 'ولایت', 'اهل بیت', 'اهلبیت'],
-  ),
-  _SubjectRule(
-    id: 'resurrection',
-    categoryId: 'principles',
-    title: 'معاد',
-    keywords: ['معاد', 'قیامت', 'رستاخیز', 'برزخ'],
-  ),
-
-  // فروع دین
-  _SubjectRule(
-    id: 'religious-rulings',
-    categoryId: 'branches',
-    title: 'احکام',
-    keywords: ['احکام', 'حکم شرعی', 'مسائل شرعی', 'فقه'],
-  ),
-  _SubjectRule(
-    id: 'fatwas',
-    categoryId: 'branches',
-    title: 'فتواها',
-    keywords: ['فتوا', 'فتاوا'],
-  ),
-  _SubjectRule(
-    id: 'inquiries',
-    categoryId: 'branches',
-    title: 'استفتائات',
-    keywords: ['استفتاء', 'استفتائات', 'پرسش شرعی'],
-  ),
-  _SubjectRule(
-    id: 'prayer',
-    categoryId: 'branches',
-    title: 'نماز',
-    keywords: ['نماز', 'نمازگزار', 'نماز جماعت', 'نماز جمعه'],
-  ),
-  _SubjectRule(
-    id: 'fasting',
-    categoryId: 'branches',
-    title: 'روزه',
-    keywords: ['روزه', 'روزه داری', 'روزه‌داری', 'ماه رمضان'],
-  ),
-  _SubjectRule(
-    id: 'hajj',
-    categoryId: 'branches',
-    title: 'حج',
-    keywords: ['حج', 'حجاج', 'حج تمتع', 'عمره'],
-  ),
-  _SubjectRule(
-    id: 'jihad',
-    categoryId: 'branches',
-    title: 'جهاد',
-    keywords: ['جهاد', 'جهاد تبیین'],
-  ),
-  _SubjectRule(
-    id: 'khums',
-    categoryId: 'branches',
-    title: 'خمس',
-    keywords: ['خمس'],
-  ),
-  _SubjectRule(
-    id: 'zakat',
-    categoryId: 'branches',
-    title: 'زکات',
-    keywords: ['زکات'],
-  ),
-  _SubjectRule(
-    id: 'religious-obligations',
-    categoryId: 'branches',
-    title: 'امر به معروف و نهی از منکر',
-    keywords: ['امر به معروف', 'نهی از منکر'],
-  ),
-
-  // علوم قرآنی و تفاسیر
-  _SubjectRule(
-    id: 'quran',
-    categoryId: 'quran',
-    title: 'قرآن کریم',
-    keywords: ['قرآن', 'قرآنی', 'قرآن کریم'],
-  ),
-  _SubjectRule(
-    id: 'quran-exegesis',
-    categoryId: 'quran',
-    title: 'تفسیر قرآن',
-    keywords: ['تفسیر', 'تفسیر قرآن'],
-  ),
-  _SubjectRule(
-    id: 'quran-sciences',
-    categoryId: 'quran',
-    title: 'علوم قرآنی',
-    keywords: ['علوم قرآنی', 'علوم قرآن', 'مفاهیم قرآن'],
-  ),
-  _SubjectRule(
-    id: 'quran-reflection',
-    categoryId: 'quran',
-    title: 'تدبر در قرآن',
-    keywords: ['تدبر در قرآن', 'معارف قرآنی'],
-  ),
-
-  // حدیث و روایات
-  _SubjectRule(
-    id: 'hadith',
-    categoryId: 'hadith',
-    title: 'حدیث و روایات',
-    keywords: ['حدیث', 'احادیث', 'روایت', 'روایات'],
-  ),
-  _SubjectRule(
-    id: 'nahj-al-balagha',
-    categoryId: 'hadith',
-    title: 'نهج‌البلاغه',
-    keywords: ['نهج البلاغه', 'نهج‌البلاغه'],
-  ),
-  _SubjectRule(
-    id: 'sahifa-sajjadiya',
-    categoryId: 'hadith',
-    title: 'صحیفه سجادیه',
-    keywords: ['صحیفه سجادیه'],
-  ),
-  _SubjectRule(
-    id: 'hadith-sciences',
-    categoryId: 'hadith',
-    title: 'علوم حدیث',
-    keywords: ['علم رجال', 'درایه', 'علوم حدیث'],
-  ),
-
-  // سیاست و اقتصاد
-  _SubjectRule(
-    id: 'politics',
-    categoryId: 'politics',
-    title: 'سیاست',
-    keywords: ['سیاست', 'سیاسی', 'اندیشه سیاسی'],
-  ),
-  _SubjectRule(
-    id: 'government',
-    categoryId: 'politics',
-    title: 'حکومت و حکمرانی',
-    keywords: ['حکومت', 'حکمرانی', 'نظام سیاسی', 'حاکمیت'],
-  ),
-  _SubjectRule(
-    id: 'revolution',
-    categoryId: 'politics',
-    title: 'انقلاب اسلامی',
-    keywords: ['انقلاب', 'انقلاب اسلامی', 'بیداری اسلامی'],
-  ),
-  _SubjectRule(
-    id: 'international-relations',
-    categoryId: 'politics',
-    title: 'روابط بین‌الملل',
-    keywords: ['روابط بین الملل', 'بین الملل', 'سیاست خارجی'],
-  ),
-  _SubjectRule(
-    id: 'palestine',
-    categoryId: 'politics',
-    title: 'فلسطین و مقاومت',
-    keywords: ['فلسطین', 'قدس', 'صهیونیسم', 'مقاومت', 'طوفان الاقصی'],
-    tags: ['فلسطین', 'قدس', 'مقاومت'],
-  ),
-  _SubjectRule(
-    id: 'economics',
-    categoryId: 'politics',
-    title: 'اقتصاد',
-    keywords: ['اقتصاد', 'اقتصادی', 'اقتصاد اسلامی'],
-  ),
-
-  // فرهنگ و اجتماع
-  _SubjectRule(
-    id: 'culture',
-    categoryId: 'culture',
-    title: 'فرهنگ',
-    keywords: ['فرهنگ', 'فرهنگی', 'تهاجم فرهنگی'],
-  ),
-  _SubjectRule(
-    id: 'society',
-    categoryId: 'culture',
-    title: 'مسائل اجتماعی',
-    keywords: ['اجتماع', 'اجتماعی', 'جامعه', 'جامعه شناسی'],
-  ),
-  _SubjectRule(
-    id: 'family',
-    categoryId: 'culture',
-    title: 'خانواده',
-    keywords: ['خانواده', 'همسر', 'والدین'],
-  ),
-  _SubjectRule(
-    id: 'women',
-    categoryId: 'culture',
-    title: 'زن و خانواده',
-    keywords: ['زن', 'زنان', 'حقوق زن', 'حجاب'],
-  ),
-  _SubjectRule(
-    id: 'youth',
-    categoryId: 'culture',
-    title: 'جوانان',
-    keywords: ['جوان', 'جوانان', 'نسل جوان'],
-  ),
-  _SubjectRule(
-    id: 'education-upbringing',
-    categoryId: 'culture',
-    title: 'تربیت و سبک زندگی',
-    keywords: ['تربیت', 'سبک زندگی', 'اخلاق اجتماعی'],
-  ),
-  _SubjectRule(
-    id: 'civilization',
-    categoryId: 'culture',
-    title: 'تمدن و تاریخ',
-    keywords: ['تمدن', 'تاریخ', 'تاریخی'],
-  ),
-
-  // هنر؛ زیرشاخه فرهنگ و اجتماع
-  _SubjectRule(
-    id: 'arts',
-    categoryId: 'culture',
-    title: 'هنر',
-    keywords: ['هنر', 'هنری', 'هنرمند', 'هنر اسلامی'],
-  ),
-  _SubjectRule(
-    id: 'visual-arts',
-    categoryId: 'culture',
-    title: 'هنرهای تجسمی',
-    keywords: ['هنرهای تجسمی', 'تجسمی'],
-  ),
-  _SubjectRule(
-    id: 'painting',
-    categoryId: 'culture',
-    title: 'نقاشی و نگارگری',
-    keywords: ['نقاشی', 'نگارگری', 'مینیاتور'],
-  ),
-  _SubjectRule(
-    id: 'architecture',
-    categoryId: 'culture',
-    title: 'معماری و شهرسازی',
-    keywords: ['معماری', 'شهرسازی', 'معماری اسلامی'],
-  ),
-  _SubjectRule(
-    id: 'calligraphy',
-    categoryId: 'culture',
-    title: 'خوشنویسی',
-    keywords: ['خوشنویسی', 'خطاطی'],
-  ),
-  _SubjectRule(
-    id: 'photography',
-    categoryId: 'culture',
-    title: 'عکاسی',
-    keywords: ['عکاسی', 'عکس'],
-  ),
-  _SubjectRule(
-    id: 'cinema-theater',
-    categoryId: 'culture',
-    title: 'سینما و تئاتر',
-    keywords: ['سینما', 'فیلم', 'تئاتر'],
-  ),
-  _SubjectRule(
-    id: 'performing-arts',
-    categoryId: 'culture',
-    title: 'هنرهای نمایشی',
-    keywords: ['هنرهای نمایشی', 'نمایش عروسکی'],
-  ),
-  _SubjectRule(
-    id: 'crafts',
-    categoryId: 'culture',
-    title: 'صنایع دستی',
-    keywords: ['صنایع دستی', 'هنرهای دستی'],
-  ),
-
-  // موسیقی؛ زیرشاخه فرهنگ و اجتماع
-  _SubjectRule(
-    id: 'music',
-    categoryId: 'culture',
-    title: 'موسیقی',
-    keywords: ['موسیقی', 'موزیک', 'موسیقایی'],
-  ),
-  _SubjectRule(
-    id: 'traditional-music',
-    categoryId: 'culture',
-    title: 'موسیقی سنتی و ایرانی',
-    keywords: ['موسیقی سنتی', 'موسیقی ایرانی', 'موسیقی اصیل'],
-  ),
-  _SubjectRule(
-    id: 'religious-music',
-    categoryId: 'culture',
-    title: 'موسیقی مذهبی و آیینی',
-    keywords: ['موسیقی مذهبی', 'موسیقی آیینی', 'سرود مذهبی'],
-  ),
-  _SubjectRule(
-    id: 'world-music',
-    categoryId: 'culture',
-    title: 'موسیقی ملل',
-    keywords: ['موسیقی ملل', 'موسیقی جهان'],
-  ),
-  _SubjectRule(
-    id: 'music-theory',
-    categoryId: 'culture',
-    title: 'آموزش و نظریه موسیقی',
-    keywords: ['آموزش موسیقی', 'نظریه موسیقی', 'موسیقی شناسی'],
-  ),
-  _SubjectRule(
-    id: 'instruments-vocals',
-    categoryId: 'culture',
-    title: 'سازها و آواز',
-    keywords: ['ساز', 'آواز', 'سازشناسی', 'خوانندگی'],
-  ),
-
-  // حوزه و دانشگاه
-  _SubjectRule(
-    id: 'seminary',
-    categoryId: 'education',
-    title: 'حوزه‌های علمیه',
-    keywords: ['حوزه', 'حوزوی', 'طلبه', 'طلاب'],
-  ),
-  _SubjectRule(
-    id: 'university',
-    categoryId: 'education',
-    title: 'دانشگاه',
-    keywords: ['دانشگاه', 'دانشجو', 'دانشگاهی'],
-  ),
-  _SubjectRule(
-    id: 'philosophy',
-    categoryId: 'education',
-    title: 'فلسفه و کلام',
-    keywords: ['فلسفه', 'کلام اسلامی', 'فلسفی'],
-  ),
-  _SubjectRule(
-    id: 'research',
-    categoryId: 'education',
-    title: 'آموزش و پژوهش',
-    keywords: ['آموزش', 'پژوهش', 'تحقیق', 'علم و دانش'],
-  ),
-  _SubjectRule(
-    id: 'humanities',
-    categoryId: 'education',
-    title: 'علوم انسانی',
-    keywords: ['علوم انسانی', 'روان شناسی', 'منطق'],
-  ),
-
-  // شعر و ادبیات
-  _SubjectRule(
-    id: 'poetry',
-    categoryId: 'literature',
-    title: 'شعر',
-    keywords: ['شعر', 'شاعر', 'دیوان'],
-  ),
-  _SubjectRule(
-    id: 'persian-literature',
-    categoryId: 'literature',
-    title: 'ادبیات فارسی',
-    keywords: ['ادبیات فارسی', 'ادبیات ایران'],
-  ),
-  _SubjectRule(
-    id: 'arabic-literature',
-    categoryId: 'literature',
-    title: 'ادبیات عرب',
-    keywords: ['ادبیات عرب', 'ادبیات عربی'],
-  ),
-  _SubjectRule(
-    id: 'fiction',
-    categoryId: 'literature',
-    title: 'داستان و ادبیات داستانی',
-    keywords: ['داستان', 'رمان', 'قصه'],
-  ),
-  _SubjectRule(
-    id: 'literary-criticism',
-    categoryId: 'literature',
-    title: 'نقد ادبی و ترجمه',
-    keywords: ['نقد ادبی', 'ترجمه ادبی', 'ادبیات'],
-  ),
+const List<_CategoryRule> _rules = [
+  _CategoryRule('principles_of_faith', [
+    'principles of faith',
+    'usul al din',
+    'اصول دین',
+    'أصول الدين',
+    'اصولِ دین',
+    'Principios de la fe',
+    'İmanın əsasları',
+    'İnanç Esasları',
+    'توحید',
+    'خداشناسی',
+    'عدل الهی',
+    'نبوت',
+    'امامت',
+    'معاد',
+    'عقاید',
+    'اعتقادات',
+    'tawhid',
+    'tauhid',
+    'divine unity',
+    'divine justice',
+    'prophethood',
+    'imamate',
+    'resurrection',
+  ]),
+  _CategoryRule('branches_of_religion', [
+    'branches of religion',
+    'furu al din',
+    'فروع دین',
+    'فروع الدين',
+    'فروعِ دین',
+    'Ramas de la religión',
+    'Dinin hökmləri',
+    'Dinin Uygulama Esasları',
+    'احکام',
+    'فقه',
+    'مسائل شرعی',
+    'نماز',
+    'روزه',
+    'حج',
+    'جهاد',
+    'خمس',
+    'زکات',
+    'وضو',
+    'غسل',
+    'تولی',
+    'تبری',
+    'امر به معروف',
+    'نهی از منکر',
+    'عبادات',
+    'فتاوا',
+    'استفتائات',
+    'islamic jurisprudence',
+    'fiqh',
+    'prayer',
+    'fasting',
+    'hajj',
+    'khums',
+    'zakat',
+    'wudu',
+    'ghusl',
+  ]),
+  _CategoryRule('quran_and_hadith', [
+    'quran and hadith',
+    'quran',
+    'koran',
+    'hadith',
+    'tafsir',
+    'quranic',
+    'قرآن',
+    'قرآنی',
+    'تفسیر',
+    'ترجمه قرآن',
+    'علوم قرآن',
+    'حدیث',
+    'احادیث',
+    'روایت',
+    'روایات',
+    'نهج البلاغه',
+    'صحیفه سجادیه',
+    'علم رجال',
+    'درایه',
+    'بلاغت',
+    'علوم القرآن والحديث',
+    'قرآن اور حدیث',
+    'Estudios coránicos y hadices',
+    'Quran və hədis',
+    'Kur’an ve Hadis',
+  ]),
+  _CategoryRule('philosophy_and_logic', [
+    'philosophy and logic',
+    'philosophy',
+    'philosophical',
+    'logic',
+    'منطق',
+    'فلسفه',
+    'فلسفی',
+    'فلسفه اسلامی',
+    'فلسفه دین',
+    'فلسفه اخلاق',
+    'فلسفه سیاسی',
+    'حکمت',
+    'عرفان نظری',
+    'الفلسفة والمنطق',
+    'فلسفہ اور منطق',
+    'Filosofía y lógica',
+    'Fəlsəfə və məntiq',
+    'Felsefe ve Mantık',
+  ]),
+  _CategoryRule('politics_and_economics', [
+    'politics and economics',
+    'politics',
+    'political',
+    'economics',
+    'economic',
+    'government',
+    'political science',
+    'سیاست',
+    'سیاسی',
+    'اندیشه سیاسی',
+    'حکومت',
+    'حکمرانی',
+    'نظام سیاسی',
+    'اقتصاد',
+    'اقتصادی',
+    'اقتصاد اسلامی',
+    'سیاست خارجی',
+    'انقلاب اسلامی',
+    'مقاومت',
+    'فلسطین',
+    'قدس',
+    'صهیونیسم',
+    'السياسة والاقتصاد',
+    'سیاست اور معیشت',
+    'Política y economía',
+    'Siyasət və iqtisadiyyat',
+    'Siyaset ve Ekonomi',
+  ]),
+  _CategoryRule('culture_arts_music', [
+    'culture arts music',
+    'culture',
+    'arts',
+    'art',
+    'music',
+    'cinema',
+    'film',
+    'theatre',
+    'theater',
+    'performing arts',
+    'visual arts',
+    'sports',
+    'entertainment',
+    'فرهنگ',
+    'فرهنگی',
+    'هنر',
+    'هنری',
+    'موسیقی',
+    'سینما',
+    'فیلم',
+    'تئاتر',
+    'نمایش',
+    'هنرهای نمایشی',
+    'هنرهای تجسمی',
+    'نقاشی',
+    'نگارگری',
+    'خوشنویسی',
+    'عکاسی',
+    'صنایع دستی',
+    'ورزش',
+    'سرگرمی',
+    'الثقافة والفنون والموسيقى',
+    'ثقافت، فنون اور موسیقی',
+    'Cultura, artes y música',
+    'Mədəniyyət, incəsənət və musiqi',
+    'Kültür, Sanat ve Müzik',
+  ]),
+  _CategoryRule('literature_memoirs', [
+    'literature memoirs biography',
+    'poetry',
+    'poem',
+    'literature',
+    'memoir',
+    'memoirs',
+    'biography',
+    'autobiography',
+    'fiction',
+    'novel',
+    'short story',
+    'literary',
+    'شعر',
+    'شاعر',
+    'ادبیات',
+    'ادبیات فارسی',
+    'ادبیات عرب',
+    'داستان',
+    'رمان',
+    'قصه',
+    'خاطرات',
+    'زندگی نامه',
+    'زندگینامه',
+    'شرح حال',
+    'سیره',
+    'تراجم',
+    'نقد ادبی',
+    'دیوان',
+    'الأدب والمذكرات والسير',
+    'ادب، یادداشتیں اور سوانح',
+    'Literatura, memorias y biografías',
+    'Ədəbiyyat, xatirələr və bioqrafiya',
+    'Edebiyat, Anılar ve Biyografi',
+  ]),
+  _CategoryRule('books_and_reading', [
+    'books and reading',
+    'bibliography',
+    'libraries',
+    'reading',
+    'publishing',
+    'کتاب',
+    'کتابخوانی',
+    'کتاب شناسی',
+    'کتابشناسی',
+    'کتابخانه',
+    'کتابداری',
+    'نشر',
+    'انتشارات',
+    'مطالعه',
+    'فهرست نویسی',
+    'الكتب والقراءة',
+    'کتابیں اور مطالعہ',
+    'Libros y lectura',
+    'Kitablar və mütaliə',
+    'Kitaplar ve Okuma',
+  ]),
+  _CategoryRule('family_and_society', [
+    'family and society',
+    'family',
+    'society',
+    'social',
+    'sociology',
+    'community',
+    'خانواده',
+    'اجتماع',
+    'اجتماعی',
+    'جامعه',
+    'جامعه شناسی',
+    'روابط اجتماعی',
+    'زن',
+    'زنان',
+    'کودک',
+    'کودکان',
+    'جوانان',
+    'سبک زندگی',
+    'آسیب اجتماعی',
+    'مسائل اجتماعی',
+    'الأسرة والمجتمع',
+    'خاندان اور معاشرہ',
+    'Familia y sociedad',
+    'Ailə və cəmiyyət',
+    'Aile ve Toplum',
+  ]),
+  _CategoryRule('islamic_education', [
+    'islamic education',
+    'religious education',
+    'upbringing',
+    'islamic upbringing',
+    'تربیت اسلامی',
+    'آموزش اسلامی',
+    'تعلیم و تربیت',
+    'تعلیم',
+    'تربیت',
+    'اخلاق اسلامی',
+    'اخلاق',
+    'معارف اسلامی',
+    'تبلیغ دینی',
+    'آموزش دینی',
+    'التربية والتعليم الإسلامي',
+    'اسلامی تعلیم و تربیت',
+    'Educación y formación islámica',
+    'İslam təhsili və tərbiyəsi',
+    'İslami Eğitim ve Terbiye',
+  ]),
+  _CategoryRule('seminaries_universities', [
+    'seminaries and universities',
+    'seminary',
+    'seminaries',
+    'hawza',
+    'hawzah',
+    'university',
+    'universities',
+    'academic',
+    'higher education',
+    'حوزه علمیه',
+    'حوزه های علمیه',
+    'حوزوی',
+    'طلبه',
+    'طلاب',
+    'دانشگاه',
+    'دانشگاهی',
+    'دانشجو',
+    'علوم حوزوی',
+    'علوم دانشگاهی',
+    'الحوزات والجامعات',
+    'حوزات اور جامعات',
+    'Seminarios y universidades',
+    'Hövzələr və universitetlər',
+    'Medreseler ve Üniversiteler',
+  ]),
+  _CategoryRule('science_and_technology', [
+    'science and technology',
+    'science',
+    'technology',
+    'natural sciences',
+    'mathematics',
+    'math',
+    'physics',
+    'chemistry',
+    'biology',
+    'medicine',
+    'health',
+    'computer science',
+    'information technology',
+    'engineering',
+    'environment',
+    'ecology',
+    'artificial intelligence',
+    'علوم طبیعی',
+    'علوم تجربی',
+    'ریاضیات',
+    'ریاضی',
+    'فیزیک',
+    'شیمی',
+    'زیست شناسی',
+    'پزشکی',
+    'سلامت',
+    'بهداشت',
+    'علوم رایانه',
+    'کامپیوتر',
+    'فناوری اطلاعات',
+    'مهندسی',
+    'فناوری',
+    'تکنولوژی',
+    'محیط زیست',
+    'بوم شناسی',
+    'هوش مصنوعی',
+    'نجوم',
+    'زمین شناسی',
+    'کشاورزی',
+    'العلوم والتكنولوجيا',
+    'سائنس اور ٹیکنالوجی',
+    'Ciencia y tecnología',
+    'Elm və texnologiya',
+    'Bilim ve Teknoloji',
+  ]),
+  _CategoryRule('law_and_human_rights', [
+    'law and human rights',
+    'law',
+    'legal',
+    'human rights',
+    'international relations',
+    'international law',
+    'civil rights',
+    'political rights',
+    'diplomacy',
+    'criminal justice',
+    'حقوق',
+    'حقوقی',
+    'حقوق بشر',
+    'حقوق بین الملل',
+    'روابط بین الملل',
+    'دیپلماسی',
+    'عدالت کیفری',
+    'حقوق شهروندی',
+    'حقوق مدنی',
+    'حقوق سیاسی',
+    'سازمان ملل',
+    'صلح و منازعه',
+    'القانون وحقوق الإنسان',
+    'قانون اور انسانی حقوق',
+    'Derecho, derechos humanos y relaciones internacionales',
+    'Hüquq və insan hüquqları',
+    'Hukuk ve İnsan Hakları',
+  ]),
 ];
 
-String _normalize(String value) {
-  return value
-      .replaceAll('ي', 'ی')
-      .replaceAll('ك', 'ک')
-      .replaceAll('ۀ', 'ه')
-      .replaceAll('ة', 'ه')
-      .replaceAll(RegExp(r'[\u064B-\u065F\u0670]'), '')
-      .replaceAll(RegExp(r'[\u200c\u200f\u202a-\u202e]'), ' ')
-      .replaceAll(RegExp(r'[ـ،؛؟!.,:(){}\[\]«»"“”؛٬]'), ' ')
-      .replaceAll(RegExp(r'\s+'), ' ')
-      .trim()
-      .toLowerCase();
-}
+String _normalize(String value) => value
+    .trim()
+    .replaceAll('ي', 'ی')
+    .replaceAll('ك', 'ک')
+    .replaceAll('ۀ', 'ه')
+    .replaceAll('ة', 'ه')
+    .replaceAll(RegExp(r'[\u064B-\u065F\u0670]'), '')
+    .replaceAll(RegExp(r'[\u200c\u200f\u202a-\u202e]'), ' ')
+    .replaceAll(RegExp(r'[_-]+'), ' ')
+    .replaceAll(RegExp(r'[.,:!?(){}"«»،؛؟]'), ' ')
+    .replaceAll(RegExp(r'\s+'), ' ')
+    .toLowerCase();
 
-bool _containsPhrase(String normalizedTitle, String keyword) {
-  final normalizedKeyword = _normalize(keyword);
+String _clean(String value) =>
+    value.replaceAll(RegExp(r'^#+'), '').trim();
 
-  if (normalizedKeyword.isEmpty) return false;
+List<String> _split(String? raw) {
+  if (raw == null || raw.trim().isEmpty) return const [];
 
-  final paddedTitle = ' $normalizedTitle ';
-  final paddedKeyword = ' $normalizedKeyword ';
-
-  return paddedTitle.contains(paddedKeyword);
-}
-
-List<_SubjectRule> _matchingRules(String persianTitle) {
-  final normalizedTitle = _normalize(persianTitle);
-
-  if (normalizedTitle.isEmpty) return const [];
-
-  return _rules.where((rule) {
-    return rule.keywords.any(
-      (keyword) => _containsPhrase(normalizedTitle, keyword),
-    );
-  }).toList(growable: false);
-}
-
-List<String> _makeTags(_SubjectRule rule) {
-  final values = <String>[
-    rule.title,
-    ...rule.tags,
-  ];
-
+  // Split on explicit bibliographic delimiters, not spaces:
+  // phrases such as "Islamic education" must remain intact.
+  final parts = raw.split(RegExp(r'[,،;؛|،\n\r]+'));
   final result = <String>[];
+  final seen = <String>{};
 
-  for (final value in values) {
-    final normalized = _normalize(value);
-    if (normalized.isEmpty) continue;
-
-    final tag = '#${normalized.replaceAll(' ', '_')}';
-
-    if (!result.contains(tag)) {
-      result.add(tag);
+  for (final part in parts) {
+    final value = _clean(part);
+    final key = _normalize(value);
+    if (value.isNotEmpty && seen.add(key)) {
+      result.add(value);
     }
   }
-
-  return List<String>.unmodifiable(result);
+  return result;
 }
 
-/// Extracts subjects and related hashtags from each book's Persian title.
-///
-/// Every book edition is classified independently.
-/// Books sharing a Persian title are never merged.
-/// Books without a reliable title match are not assigned an invented subject.
+String? _categoryForSubject(String subject) {
+  final normalized = _normalize(subject);
+  if (normalized.isEmpty) return null;
+
+  String? bestId;
+  var bestLength = 0;
+
+  for (final rule in _rules) {
+    for (final alias in rule.aliases) {
+      final phrase = _normalize(alias);
+      if (phrase.isEmpty) continue;
+
+      final matches = normalized == phrase ||
+          (' $normalized ').contains(' $phrase ');
+
+      if (matches && phrase.length > bestLength) {
+        bestId = rule.id;
+        bestLength = phrase.length;
+      }
+    }
+  }
+  return bestId;
+}
+
+String _makeTag(String value) =>
+    '#${_normalize(value).replaceAll(' ', '_')}';
+
 SubjectIndex classifyBooks(List<Book> books) {
   final grouped = <String, Map<SubjectDefinition, List<Book>>>{};
 
   for (final book in books) {
-    final persianTitle = book.persianTitle?.trim() ?? '';
+    // Subjects are read from the Excel Subjects column only.
+    // Persian titles are never used to invent a subject.
+    final importedSubjects = _split(book.subjects);
 
-    if (persianTitle.isEmpty) continue;
+    for (final value in importedSubjects) {
+      final categoryId = _categoryForSubject(value) ?? 'other';
 
-    final matchedRules = _matchingRules(persianTitle);
-
-    for (final rule in matchedRules) {
       final category = subjectCategories.firstWhere(
-        (item) => item.id == rule.categoryId,
+        (item) => item.id == categoryId,
       );
+
+      final normalized = _normalize(value);
 
       final definition = SubjectDefinition(
-        id: '${rule.categoryId}:${rule.id}',
-        categoryId: rule.categoryId,
+        id: 'subject:$categoryId:$normalized',
+        categoryId: categoryId,
         categoryTitle: category.title,
-        title: rule.title,
-        tags: _makeTags(rule),
-        keywords: rule.keywords,
+        title: value,
+        tags: List.unmodifiable([_makeTag(value)]),
+        keywords: List.unmodifiable([value]),
       );
 
-      final categorySubjects = grouped.putIfAbsent(
-        rule.categoryId,
+      final group = grouped.putIfAbsent(
+        categoryId,
         () => <SubjectDefinition, List<Book>>{},
       );
 
-      final subjectBooks = categorySubjects.putIfAbsent(
+      final related = group.putIfAbsent(
         definition,
         () => <Book>[],
       );
 
-      if (!subjectBooks.any((item) => item.id == book.id)) {
-        subjectBooks.add(book);
+      if (!related.any((item) => item.id == book.id)) {
+        related.add(book);
       }
     }
+
+    // Keywords remain separate. They are not used to classify subjects.
   }
 
-  final orderedCategories =
-      <String, Map<SubjectDefinition, List<Book>>>{};
+  final ordered = <String, Map<SubjectDefinition, List<Book>>>{};
 
   for (final category in subjectCategories) {
-    final categorySubjects = grouped[category.id];
+    final group = grouped[category.id];
 
-    if (categorySubjects == null || categorySubjects.isEmpty) {
-      continue;
-    }
+    if (group == null || group.isEmpty) continue;
 
-    final sortedEntries = categorySubjects.entries.toList()
+    final entries = group.entries.toList()
       ..sort((a, b) => a.key.title.compareTo(b.key.title));
 
-    orderedCategories[category.id] = {
-      for (final entry in sortedEntries)
+    ordered[category.id] = {
+      for (final entry in entries)
         entry.key: List<Book>.unmodifiable(entry.value),
     };
   }
 
   return SubjectIndex(
     categories: subjectCategories,
-    subjectsByCategory: orderedCategories,
+    subjectsByCategory: ordered,
   );
 }
