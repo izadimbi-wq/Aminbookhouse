@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../appearance/appearance_controller.dart';
 import '../appearance/app_language_cnontroller.dart';
 import '../data/catalog_database.dart';
+import '../l10n/app_strings.dart';
 import '../services/catalog_export_service.dart';
 import '../widgets/category_tile.dart';
 import 'advanced_search_screen.dart';
@@ -20,6 +21,10 @@ class HomeScreen extends StatelessWidget {
   static const _version = '0.1.30';
   static const _logo = 'assets/brand/1000175512.png';
   static const _banner = 'assets/brand/Khamenei.jpg';
+
+  String _t(BuildContext context, String key) {
+    return AppStrings.get(context, key);
+  }
 
   void _openCatalog(BuildContext context, {String query = ''}) {
     Navigator.of(context).push(
@@ -83,13 +88,13 @@ class HomeScreen extends StatelessWidget {
                   bottom: 16,
                 ),
                 children: [
-                  const Padding(
-                    padding: EdgeInsetsDirectional.fromSTEB(
+                  Padding(
+                    padding: const EdgeInsetsDirectional.fromSTEB(
                       12, 4, 12, 14,
                     ),
                     child: Text(
-                      'Interface Language',
-                      style: TextStyle(
+                      _t(context, 'interface_language'),
+                      style: const TextStyle(
                         fontSize: 19,
                         fontWeight: FontWeight.bold,
                       ),
@@ -111,8 +116,7 @@ class HomeScreen extends StatelessWidget {
                       trailing: selected
                           ? Icon(
                               Icons.check_circle,
-                              color: Theme.of(context)
-                                  .colorScheme.primary,
+                              color: Theme.of(context).colorScheme.primary,
                             )
                           : null,
                       selected: selected,
@@ -142,8 +146,8 @@ class HomeScreen extends StatelessWidget {
 
       if (books.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('There are no records to export.'),
+          SnackBar(
+            content: Text(_t(context, 'no_records')),
           ),
         );
         return;
@@ -164,7 +168,7 @@ class HomeScreen extends StatelessWidget {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Report could not be created: $error'),
+            content: Text('${_t(context, 'report_error')}: $error'),
           ),
         );
       }
@@ -327,24 +331,24 @@ class HomeScreen extends StatelessWidget {
                       'Aminbookhouse',
                       style: TextStyle(fontWeight: FontWeight.bold),
                     ),
-                    const Text('Version $_version'),
+                    Text('${_t(context, 'version')} $_version'),
                   ],
                 ),
               ),
               ListTile(
                 leading: const Icon(Icons.home_outlined),
-                title: const Text('Home'),
+                title: Text(_t(context, 'home')),
                 onTap: () => Navigator.pop(context),
               ),
               ExpansionTile(
                 leading: const Icon(Icons.assessment_outlined),
-                title: const Text('Reports & Export'),
+                title: Text(_t(context, 'reports')),
                 children: [
                   ListTile(
                     contentPadding:
                         const EdgeInsetsDirectional.only(start: 72, end: 16),
                     leading: const Icon(Icons.table_chart_outlined),
-                    title: const Text('Excel Export'),
+                    title: Text(_t(context, 'excel')),
                     onTap: () {
                       Navigator.pop(context);
                       _exportAll(context, 'excel');
@@ -354,7 +358,7 @@ class HomeScreen extends StatelessWidget {
                     contentPadding:
                         const EdgeInsetsDirectional.only(start: 72, end: 16),
                     leading: const Icon(Icons.picture_as_pdf_outlined),
-                    title: const Text('PDF Export'),
+                    title: Text(_t(context, 'pdf')),
                     onTap: () {
                       Navigator.pop(context);
                       _exportAll(context, 'pdf');
@@ -364,7 +368,7 @@ class HomeScreen extends StatelessWidget {
                     contentPadding:
                         const EdgeInsetsDirectional.only(start: 72, end: 16),
                     leading: const Icon(Icons.print_outlined),
-                    title: const Text('Print'),
+                    title: Text(_t(context, 'print')),
                     onTap: () {
                       Navigator.pop(context);
                       _exportAll(context, 'print');
@@ -374,17 +378,15 @@ class HomeScreen extends StatelessWidget {
               ),
               ListTile(
                 leading: const Icon(Icons.palette_outlined),
-                title: const Text('Settings'),
+                title: Text(_t(context, 'settings')),
                 onTap: () {
                   Navigator.pop(context);
                   _openAppearance(context);
                 },
               ),
-
-              // Interface language selection
               ListTile(
                 leading: const Icon(Icons.translate_outlined),
-                title: const Text('Interface Language'),
+                title: Text(_t(context, 'interface_language')),
                 subtitle: AnimatedBuilder(
                   animation: appLanguage,
                   builder: (context, _) {
@@ -396,11 +398,12 @@ class HomeScreen extends StatelessWidget {
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => _showLanguagePicker(context),
               ),
-
               ListTile(
                 leading: const Icon(Icons.info_outline),
-                title: const Text('About'),
-                subtitle: const Text('Last updated: 2026-12-02'),
+                title: Text(_t(context, 'about')),
+                subtitle: Text(
+                  '${_t(context, 'last_updated')}: 2026-12-02',
+                ),
                 onTap: () {
                   Navigator.pop(context);
                   _showAbout(context);
@@ -414,7 +417,10 @@ class HomeScreen extends StatelessWidget {
                       : Icons.dark_mode_outlined,
                 ),
                 title: Text(
-                  appAppearance.isNight ? 'Day Mode' : 'Night Mode',
+                  _t(
+                    context,
+                    appAppearance.isNight ? 'day_mode' : 'night_mode',
+                  ),
                 ),
                 onTap: () => appAppearance.toggleMode(),
               ),
@@ -432,7 +438,7 @@ class HomeScreen extends StatelessWidget {
             _buildBanner(context),
             SizedBox(height: sectionGap),
             Text(
-              'Explore translated publications across languages.',
+              _t(context, 'explore'),
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodyMedium,
             ),
@@ -440,33 +446,30 @@ class HomeScreen extends StatelessWidget {
             TextField(
               textInputAction: TextInputAction.search,
               decoration: InputDecoration(
-                hintText:
-                    'Search titles, authors, translators, editors...',
+                hintText: _t(context, 'search_hint'),
                 prefixIcon: const Icon(Icons.search),
                 filled: true,
                 fillColor: Theme.of(context).cardColor,
                 isDense: true,
-                contentPadding:
-                    const EdgeInsets.symmetric(vertical: 10),
+                contentPadding: const EdgeInsets.symmetric(vertical: 10),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
                   borderSide: BorderSide.none,
                 ),
               ),
-              onSubmitted: (value) =>
-                  _openCatalog(context, query: value),
+              onSubmitted: (value) => _openCatalog(context, query: value),
             ),
             Align(
               alignment: AlignmentDirectional.centerEnd,
               child: TextButton.icon(
                 onPressed: () => _openAdvancedSearch(context),
                 icon: const Icon(Icons.manage_search, size: 20),
-                label: const Text('Advanced Search'),
+                label: Text(_t(context, 'advanced_search')),
               ),
             ),
             SizedBox(height: veryCompact ? 2 : 6),
             Text(
-              'Browse the Catalog',
+              _t(context, 'browse'),
               style: TextStyle(
                 fontSize: compact ? 16 : 17,
                 fontWeight: FontWeight.w600,
@@ -489,12 +492,12 @@ class HomeScreen extends StatelessWidget {
               children: [
                 CategoryTile(
                   icon: Icons.menu_book_rounded,
-                  title: 'Books',
+                  title: _t(context, 'books'),
                   onTap: () => _openCatalog(context),
                 ),
                 CategoryTile(
                   icon: Icons.translate_rounded,
-                  title: 'Languages',
+                  title: _t(context, 'languages'),
                   onTap: () {
                     Navigator.of(context).push(
                       MaterialPageRoute<void>(
@@ -505,7 +508,7 @@ class HomeScreen extends StatelessWidget {
                 ),
                 CategoryTile(
                   icon: Icons.auto_stories_rounded,
-                  title: 'Subjects & Keywords',
+                  title: _t(context, 'subjects'),
                   onTap: () {
                     Navigator.of(context).push(
                       MaterialPageRoute<void>(
@@ -516,7 +519,7 @@ class HomeScreen extends StatelessWidget {
                 ),
                 CategoryTile(
                   icon: Icons.people_alt_rounded,
-                  title: 'Creators',
+                  title: _t(context, 'creators'),
                   onTap: () => _openCreators(context),
                 ),
               ],
