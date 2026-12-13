@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 
 import '../data/catalog_database.dart';
@@ -99,7 +100,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
                 });
               },
               title: Text(
-                'TEXT',
+                'TEXT (PDF, Word, EPUB, DjVu)',
                 style: theme.textTheme.bodyMedium,
               ),
               secondary: Icon(
@@ -124,7 +125,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
                 });
               },
               title: Text(
-                'AUDIO',
+                'AUDIO (Audiobook)',
                 style: theme.textTheme.bodyMedium,
               ),
               secondary: Icon(
