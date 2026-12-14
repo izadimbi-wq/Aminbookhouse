@@ -8,6 +8,7 @@ on:
     paths:
       - 'lib/**'
       - 'test/**'
+      - 'assets/**'
       - 'pubspec.yaml'
       - 'pubspec.lock'
       - '.github/workflows/subject-preview.yml'
@@ -22,10 +23,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  validate:
-    name: Analyze and Test Subject Preview
+  validate-and-build:
+    name: Analyze, Test and Build Preview APK
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
 
     steps:
       - name: Checkout selected branch
@@ -33,11 +34,20 @@ jobs:
         with:
           ref: ${{ github.ref }}
 
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
+
+      - name: Generate Android Platform Files
+        run: flutter create --platforms=android --project-name aminbookhouse .
 
       - name: Install dependencies
         run: flutter pub get
@@ -47,3 +57,17 @@ jobs:
 
       - name: Run Flutter tests
         run: flutter test
+
+      - name: Generate Android Launcher Icons
+        run: dart run flutter_launcher_icons
+
+      - name: Build preview APK
+        run: flutter build apk --release
+
+      - name: Upload preview APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Aminbookhouse-Subject-Preview-APK
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 30
