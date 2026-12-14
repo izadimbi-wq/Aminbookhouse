@@ -1,9 +1,18 @@
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:aminbookhouse/models/book.dart';
 import 'package:aminbookhouse/services/subject_index.dart';
 
 void main() {
+  test('defines 13 main categories plus Other', () {
+    expect(subjectCategories, hasLength(14));
+
+    final ids = subjectCategories.map((item) => item.id).toSet();
+
+    expect(ids, contains('law_and_human_rights'));
+    expect(ids, contains('other'));
+    expect(ids, contains('principles_of_faith'));
+  });
+
   test('classifies imported Excel subjects', () {
     const book = Book(
       id: 'test-1',
@@ -42,6 +51,29 @@ void main() {
     expect(index.subjectsByCategory, isEmpty);
     expect(index.allSubjects, isEmpty);
     expect(index.allHashtags, isEmpty);
+  });
+
+  test('classifies law and international relations separately', () {
+    const book = Book(
+      id: 'test-law',
+      title: 'A Book',
+      subjects: 'حقوق بشر، روابط بین‌الملل',
+    );
+
+    final index = classifyBooks(const [book]);
+
+    final law =
+        index.subjectsByCategory['law_and_human_rights']!;
+
+    expect(
+      law.keys.map((item) => item.title),
+      containsAll(['حقوق بشر', 'روابط بین‌الملل']),
+    );
+
+    expect(
+      index.subjectsByCategory['politics_and_economics'],
+      isNull,
+    );
   });
 
   test('does not confuse Hajj with Hijab', () {
