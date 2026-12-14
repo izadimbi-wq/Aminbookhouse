@@ -19,19 +19,28 @@ class CatalogWindowsSync {
     'audiobookAssetPath',
   };
 
-  static Future<void> apply(Database db) async {
-    await _ensureHashtagsColumn(db);
+  static Future<void> _ensureHashtagsColumn(
+  DatabaseExecutor db,
+) async {
+  final columns =
+      await db.rawQuery('PRAGMA table_info(editions)');
 
-    final decoded = jsonDecode(
-      await rootBundle.loadString(_assetPath),
+  final existing = columns
+      .map((row) => row['name'])
+      .toSet();
+
+  if (!existing.contains('hashtags')) {
+    await db.execute(
+      'ALTER TABLE editions ADD COLUMN hashtags TEXT',
     );
+  }
 
-    if (decoded is! Map<String, dynamic> ||
-        decoded['schemaVersion'] != 1) {
-      throw const FormatException(
-        'Invalid Windows catalog snapshot.',
-      );
-    }
+  if (!existing.contains('subject_categories')) {
+    await db.execute(
+      'ALTER TABLE editions ADD COLUMN subject_categories TEXT',
+    );
+  }
+}
 
     final rawRecords = decoded['records'];
     if (rawRecords is! List || rawRecords.isEmpty) {
