@@ -1,7 +1,8 @@
-
 import 'package:flutter/material.dart';
 
 import '../data/catalog_database.dart';
+import '../l10n/bibliographic_labels.dart';
+import '../l10n/language_localization.dart';
 import '../models/book.dart';
 import 'book_detail_screen.dart';
 
@@ -22,6 +23,21 @@ class _LanguageScreenState extends State<LanguageScreen> {
     _languagesFuture = CatalogDatabase.instance.getLanguages();
   }
 
+  String _ui(String key) {
+    return languageUi(context, key);
+  }
+
+  String _languageName(Map<String, String> language) {
+    final code = language['code'] ?? '';
+    final fallback = language['name'] ?? _ui('unknown_language');
+
+    return localizedLanguageName(
+      context,
+      code,
+      fallback,
+    );
+  }
+
   void _loadLanguageBooks(String code) {
     _booksByLanguage.putIfAbsent(
       code,
@@ -33,35 +49,46 @@ class _LanguageScreenState extends State<LanguageScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Languages'),
+        title: Text(_ui('page_title')),
       ),
       body: FutureBuilder<List<Map<String, String>>>(
         future: _languagesFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
+            return const Center(
+              child: CircularProgressIndicator(),
+            );
           }
 
           if (snapshot.hasError) {
-            return const Center(
-              child: Text('Languages could not be loaded.'),
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  _ui('load_error'),
+                  textAlign: TextAlign.center,
+                ),
+              ),
             );
           }
 
           final languages = snapshot.data ?? const [];
 
           if (languages.isEmpty) {
-            return const Center(child: Text('No languages found.'));
+            return Center(
+              child: Text(_ui('no_languages')),
+            );
           }
 
           return ListView.separated(
             padding: const EdgeInsets.all(12),
             itemCount: languages.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 8),
+            separatorBuilder: (_, __) =>
+                const SizedBox(height: 8),
             itemBuilder: (context, index) {
               final language = languages[index];
               final code = language['code'] ?? '';
-              final name = language['name'] ?? 'Unknown language';
+              final name = _languageName(language);
               final count = language['count'] ?? '0';
 
               return Card(
@@ -71,9 +98,12 @@ class _LanguageScreenState extends State<LanguageScreen> {
                   leading: const Icon(Icons.translate),
                   title: Text(
                     name,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
+                    textDirection: bookTextDirection(code),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                  subtitle: Text('$count books'),
+                  subtitle: Text('$count ${_ui('books')}'),
                   children: [
                     if (_booksByLanguage.containsKey(code))
                       _LanguageBooks(
@@ -83,7 +113,8 @@ class _LanguageScreenState extends State<LanguageScreen> {
                       const SizedBox.shrink(),
                   ],
                   onExpansionChanged: (expanded) {
-                    if (expanded && !_booksByLanguage.containsKey(code)) {
+                    if (expanded &&
+                        !_booksByLanguage.containsKey(code)) {
                       setState(() => _loadLanguageBooks(code));
                     }
                   },
@@ -98,7 +129,9 @@ class _LanguageScreenState extends State<LanguageScreen> {
 }
 
 class _LanguageBooks extends StatelessWidget {
-  const _LanguageBooks({required this.future});
+  const _LanguageBooks({
+    required this.future,
+  });
 
   final Future<List<Book>> future;
 
@@ -110,41 +143,55 @@ class _LanguageBooks extends StatelessWidget {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Padding(
             padding: EdgeInsets.all(20),
-            child: Center(child: CircularProgressIndicator()),
+            child: Center(
+              child: CircularProgressIndicator(),
+            ),
           );
         }
 
         if (snapshot.hasError) {
-          return const ListTile(
-            title: Text('Books could not be loaded.'),
+          return ListTile(
+            title: Text(
+              languageUi(context, 'books_error'),
+            ),
           );
         }
 
         final books = snapshot.data ?? const <Book>[];
 
         if (books.isEmpty) {
-          return const ListTile(
-            title: Text('No books available in this language.'),
+          return ListTile(
+            title: Text(
+              languageUi(context, 'no_books'),
+            ),
           );
         }
 
         return Column(
           children: books.map((book) {
+            final direction =
+                bookTextDirection(book.languageCode);
+
             return ListTile(
-              contentPadding: const EdgeInsetsDirectional.only(
+              contentPadding:
+                  const EdgeInsetsDirectional.only(
                 start: 56,
                 end: 16,
               ),
-              leading: _LanguageBookCover(path: book.coverImagePath),
+              leading: _LanguageBookCover(
+                path: book.coverImagePath,
+              ),
               title: Text(
                 book.title,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
+                textDirection: direction,
               ),
               subtitle: Text(
                 book.author ?? book.translator ?? '',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
+                textDirection: direction,
               ),
               trailing: const Icon(Icons.chevron_right),
               onTap: () {
@@ -163,7 +210,9 @@ class _LanguageBooks extends StatelessWidget {
 }
 
 class _LanguageBookCover extends StatelessWidget {
-  const _LanguageBookCover({required this.path});
+  const _LanguageBookCover({
+    required this.path,
+  });
 
   final String? path;
 
