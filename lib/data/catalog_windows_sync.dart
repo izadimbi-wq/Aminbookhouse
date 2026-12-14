@@ -11,38 +11,26 @@ class CatalogWindowsSync {
       'assets/data/catalog_windows_sync.json';
 
   static const Set<String> _requiredFields = {
-    'id', 'catalogId', 'workId', 'languageCode', 'languageName',
-    'title', 'persianTitle', 'translator', 'author', 'editor',
-    'publisher', 'publicationPlace', 'publicationYear',
-    'pageCount', 'sourcePage', 'pdfAssetPath', 'pdfRemoteId',
-    'coverImagePath', 'summaryText', 'subjects', 'hashtags',
-    'audiobookAssetPath',
+    'id',
+    'catalogId',
+    'workId',
+    'languageCode',
+    'languageName',
+    'title',
   };
 
-  static Future<void> _ensureHashtagsColumn(
-  DatabaseExecutor db,
-) async {
-  final columns =
-      await db.rawQuery('PRAGMA table_info(editions)');
+  static Future<void> apply(Database db) async {
+    final source = await rootBundle.loadString(_assetPath);
+    final decoded = jsonDecode(source);
 
-  final existing = columns
-      .map((row) => row['name'])
-      .toSet();
-
-  if (!existing.contains('hashtags')) {
-    await db.execute(
-      'ALTER TABLE editions ADD COLUMN hashtags TEXT',
-    );
-  }
-
-  if (!existing.contains('subject_categories')) {
-    await db.execute(
-      'ALTER TABLE editions ADD COLUMN subject_categories TEXT',
-    );
-  }
-}
+    if (decoded is! Map) {
+      throw const FormatException(
+        'Invalid Windows catalog snapshot.',
+      );
+    }
 
     final rawRecords = decoded['records'];
+
     if (rawRecords is! List || rawRecords.isEmpty) {
       throw const FormatException(
         'Windows catalog snapshot has no records.',
@@ -57,7 +45,9 @@ class CatalogWindowsSync {
       final item = rawRecords[i];
 
       if (item is! Map) {
-        throw FormatException('Invalid record at index $i.');
+        throw FormatException(
+          'Invalid record at index $i.',
+        );
       }
 
       final row = Map<String, dynamic>.from(item);
@@ -77,6 +67,7 @@ class CatalogWindowsSync {
         'workId',
         'languageCode',
         'languageName',
+        'title',
       ]) {
         final value = row[key];
 
@@ -93,7 +84,9 @@ class CatalogWindowsSync {
       final catalogId = row['catalogId'] as String;
 
       if (!ids.add(id)) {
-        throw FormatException('Duplicate internal ID: $id');
+        throw FormatException(
+          'Duplicate internal ID: $id',
+        );
       }
 
       if (!catalogIds.add(catalogId)) {
@@ -102,12 +95,20 @@ class CatalogWindowsSync {
         );
       }
 
+      final categories = row['subjectCategories'];
+
+      if (categories != null && categories is! String) {
+        throw FormatException(
+          'Invalid subjectCategories for $catalogId.',
+        );
+      }
+
       records.add(row);
     }
 
     await db.transaction((txn) async {
-      // Preserve Android-local values using Book ID,
-      // never using the internal database ID.
+      await _ensureColumns(txn);
+
       final oldRows = await txn.query('editions');
 
       final oldByCatalogId =
@@ -126,11 +127,14 @@ class CatalogWindowsSync {
       final works = <String, String?>{};
 
       for (final row in records) {
-        languages[row['languageCode'] as String] =
-            row['languageName'] as String;
+        final code = row['languageCode'] as String;
+        final name = row['languageName'] as String;
+
+        languages[code] = name;
 
         final workId = row['workId'] as String;
-        final persianTitle = row['persianTitle'] as String?;
+        final persianTitle =
+            row['persianTitle']?.toString();
 
         if (!works.containsKey(workId) ||
             ((works[workId] == null ||
@@ -140,60 +144,56 @@ class CatalogWindowsSync {
         }
       }
 
-      // Replace the entire catalog atomically.
-      // This removes stale seed records and old ID collisions.
-      await txn.delete('editions');
-      await txn.delete('works');
-      await txn.delete('languages');
-
       for (final entry in languages.entries) {
-        await txn.insert('languages', {
-          'code': entry.key,
-          'name': entry.value,
-        });
+        await txn.insert(
+          'languages',
+          {
+            'code': entry.key,
+            'name': entry.value,
+          },
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
       }
 
       for (final entry in works.entries) {
-        await txn.insert('works', {
-          'id': entry.key,
-          'persian_title': entry.value,
-        });
+        await txn.insert(
+          'works',
+          {
+            'id': entry.key,
+            'persian_title': entry.value,
+          },
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+
+      Object? preserved(
+        Map<String, dynamic> row,
+        Map<String, Object?>? old,
+        String field,
+        String column,
+      ) {
+        final incoming = row[field];
+
+        if (incoming is String &&
+            incoming.trim().isNotEmpty) {
+          return incoming.trim();
+        }
+
+        return old?[column];
       }
 
       for (final row in records) {
         final catalogId = row['catalogId'] as String;
         final old = oldByCatalogId[catalogId];
 
-        Object? preserved(String field, String column) {
-          final incoming = row[field];
-
-          if (incoming is String &&
-              incoming.trim().isNotEmpty) {
-            return incoming;
-          }
-
-          return old?[column];
-        }
-
-        var title = row['title'] is String
-            ? (row['title'] as String).trim()
-            : '';
+        var title = (row['title'] as String).trim();
 
         if (title.isEmpty) {
-          title = old?['title']?.toString().trim() ?? '';
+          title = old?['title']?.toString() ?? catalogId;
         }
 
-        if (title.isEmpty) {
-          final persianTitle =
-              row['persianTitle']?.toString().trim() ?? '';
-
-          title = persianTitle.isNotEmpty
-              ? persianTitle
-              : catalogId;
-        }
-
-        await txn.insert('editions', {
-          'id': row['id'],
+        final values = <String, Object?>{
+          'id': old?['id'] ?? row['id'],
           'catalog_id': catalogId,
           'work_id': row['workId'],
           'language_code': row['languageCode'],
@@ -206,62 +206,94 @@ class CatalogWindowsSync {
           'publication_year': row['publicationYear'],
           'page_count': row['pageCount'],
           'source_page': row['sourcePage'],
-          'pdf_asset_path':
-              preserved('pdfAssetPath', 'pdf_asset_path'),
-          'pdf_remote_id':
-              preserved('pdfRemoteId', 'pdf_remote_id'),
-          'cover_image_path':
-              preserved('coverImagePath', 'cover_image_path'),
-          'summary_text':
-              preserved('summaryText', 'summary_text'),
+          'pdf_asset_path': preserved(
+            row, old, 'pdfAssetPath', 'pdf_asset_path',
+          ),
+          'pdf_remote_id': preserved(
+            row, old, 'pdfRemoteId', 'pdf_remote_id',
+          ),
+          'cover_image_path': preserved(
+            row, old, 'coverImagePath', 'cover_image_path',
+          ),
+          'summary_text': preserved(
+            row, old, 'summaryText', 'summary_text',
+          ),
           'subjects': row['subjects'],
           'hashtags': row['hashtags'],
-          'audiobook_asset_path':
-              preserved(
-                'audiobookAssetPath',
-                'audiobook_asset_path',
-              ),
-        });
+          'subject_categories': preserved(
+            row,
+            old,
+            'subjectCategories',
+            'subject_categories',
+          ),
+          'audiobook_asset_path': preserved(
+            row,
+            old,
+            'audiobookAssetPath',
+            'audiobook_asset_path',
+          ),
+        };
+
+        if (old == null) {
+          await txn.insert(
+            'editions',
+            values,
+            conflictAlgorithm: ConflictAlgorithm.abort,
+          );
+        } else {
+          await txn.update(
+            'editions',
+            values,
+            where: 'catalog_id = ?',
+            whereArgs: [catalogId],
+          );
+        }
       }
 
       final count = Sqflite.firstIntValue(
             await txn.rawQuery(
-              'SELECT COUNT(*) FROM editions',
+              'SELECT COUNT(*) FROM editions '
+              'WHERE catalog_id IN '
+              '(${List.filled(records.length, '?').join(',')})',
+              records.map((e) => e['catalogId']).toList(),
             ),
           ) ??
           0;
 
-      final distinctCount = Sqflite.firstIntValue(
-            await txn.rawQuery(
-              'SELECT COUNT(DISTINCT catalog_id) FROM editions',
-            ),
-          ) ??
-          0;
-
-      if (count != records.length ||
-          distinctCount != records.length) {
+      if (count != records.length) {
         throw StateError(
-          'Catalog synchronization failed. '
-          'Expected ${records.length}; '
-          'actual $count; unique IDs $distinctCount.',
+          'Catalog sync verification failed. '
+          'Expected ${records.length}; actual $count.',
         );
       }
     });
   }
 
-  static Future<void> _ensureHashtagsColumn(
+  static Future<void> _ensureColumns(
     DatabaseExecutor db,
   ) async {
-    final columns =
-        await db.rawQuery('PRAGMA table_info(editions)');
-
-    final exists = columns.any(
-      (row) => row['name'] == 'hashtags',
+    final info = await db.rawQuery(
+      'PRAGMA table_info(editions)',
     );
 
-    if (!exists) {
+    final existing = info
+        .map((row) => row['name'] as String)
+        .toSet();
+
+    const columns = <String, String>{
+      'hashtags': 'TEXT',
+      'subject_categories': 'TEXT',
+      'text_asset_path': 'TEXT',
+      'isbn': 'TEXT',
+      'status': 'TEXT',
+    };
+
+    for (final entry in columns.entries) {
+      if (existing.contains(entry.key)) continue;
+
       await db.execute(
-        'ALTER TABLE editions ADD COLUMN hashtags TEXT',
+        'ALTER TABLE editions ADD COLUMN '
+        '${entry.key} ${entry.value}',
       );
     }
   }
