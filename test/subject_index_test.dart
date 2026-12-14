@@ -1,6 +1,5 @@
 
 import 'package:flutter_test/flutter_test.dart';
-
 import 'package:aminbookhouse/models/book.dart';
 import 'package:aminbookhouse/services/subject_index.dart';
 
@@ -15,7 +14,6 @@ void main() {
     );
 
     final index = classifyBooks(const [book]);
-
     final subjects =
         index.subjectsByCategory['branches_of_religion']!;
 
@@ -66,6 +64,9 @@ void main() {
     final branches =
         index.subjectsByCategory['branches_of_religion'] ?? const {};
 
+    final other =
+        index.subjectsByCategory['other'] ?? const {};
+
     expect(
       branches.keys.any((item) => item.title == 'حج'),
       isTrue,
@@ -75,9 +76,21 @@ void main() {
       branches.keys.any((item) => item.title == 'حجاب'),
       isFalse,
     );
+
+    expect(
+      other.keys.any((item) => item.title == 'حجاب'),
+      isTrue,
+    );
+
+    expect(
+      index.booksForSubject(
+        'subject:branches_of_religion:حج',
+      ).map((book) => book.id),
+      ['test-hajj'],
+    );
   });
 
-  test('keeps editions with the same subject independent', () {
+  test('keeps editions independent by book ID', () {
     const arabicBook = Book(
       id: 'ar-edition-1',
       title: 'Arabic Edition',
@@ -96,17 +109,16 @@ void main() {
       const [arabicBook, englishBook],
     );
 
-    final subjects =
-        index.subjectsByCategory['branches_of_religion']!;
+    final other = index.subjectsByCategory['other']!;
 
-    final rulings = subjects.keys.firstWhere(
+    final subject = other.keys.firstWhere(
       (item) => item.title == 'احکام خمس',
     );
 
-    expect(subjects[rulings], hasLength(2));
+    expect(other[subject], hasLength(2));
 
     expect(
-      subjects[rulings]!.map((book) => book.id).toSet(),
+      other[subject]!.map((book) => book.id).toSet(),
       containsAll(['ar-edition-1', 'en-edition-1']),
     );
   });
@@ -126,6 +138,13 @@ void main() {
     expect(
       subjects.keys.map((item) => item.title),
       containsAll(['سیاست', 'اقتصاد']),
+    );
+
+    expect(
+      subjects.values.every(
+        (books) => books.single.id == book.id,
+      ),
+      isTrue,
     );
   });
 
@@ -154,9 +173,14 @@ void main() {
     );
 
     expect(subjects[family], hasLength(2));
+
+    expect(
+      subjects[family]!.map((book) => book.id).toSet(),
+      containsAll(['record-1', 'record-2']),
+    );
   });
 
-  test('puts unrecognized imported subjects in Other', () {
+  test('puts unrecognized subjects in Other', () {
     const book = Book(
       id: 'test-other',
       title: 'A Book',
