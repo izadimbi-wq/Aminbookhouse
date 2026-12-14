@@ -25,15 +25,13 @@ class Book {
     this.summaryText,
     this.subjects,
     this.hashtags,
+    this.subjectCategories,
   });
 
   /// Internal database identifier.
-  ///
-  /// This ID remains unchanged to preserve database relations,
-  /// saved summaries, and existing PDF mappings.
   final String id;
 
-  /// Four-digit public catalog identifier, such as AR0001 or EN0001.
+  /// Public catalog identifier, such as AR0001.
   final String? catalogId;
 
   final String title;
@@ -51,18 +49,21 @@ class Book {
   final int? sourcePage;
   final PdfSource? pdfSource;
 
-  /// Local audiobook asset path for this translated edition.
+  /// Local audiobook asset path.
   final String? audiobookAssetPath;
 
-  /// Local cover asset now; can be mapped to a remote image URL in a later release.
+  /// Local cover asset path.
   final String? coverImagePath;
 
-  /// User-editable summary for this specific translated edition.
+  /// User-editable summary.
   final String? summaryText;
 
-  /// Bibliographic subjects in their original language.
+  /// Bibliographic subjects.
   final String? subjects;
 
-  /// Hashtags assigned to this translated edition.
+  /// Hashtags assigned to this edition.
   final String? hashtags;
+
+  /// Dynamic subject categories separated by slash.
+  final String? subjectCategories;
 }
