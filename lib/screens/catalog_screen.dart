@@ -83,61 +83,85 @@ class _CatalogScreenState extends State<CatalogScreen> {
     );
   }
 
+  // Attachment filters: compact, aligned checkboxes.
   Widget _attachmentFilters() {
     final theme = Theme.of(context);
 
-    return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(12, 0, 12, 4),
-      child: Row(
-        children: [
-          Expanded(
-            child: CheckboxListTile(
-              value: _hasText,
-              onChanged: (value) {
-                setState(() {
-                  _hasText = value ?? false;
-                  _booksFuture = _loadBooks();
-                });
-              },
-              title: Text(
-                'TEXT (PDF, Word, EPUB, DjVu)',
-                style: theme.textTheme.bodyMedium,
-              ),
-              secondary: Icon(
-                Icons.description_outlined,
-                color: theme.colorScheme.secondary,
-                size: 20,
-              ),
-              dense: true,
-              contentPadding: EdgeInsets.zero,
-              controlAffinity: ListTileControlAffinity.leading,
-              visualDensity: VisualDensity.compact,
+    Widget buildFilter({
+      required bool value,
+      required ValueChanged<bool?> onChanged,
+      required String label,
+      required IconData icon,
+    }) {
+      return Expanded(
+        child: InkWell(
+          onTap: () => onChanged(!value),
+          borderRadius: BorderRadius.circular(8),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              vertical: 4,
+              horizontal: 2,
+            ),
+            child: Row(
+              children: [
+                Checkbox(
+                  value: value,
+                  onChanged: onChanged,
+                  visualDensity: VisualDensity.compact,
+                  materialTapTargetSize:
+                      MaterialTapTargetSize.shrinkWrap,
+                ),
+                const SizedBox(width: 5),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: theme.textTheme.bodyMedium,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const SizedBox(width: 5),
+                Icon(
+                  icon,
+                  color: theme.colorScheme.secondary,
+                  size: 19,
+                ),
+              ],
             ),
           ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(
+        12, 0, 12, 4,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          buildFilter(
+            value: _hasText,
+            onChanged: (value) {
+              setState(() {
+                _hasText = value ?? false;
+                _booksFuture = _loadBooks();
+              });
+            },
+            label: 'TEXT (PDF, Word, EPUB, DjVu)',
+            icon: Icons.description_outlined,
+          ),
           const SizedBox(width: 8),
-          Expanded(
-            child: CheckboxListTile(
-              value: _hasAudio,
-              onChanged: (value) {
-                setState(() {
-                  _hasAudio = value ?? false;
-                  _booksFuture = _loadBooks();
-                });
-              },
-              title: Text(
-                'AUDIO (Audiobook)',
-                style: theme.textTheme.bodyMedium,
-              ),
-              secondary: Icon(
-                Icons.headphones_outlined,
-                color: theme.colorScheme.secondary,
-                size: 20,
-              ),
-              dense: true,
-              contentPadding: EdgeInsets.zero,
-              controlAffinity: ListTileControlAffinity.leading,
-              visualDensity: VisualDensity.compact,
-            ),
+          buildFilter(
+            value: _hasAudio,
+            onChanged: (value) {
+              setState(() {
+                _hasAudio = value ?? false;
+                _booksFuture = _loadBooks();
+              });
+            },
+            label: 'AUDIO (Audiobook)',
+            icon: Icons.headphones_outlined,
           ),
         ],
       ),
@@ -176,7 +200,6 @@ class _CatalogScreenState extends State<CatalogScreen> {
             ),
           ),
 
-          // Attachment filters
           _attachmentFilters(),
 
           Padding(
@@ -202,6 +225,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
               },
             ),
           ),
+
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: FutureBuilder<List<Map<String, String>>>(
@@ -240,6 +264,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
               },
             ),
           ),
+
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: Align(
@@ -257,12 +282,16 @@ class _CatalogScreenState extends State<CatalogScreen> {
               ),
             ),
           ),
+
           Expanded(
             child: FutureBuilder<List<Book>>(
               future: _booksFuture,
               builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Center(child: CircularProgressIndicator());
+                if (snapshot.connectionState ==
+                    ConnectionState.waiting) {
+                  return const Center(
+                    child: CircularProgressIndicator(),
+                  );
                 }
 
                 if (snapshot.hasError) {
@@ -283,7 +312,8 @@ class _CatalogScreenState extends State<CatalogScreen> {
                 return ListView.separated(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
                   itemCount: books.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  separatorBuilder: (_, __) =>
+                      const SizedBox(height: 8),
                   itemBuilder: (context, index) {
                     final book = books[index];
                     return _CatalogBookCard(
@@ -400,7 +430,8 @@ class _CatalogBookCard extends StatelessWidget {
                           padding:
                               const EdgeInsetsDirectional.only(end: 12),
                           child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                            crossAxisAlignment:
+                                CrossAxisAlignment.start,
                             children: [
                               Text(
                                 book.title,
@@ -419,7 +450,8 @@ class _CatalogBookCard extends StatelessWidget {
                                   overflow: TextOverflow.ellipsis,
                                   textDirection: TextDirection.rtl,
                                   textAlign: TextAlign.right,
-                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                  style:
+                                      theme.textTheme.bodyMedium?.copyWith(
                                     fontFamily: persianFieldFontFamily(),
                                     fontWeight: FontWeight.w500,
                                   ),
@@ -518,7 +550,10 @@ class _CatalogBookCard extends StatelessWidget {
                           color: theme.colorScheme.secondary,
                         ),
                         const SizedBox(width: 4),
-                        Text('PDF', style: theme.textTheme.labelSmall),
+                        Text(
+                          'PDF',
+                          style: theme.textTheme.labelSmall,
+                        ),
                         const SizedBox(width: 14),
                       ],
                       if (hasAudiobook) ...[
@@ -539,7 +574,8 @@ class _CatalogBookCard extends StatelessWidget {
                           'Book ID: $catalogId',
                           textAlign: TextAlign.end,
                           overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.labelSmall?.copyWith(
+                          style:
+                              theme.textTheme.labelSmall?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                           ),
                         ),
