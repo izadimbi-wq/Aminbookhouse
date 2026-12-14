@@ -14,6 +14,7 @@ void main() {
     );
 
     final index = classifyBooks(const [book]);
+
     final subjects =
         index.subjectsByCategory['branches_of_religion']!;
 
@@ -110,27 +111,16 @@ void main() {
     );
 
     final branches =
-    index.subjectsByCategory['branches_of_religion']!;
+        index.subjectsByCategory['branches_of_religion']!;
 
-final subject = branches.keys.firstWhere(
-  (item) => item.title == 'احکام خمس',
-);
-
-expect(branches[subject], hasLength(2));
-
-expect(
-  branches[subject]!.map((book) => book.id).toSet(),
-  containsAll(['ar-edition-1', 'en-edition-1']),
-);
-
-    final subject = other.keys.firstWhere(
+    final subject = branches.keys.firstWhere(
       (item) => item.title == 'احکام خمس',
     );
 
-    expect(other[subject], hasLength(2));
+    expect(branches[subject], hasLength(2));
 
     expect(
-      other[subject]!.map((book) => book.id).toSet(),
+      branches[subject]!.map((book) => book.id).toSet(),
       containsAll(['ar-edition-1', 'en-edition-1']),
     );
   });
