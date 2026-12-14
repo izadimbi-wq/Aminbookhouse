@@ -1,5 +1,6 @@
 
 import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:sqflite/sqflite.dart';
@@ -56,7 +57,10 @@ class WindowsCatalogSyncService {
   Future<void> _ensureCompatibleSchema(
     DatabaseExecutor db,
   ) async {
-    final info = await db.rawQuery('PRAGMA table_info(editions)');
+    final info = await db.rawQuery(
+      'PRAGMA table_info(editions)',
+    );
+
     final existing = info
         .map((row) => row['name'] as String)
         .toSet();
@@ -69,6 +73,7 @@ class WindowsCatalogSyncService {
       'editor': 'TEXT',
       'subjects': 'TEXT',
       'hashtags': 'TEXT',
+      'subject_categories': 'TEXT',
       'audiobook_asset_path': 'TEXT',
     };
 
@@ -94,7 +99,9 @@ class WindowsCatalogSyncService {
     final decoded = jsonDecode(source);
 
     if (decoded is! Map<String, dynamic>) {
-      throw const FormatException('Invalid catalog snapshot.');
+      throw const FormatException(
+        'Invalid catalog snapshot.',
+      );
     }
 
     if (decoded['schemaVersion'] != 1) {
@@ -111,7 +118,6 @@ class WindowsCatalogSyncService {
       );
     }
 
-    // An empty snapshot must never delete the Android catalog.
     if (rawRecords.isEmpty) {
       return null;
     }
@@ -157,6 +163,14 @@ class WindowsCatalogSyncService {
           );
         }
       }
+
+      final categories = record['subjectCategories'];
+
+      if (categories != null && categories is! String) {
+        throw FormatException(
+          'Invalid subjectCategories for Book ID $catalogId.',
+        );
+      }
     }
 
     final database =
@@ -167,7 +181,6 @@ class WindowsCatalogSyncService {
     var deleted = 0;
 
     await database.transaction((txn) async {
-      // Migrate old Android databases safely before using hashtags.
       await _ensureCompatibleSchema(txn);
 
       await txn.execute('''
@@ -197,6 +210,7 @@ class WindowsCatalogSyncService {
           'pdf_remote_id',
           'cover_image_path',
           'audiobook_asset_path',
+          'subject_categories',
         ],
       );
 
@@ -220,7 +234,6 @@ class WindowsCatalogSyncService {
 
         final previous = existingByCatalogId[catalogId];
 
-        // Keep Android's internal ID when updating an existing edition.
         final internalId = previous?['id']?.toString() ??
             _makeLocalId('win', catalogId);
 
@@ -230,7 +243,6 @@ class WindowsCatalogSyncService {
         final languageName =
             record['languageName'].toString().trim();
 
-        // Namespace Windows work IDs to prevent collisions.
         final incomingWorkId =
             record['workId'].toString().trim();
 
@@ -289,6 +301,10 @@ class WindowsCatalogSyncService {
           ),
           'subjects': record['subjects'],
           'hashtags': record['hashtags'],
+          'subject_categories': _preserveLocalValue(
+            record['subjectCategories'],
+            previous?['subject_categories'],
+          ),
           'audiobook_asset_path': _preserveLocalValue(
             record['audiobookAssetPath'],
             previous?['audiobook_asset_path'],
@@ -322,8 +338,6 @@ class WindowsCatalogSyncService {
         );
       }
 
-      // Delete only records previously managed by Windows sync.
-      // Never delete pre-existing Android records on the first sync.
       for (final oldCatalogId in previouslyManaged) {
         if (seenCatalogIds.contains(oldCatalogId)) {
           continue;
@@ -336,7 +350,7 @@ class WindowsCatalogSyncService {
         );
 
         if (removed > 0) {
-          deleted += removed.toInt();
+          deleted += removed;
         }
 
         await txn.delete(
