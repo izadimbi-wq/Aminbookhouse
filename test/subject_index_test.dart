@@ -109,7 +109,19 @@ void main() {
       const [arabicBook, englishBook],
     );
 
-    final other = index.subjectsByCategory['other']!;
+    final branches =
+    index.subjectsByCategory['branches_of_religion']!;
+
+final subject = branches.keys.firstWhere(
+  (item) => item.title == 'احکام خمس',
+);
+
+expect(branches[subject], hasLength(2));
+
+expect(
+  branches[subject]!.map((book) => book.id).toSet(),
+  containsAll(['ar-edition-1', 'en-edition-1']),
+);
 
     final subject = other.keys.firstWhere(
       (item) => item.title == 'احکام خمس',
