@@ -1,24 +1,26 @@
 
 import 'package:flutter_test/flutter_test.dart';
-
 import 'package:aminbookhouse/models/book.dart';
 import 'package:aminbookhouse/services/subject_index.dart';
 
 void main() {
-  test('extracts subjects and hashtags from Persian titles', () {
+  test('classifies imported Excel subjects', () {
     const book = Book(
       id: 'test-1',
       title: 'A Book',
       languageCode: 'en',
-      persianTitle: 'احکام خمس',
+      persianTitle: 'عنوان فارسی کتاب',
+      subjects: 'احکام، خمس',
     );
 
     final index = classifyBooks(const [book]);
+    final subjects =
+        index.subjectsByCategory['branches_of_religion']!;
 
-    final subjects = index.subjectsByCategory['branches']!;
-
-    expect(subjects.keys.map((item) => item.title),
-        containsAll(['احکام', 'خمس']));
+    expect(
+      subjects.keys.map((item) => item.title),
+      containsAll(['احکام', 'خمس']),
+    );
 
     final rulings = subjects.keys.firstWhere(
       (item) => item.title == 'احکام',
@@ -28,120 +30,168 @@ void main() {
     expect(subjects[rulings]!.single.id, 'test-1');
   });
 
-  test('does not confuse Hajj with Hijab', () {
+  test('does not infer subjects from Persian titles', () {
     const book = Book(
-      id: 'test-hijab',
-      title: 'Hijab',
-      persianTitle: 'حجاب',
-    );
-
-    final index = classifyBooks(const [book]);
-
-    final branchSubjects =
-        index.subjectsByCategory['branches'] ?? const {};
-
-    expect(
-      branchSubjects.keys.any((item) => item.title == 'حج'),
-      isFalse,
-    );
-
-    final cultureSubjects =
-        index.subjectsByCategory['culture'] ?? const {};
-
-    expect(
-      cultureSubjects.keys.any((item) => item.title == 'زن و خانواده'),
-      isTrue,
-    );
-  });
-
-  test('does not invent subjects for unmatched titles', () {
-    const book = Book(
-      id: 'test-2',
-      title: 'An Unclassified Book',
-      persianTitle: 'عنوانی بدون کلیدواژه موضوعی مشخص',
+      id: 'test-title-only',
+      title: 'A Book',
+      persianTitle: 'احکام خمس سیاست اقتصاد',
     );
 
     final index = classifyBooks(const [book]);
 
     expect(index.subjectsByCategory, isEmpty);
+    expect(index.allSubjects, isEmpty);
+    expect(index.allHashtags, isEmpty);
   });
 
-  test('keeps editions with the same Persian title independent', () {
+  test('does not confuse Hajj with Hijab', () {
+    const hajjBook = Book(
+      id: 'test-hajj',
+      title: 'Hajj',
+      subjects: 'حج',
+    );
+
+    const hijabBook = Book(
+      id: 'test-hijab',
+      title: 'Hijab',
+      subjects: 'حجاب',
+    );
+
+    final index = classifyBooks(
+      const [hajjBook, hijabBook],
+    );
+
+    final branches =
+        index.subjectsByCategory['branches_of_religion'] ?? const {};
+
+    final other =
+        index.subjectsByCategory['other'] ?? const {};
+
+    expect(
+      branches.keys.any((item) => item.title == 'حج'),
+      isTrue,
+    );
+
+    expect(
+      branches.keys.any((item) => item.title == 'حجاب'),
+      isFalse,
+    );
+
+    expect(
+      other.keys.any((item) => item.title == 'حجاب'),
+      isTrue,
+    );
+
+    expect(
+      index.booksForSubject(
+        'subject:branches_of_religion:حج',
+      ).map((book) => book.id),
+      ['test-hajj'],
+    );
+  });
+
+  test('keeps editions independent by book ID', () {
     const arabicBook = Book(
       id: 'ar-edition-1',
       title: 'Arabic Edition',
       languageCode: 'ar',
-      persianTitle: 'احکام خمس',
+      subjects: 'احکام خمس',
     );
 
     const englishBook = Book(
       id: 'en-edition-1',
       title: 'English Edition',
       languageCode: 'en',
-      persianTitle: 'احکام خمس',
+      subjects: 'احکام خمس',
     );
 
     final index = classifyBooks(
       const [arabicBook, englishBook],
     );
 
-    final subjects = index.subjectsByCategory['branches']!;
+    final other = index.subjectsByCategory['other']!;
 
-    final rulings = subjects.keys.firstWhere(
-      (item) => item.title == 'احکام',
+    final subject = other.keys.firstWhere(
+      (item) => item.title == 'احکام خمس',
     );
 
-    final relatedBooks = subjects[rulings]!;
+    expect(other[subject], hasLength(2));
 
-    expect(relatedBooks, hasLength(2));
     expect(
-      relatedBooks.map((book) => book.id).toSet(),
+      other[subject]!.map((book) => book.id).toSet(),
       containsAll(['ar-edition-1', 'en-edition-1']),
     );
   });
 
-  test('supports multiple subjects for one book', () {
+  test('supports multiple imported subjects', () {
     const book = Book(
       id: 'test-multiple',
       title: 'A Book',
-      persianTitle: 'سیاست و اقتصاد',
+      subjects: 'سیاست، اقتصاد',
     );
 
     final index = classifyBooks(const [book]);
 
-    final subjects = index.subjectsByCategory['politics']!;
+    final subjects =
+        index.subjectsByCategory['politics_and_economics']!;
 
     expect(
       subjects.keys.map((item) => item.title),
       containsAll(['سیاست', 'اقتصاد']),
     );
+
+    expect(
+      subjects.values.every(
+        (books) => books.single.id == book.id,
+      ),
+      isTrue,
+    );
   });
 
-  test('does not merge books with different record IDs', () {
+  test('does not merge different record IDs', () {
     const first = Book(
       id: 'record-1',
       title: 'First edition',
-      persianTitle: 'خانواده',
+      subjects: 'خانواده',
     );
 
     const second = Book(
       id: 'record-2',
       title: 'Second edition',
-      persianTitle: 'خانواده',
+      subjects: 'خانواده',
     );
 
-    final index = classifyBooks(const [first, second]);
+    final index = classifyBooks(
+      const [first, second],
+    );
 
-    final subjects = index.subjectsByCategory['culture']!;
+    final subjects =
+        index.subjectsByCategory['family_and_society']!;
 
     final family = subjects.keys.firstWhere(
       (item) => item.title == 'خانواده',
     );
 
     expect(subjects[family], hasLength(2));
+
     expect(
       subjects[family]!.map((book) => book.id).toSet(),
       containsAll(['record-1', 'record-2']),
+    );
+  });
+
+  test('puts unrecognized subjects in Other', () {
+    const book = Book(
+      id: 'test-other',
+      title: 'A Book',
+      subjects: 'موضوع ناشناخته',
+    );
+
+    final index = classifyBooks(const [book]);
+
+    expect(
+      index.subjectsByCategory['other']!.keys.single.title,
+      'موضوع ناشناخته',
     );
   });
 }
