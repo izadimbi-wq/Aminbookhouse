@@ -1,4 +1,3 @@
-
 import '../models/book.dart';
 
 class SubjectCategory {
@@ -71,6 +70,7 @@ class SubjectIndex {
   }
 }
 
+/// 13 دسته اصلی + یک دسته برای موضوعات ناشناخته.
 const List<SubjectCategory> subjectCategories = [
   SubjectCategory(
     id: 'principles_of_faith',
@@ -100,12 +100,12 @@ const List<SubjectCategory> subjectCategories = [
   SubjectCategory(
     id: 'culture_arts_music',
     title: 'فرهنگ، هنر و موسیقی',
-    description: 'فرهنگ، هنر و موسیقی',
+    description: 'فرهنگ، هنر، سینما، معماری و موسیقی',
   ),
   SubjectCategory(
     id: 'literature_memoirs',
     title: 'شعر، ادبیات و خاطرات',
-    description: 'شعر، ادبیات و زندگی‌نامه',
+    description: 'شعر، ادبیات، داستان و زندگی‌نامه',
   ),
   SubjectCategory(
     id: 'books_and_reading',
@@ -120,21 +120,26 @@ const List<SubjectCategory> subjectCategories = [
   SubjectCategory(
     id: 'islamic_education',
     title: 'آموزش و تربیت اسلامی',
-    description: 'آموزش و تربیت',
+    description: 'آموزش، اخلاق و تربیت',
   ),
   SubjectCategory(
     id: 'seminaries_universities',
     title: 'حوزه‌ها و دانشگاه‌ها',
-    description: 'حوزه و دانشگاه',
+    description: 'حوزه‌های علمیه و دانشگاه‌ها',
   ),
   SubjectCategory(
     id: 'science_and_technology',
     title: 'علوم و فناوری',
-    description: 'علوم و فناوری',
+    description: 'علوم، پزشکی، مهندسی و فناوری',
+  ),
+  SubjectCategory(
+    id: 'law_and_human_rights',
+    title: 'حقوق، حقوق بشر و روابط بین‌الملل',
+    description: 'حقوق، قوانین، حقوق بشر و روابط بین‌الملل',
   ),
   SubjectCategory(
     id: 'other',
-    title: 'سایر موضوعات تخصصی',
+    title: 'سایر',
     description: 'موضوعات خارج از دسته‌های تعریف‌شده',
   ),
 ];
@@ -153,6 +158,7 @@ String _normalize(String value) {
 }
 
 const Map<String, String> _subjectCategories = {
+  // اصول دین
   'توحید': 'principles_of_faith',
   'خداشناسی': 'principles_of_faith',
   'عدل': 'principles_of_faith',
@@ -161,7 +167,9 @@ const Map<String, String> _subjectCategories = {
   'امامت': 'principles_of_faith',
   'معاد': 'principles_of_faith',
 
+  // فروع دین
   'احکام': 'branches_of_religion',
+  'فقه': 'branches_of_religion',
   'خمس': 'branches_of_religion',
   'زکات': 'branches_of_religion',
   'نماز': 'branches_of_religion',
@@ -173,6 +181,7 @@ const Map<String, String> _subjectCategories = {
   'امر به معروف': 'branches_of_religion',
   'نهی از منکر': 'branches_of_religion',
 
+  // قرآن و حدیث
   'قرآن': 'quran_and_hadith',
   'قرآن کریم': 'quran_and_hadith',
   'تفسیر': 'quran_and_hadith',
@@ -183,23 +192,26 @@ const Map<String, String> _subjectCategories = {
   'نهج البلاغه': 'quran_and_hadith',
   'صحیفه سجادیه': 'quran_and_hadith',
 
+  // فلسفه و منطق
   'فلسفه': 'philosophy_and_logic',
   'منطق': 'philosophy_and_logic',
   'کلام اسلامی': 'philosophy_and_logic',
 
+  // سیاست و اقتصاد
   'سیاست': 'politics_and_economics',
   'اقتصاد': 'politics_and_economics',
   'حکومت': 'politics_and_economics',
-  'روابط بین الملل': 'politics_and_economics',
   'سیاست خارجی': 'politics_and_economics',
   'انقلاب اسلامی': 'politics_and_economics',
 
+  // فرهنگ، هنر و موسیقی
   'فرهنگ': 'culture_arts_music',
   'هنر': 'culture_arts_music',
   'موسیقی': 'culture_arts_music',
   'سینما': 'culture_arts_music',
   'معماری': 'culture_arts_music',
 
+  // شعر، ادبیات و خاطرات
   'شعر': 'literature_memoirs',
   'ادبیات': 'literature_memoirs',
   'ادبیات فارسی': 'literature_memoirs',
@@ -209,31 +221,51 @@ const Map<String, String> _subjectCategories = {
   'داستان': 'literature_memoirs',
   'رمان': 'literature_memoirs',
 
+  // کتاب و کتاب‌خوانی
   'کتاب شناسی': 'books_and_reading',
   'کتابخوانی': 'books_and_reading',
   'کتاب و مطالعه': 'books_and_reading',
 
+  // خانواده و جامعه
   'خانواده': 'family_and_society',
   'جامعه': 'family_and_society',
   'اجتماع': 'family_and_society',
   'زنان': 'family_and_society',
   'جوانان': 'family_and_society',
 
+  // آموزش و تربیت اسلامی
   'آموزش اسلامی': 'islamic_education',
   'تعلیم و تربیت': 'islamic_education',
   'اخلاق': 'islamic_education',
   'سبک زندگی': 'islamic_education',
 
+  // حوزه‌ها و دانشگاه‌ها
   'حوزه': 'seminaries_universities',
   'حوزه علمیه': 'seminaries_universities',
   'دانشگاه': 'seminaries_universities',
   'طلبه': 'seminaries_universities',
 
+  // علوم و فناوری
   'علوم': 'science_and_technology',
   'فناوری': 'science_and_technology',
   'تکنولوژی': 'science_and_technology',
   'پزشکی': 'science_and_technology',
   'مهندسی': 'science_and_technology',
+
+  // حقوق، حقوق بشر و روابط بین‌الملل
+  'حقوق': 'law_and_human_rights',
+  'حقوق بشر': 'law_and_human_rights',
+  'حقوق بین الملل': 'law_and_human_rights',
+  'حقوق بین‌الملل': 'law_and_human_rights',
+  'روابط بین الملل': 'law_and_human_rights',
+  'روابط بین‌الملل': 'law_and_human_rights',
+  'حقوق شهروندی': 'law_and_human_rights',
+  'حقوق اساسی': 'law_and_human_rights',
+  'حقوق اسلامی': 'law_and_human_rights',
+  'قانون': 'law_and_human_rights',
+  'قوانین': 'law_and_human_rights',
+  'قضا': 'law_and_human_rights',
+  'قضاوت': 'law_and_human_rights',
 };
 
 String _categoryFor(String subject) {
@@ -261,8 +293,6 @@ SubjectIndex classifyBooks(List<Book> books) {
 
     if (rawSubjects.isEmpty) continue;
 
-    // Split only explicit separators.
-    // A phrase without a separator remains one subject.
     final terms = rawSubjects
         .split(RegExp(r'[,،;؛|\n\r]+'))
         .map((value) => value.trim())
@@ -307,7 +337,6 @@ SubjectIndex classifyBooks(List<Book> books) {
         () => <Book>[],
       );
 
-      // Keep editions independent by internal record ID.
       if (!subjectBooks.any((item) => item.id == book.id)) {
         subjectBooks.add(book);
       }
