@@ -181,386 +181,127 @@ const List<SubjectCategory> subjectCategories = [
 
 const List<_CategoryRule> _rules = [
   _CategoryRule('principles_of_faith', [
-    'principles of faith',
-    'usul al din',
-    'اصول دین',
-    'أصول الدين',
-    'اصولِ دین',
-    'Principios de la fe',
-    'İmanın əsasları',
-    'İnanç Esasları',
-    'توحید',
-    'خداشناسی',
-    'عدل الهی',
-    'نبوت',
-    'امامت',
-    'معاد',
-    'عقاید',
-    'اعتقادات',
-    'tawhid',
-    'tauhid',
-    'divine unity',
-    'divine justice',
-    'prophethood',
-    'imamate',
+    'principles of faith', 'usul al din', 'اصول دین', 'أصول الدين',
+    'اصولِ دین', 'Principios de la fe', 'İmanın əsasları',
+    'İnanç Esasları', 'توحید', 'خداشناسی', 'عدل الهی', 'نبوت',
+    'امامت', 'معاد', 'عقاید', 'اعتقادات', 'tawhid', 'tauhid',
+    'divine unity', 'divine justice', 'prophethood', 'imamate',
     'resurrection',
   ]),
   _CategoryRule('branches_of_religion', [
-    'branches of religion',
-    'furu al din',
-    'فروع دین',
-    'فروع الدين',
-    'فروعِ دین',
-    'Ramas de la religión',
-    'Dinin hökmləri',
-    'Dinin Uygulama Esasları',
-    'احکام',
-    'فقه',
-    'مسائل شرعی',
-    'نماز',
-    'روزه',
-    'حج',
-    'جهاد',
-    'خمس',
-    'زکات',
-    'وضو',
-    'غسل',
-    'تولی',
-    'تبری',
-    'امر به معروف',
-    'نهی از منکر',
-    'عبادات',
-    'فتاوا',
-    'استفتائات',
-    'islamic jurisprudence',
-    'fiqh',
-    'prayer',
-    'fasting',
-    'hajj',
-    'khums',
-    'zakat',
-    'wudu',
-    'ghusl',
+    'branches of religion', 'furu al din', 'فروع دین', 'فروع الدين',
+    'فروعِ دین', 'Ramas de la religión', 'Dinin hökmləri',
+    'Dinin Uygulama Esasları', 'احکام', 'فقه', 'مسائل شرعی',
+    'نماز', 'روزه', 'حج', 'جهاد', 'خمس', 'زکات', 'وضو', 'غسل',
+    'تولی', 'تبری', 'امر به معروف', 'نهی از منکر', 'عبادات',
+    'فتاوا', 'استفتائات', 'islamic jurisprudence', 'fiqh',
+    'prayer', 'fasting', 'hajj', 'khums', 'zakat', 'wudu', 'ghusl',
   ]),
   _CategoryRule('quran_and_hadith', [
-    'quran and hadith',
-    'quran',
-    'koran',
-    'hadith',
-    'tafsir',
-    'quranic',
-    'قرآن',
-    'قرآنی',
-    'تفسیر',
-    'ترجمه قرآن',
-    'علوم قرآن',
-    'حدیث',
-    'احادیث',
-    'روایت',
-    'روایات',
-    'نهج البلاغه',
-    'صحیفه سجادیه',
-    'علم رجال',
-    'درایه',
-    'بلاغت',
-    'علوم القرآن والحديث',
-    'قرآن اور حدیث',
-    'Estudios coránicos y hadices',
-    'Quran və hədis',
+    'quran and hadith', 'quran', 'koran', 'hadith', 'tafsir',
+    'quranic', 'قرآن', 'قرآنی', 'تفسیر', 'ترجمه قرآن', 'علوم قرآن',
+    'حدیث', 'احادیث', 'روایت', 'روایات', 'نهج البلاغه',
+    'صحیفه سجادیه', 'علم رجال', 'درایه', 'بلاغت',
+    'علوم القرآن والحديث', 'قرآن اور حدیث',
+    'Estudios coránicos y hadices', 'Quran və hədis',
     'Kur’an ve Hadis',
   ]),
   _CategoryRule('philosophy_and_logic', [
-    'philosophy and logic',
-    'philosophy',
-    'philosophical',
-    'logic',
-    'منطق',
-    'فلسفه',
-    'فلسفی',
-    'فلسفه اسلامی',
-    'فلسفه دین',
-    'فلسفه اخلاق',
-    'فلسفه سیاسی',
-    'حکمت',
-    'عرفان نظری',
-    'الفلسفة والمنطق',
-    'فلسفہ اور منطق',
-    'Filosofía y lógica',
-    'Fəlsəfə və məntiq',
-    'Felsefe ve Mantık',
+    'philosophy and logic', 'philosophy', 'philosophical', 'logic',
+    'منطق', 'فلسفه', 'فلسفی', 'فلسفه اسلامی', 'فلسفه دین',
+    'فلسفه اخلاق', 'فلسفه سیاسی', 'حکمت', 'عرفان نظری',
+    'الفلسفة والمنطق', 'فلسفہ اور منطق', 'Filosofía y lógica',
+    'Fəlsəfə və məntiq', 'Felsefe ve Mantık',
   ]),
   _CategoryRule('politics_and_economics', [
-    'politics and economics',
-    'politics',
-    'political',
-    'economics',
-    'economic',
-    'government',
-    'political science',
-    'سیاست',
-    'سیاسی',
-    'اندیشه سیاسی',
-    'حکومت',
-    'حکمرانی',
-    'نظام سیاسی',
-    'اقتصاد',
-    'اقتصادی',
-    'اقتصاد اسلامی',
-    'سیاست خارجی',
-    'انقلاب اسلامی',
-    'مقاومت',
-    'فلسطین',
-    'قدس',
-    'صهیونیسم',
-    'السياسة والاقتصاد',
-    'سیاست اور معیشت',
-    'Política y economía',
-    'Siyasət və iqtisadiyyat',
-    'Siyaset ve Ekonomi',
+    'politics and economics', 'politics', 'political', 'economics',
+    'economic', 'government', 'political science', 'سیاست', 'سیاسی',
+    'اندیشه سیاسی', 'حکومت', 'حکمرانی', 'نظام سیاسی', 'اقتصاد',
+    'اقتصادی', 'اقتصاد اسلامی', 'سیاست خارجی', 'انقلاب اسلامی',
+    'مقاومت', 'فلسطین', 'قدس', 'صهیونیسم', 'السياسة والاقتصاد',
+    'سیاست اور معیشت', 'Política y economía',
+    'Siyasət və iqtisadiyyat', 'Siyaset ve Ekonomi',
   ]),
   _CategoryRule('culture_arts_music', [
-    'culture arts music',
-    'culture',
-    'arts',
-    'art',
-    'music',
-    'cinema',
-    'film',
-    'theatre',
-    'theater',
-    'performing arts',
-    'visual arts',
-    'sports',
-    'entertainment',
-    'فرهنگ',
-    'فرهنگی',
-    'هنر',
-    'هنری',
-    'موسیقی',
-    'سینما',
-    'فیلم',
-    'تئاتر',
-    'نمایش',
-    'هنرهای نمایشی',
-    'هنرهای تجسمی',
-    'نقاشی',
-    'نگارگری',
-    'خوشنویسی',
-    'عکاسی',
-    'صنایع دستی',
-    'ورزش',
-    'سرگرمی',
-    'الثقافة والفنون والموسيقى',
-    'ثقافت، فنون اور موسیقی',
+    'culture arts music', 'culture', 'arts', 'art', 'music',
+    'cinema', 'film', 'theatre', 'theater', 'performing arts',
+    'visual arts', 'sports', 'entertainment', 'فرهنگ', 'فرهنگی',
+    'هنر', 'هنری', 'موسیقی', 'سینما', 'فیلم', 'تئاتر', 'نمایش',
+    'هنرهای نمایشی', 'هنرهای تجسمی', 'نقاشی', 'نگارگری',
+    'خوشنویسی', 'عکاسی', 'صنایع دستی', 'ورزش', 'سرگرمی',
+    'الثقافة والفنون والموسيقى', 'ثقافت، فنون اور موسیقی',
     'Cultura, artes y música',
-    'Mədəniyyət, incəsənət və musiqi',
-    'Kültür, Sanat ve Müzik',
+    'Mədəniyyət, incəsənət və musiqi', 'Kültür, Sanat ve Müzik',
   ]),
   _CategoryRule('literature_memoirs', [
-    'literature memoirs biography',
-    'poetry',
-    'poem',
-    'literature',
-    'memoir',
-    'memoirs',
-    'biography',
-    'autobiography',
-    'fiction',
-    'novel',
-    'short story',
-    'literary',
-    'شعر',
-    'شاعر',
-    'ادبیات',
-    'ادبیات فارسی',
-    'ادبیات عرب',
-    'داستان',
-    'رمان',
-    'قصه',
-    'خاطرات',
-    'زندگی نامه',
-    'زندگینامه',
-    'شرح حال',
-    'سیره',
-    'تراجم',
-    'نقد ادبی',
-    'دیوان',
-    'الأدب والمذكرات والسير',
+    'literature memoirs biography', 'poetry', 'poem', 'literature',
+    'memoir', 'memoirs', 'biography', 'autobiography', 'fiction',
+    'novel', 'short story', 'literary', 'شعر', 'شاعر', 'ادبیات',
+    'ادبیات فارسی', 'ادبیات عرب', 'داستان', 'رمان', 'قصه',
+    'خاطرات', 'زندگی نامه', 'زندگینامه', 'شرح حال', 'سیره',
+    'تراجم', 'نقد ادبی', 'دیوان', 'الأدب والمذكرات والسير',
     'ادب، یادداشتیں اور سوانح',
     'Literatura, memorias y biografías',
     'Ədəbiyyat, xatirələr və bioqrafiya',
     'Edebiyat, Anılar ve Biyografi',
   ]),
   _CategoryRule('books_and_reading', [
-    'books and reading',
-    'bibliography',
-    'libraries',
-    'reading',
-    'publishing',
-    'کتاب',
-    'کتابخوانی',
-    'کتاب شناسی',
-    'کتابشناسی',
-    'کتابخانه',
-    'کتابداری',
-    'نشر',
-    'انتشارات',
-    'مطالعه',
-    'فهرست نویسی',
-    'الكتب والقراءة',
-    'کتابیں اور مطالعہ',
-    'Libros y lectura',
-    'Kitablar və mütaliə',
-    'Kitaplar ve Okuma',
+    'books and reading', 'bibliography', 'libraries', 'reading',
+    'publishing', 'کتاب', 'کتابخوانی', 'کتاب شناسی', 'کتابشناسی',
+    'کتابخانه', 'کتابداری', 'نشر', 'انتشارات', 'مطالعه',
+    'فهرست نویسی', 'الكتب والقراءة', 'کتابیں اور مطالعہ',
+    'Libros y lectura', 'Kitablar və mütaliə', 'Kitaplar ve Okuma',
   ]),
   _CategoryRule('family_and_society', [
-    'family and society',
-    'family',
-    'society',
-    'social',
-    'sociology',
-    'community',
-    'خانواده',
-    'اجتماع',
-    'اجتماعی',
-    'جامعه',
-    'جامعه شناسی',
-    'روابط اجتماعی',
-    'زن',
-    'زنان',
-    'کودک',
-    'کودکان',
-    'جوانان',
-    'سبک زندگی',
-    'آسیب اجتماعی',
-    'مسائل اجتماعی',
-    'الأسرة والمجتمع',
-    'خاندان اور معاشرہ',
-    'Familia y sociedad',
-    'Ailə və cəmiyyət',
-    'Aile ve Toplum',
+    'family and society', 'family', 'society', 'social', 'sociology',
+    'community', 'خانواده', 'اجتماع', 'اجتماعی', 'جامعه',
+    'جامعه شناسی', 'روابط اجتماعی', 'زن', 'زنان', 'کودک',
+    'کودکان', 'جوانان', 'سبک زندگی', 'آسیب اجتماعی',
+    'مسائل اجتماعی', 'الأسرة والمجتمع', 'خاندان اور معاشرہ',
+    'Familia y sociedad', 'Ailə və cəmiyyət', 'Aile ve Toplum',
   ]),
   _CategoryRule('islamic_education', [
-    'islamic education',
-    'religious education',
-    'upbringing',
-    'islamic upbringing',
-    'تربیت اسلامی',
-    'آموزش اسلامی',
-    'تعلیم و تربیت',
-    'تعلیم',
-    'تربیت',
-    'اخلاق اسلامی',
-    'اخلاق',
-    'معارف اسلامی',
-    'تبلیغ دینی',
-    'آموزش دینی',
-    'التربية والتعليم الإسلامي',
-    'اسلامی تعلیم و تربیت',
+    'islamic education', 'religious education', 'upbringing',
+    'islamic upbringing', 'تربیت اسلامی', 'آموزش اسلامی',
+    'تعلیم و تربیت', 'تعلیم', 'تربیت', 'اخلاق اسلامی', 'اخلاق',
+    'معارف اسلامی', 'تبلیغ دینی', 'آموزش دینی',
+    'التربية والتعليم الإسلامي', 'اسلامی تعلیم و تربیت',
     'Educación y formación islámica',
-    'İslam təhsili və tərbiyəsi',
-    'İslami Eğitim ve Terbiye',
+    'İslam təhsili və tərbiyəsi', 'İslami Eğitim ve Terbiye',
   ]),
   _CategoryRule('seminaries_universities', [
-    'seminaries and universities',
-    'seminary',
-    'seminaries',
-    'hawza',
-    'hawzah',
-    'university',
-    'universities',
-    'academic',
-    'higher education',
-    'حوزه علمیه',
-    'حوزه های علمیه',
-    'حوزوی',
-    'طلبه',
-    'طلاب',
-    'دانشگاه',
-    'دانشگاهی',
-    'دانشجو',
-    'علوم حوزوی',
-    'علوم دانشگاهی',
-    'الحوزات والجامعات',
-    'حوزات اور جامعات',
-    'Seminarios y universidades',
-    'Hövzələr və universitetlər',
-    'Medreseler ve Üniversiteler',
+    'seminaries and universities', 'seminary', 'seminaries',
+    'hawza', 'hawzah', 'university', 'universities', 'academic',
+    'higher education', 'حوزه علمیه', 'حوزه های علمیه', 'حوزوی',
+    'طلبه', 'طلاب', 'دانشگاه', 'دانشگاهی', 'دانشجو',
+    'علوم حوزوی', 'علوم دانشگاهی', 'الحوزات والجامعات',
+    'حوزات اور جامعات', 'Seminarios y universidades',
+    'Hövzələr və universitetlər', 'Medreseler ve Üniversiteler',
   ]),
   _CategoryRule('science_and_technology', [
-    'science and technology',
-    'science',
-    'technology',
-    'natural sciences',
-    'mathematics',
-    'math',
-    'physics',
-    'chemistry',
-    'biology',
-    'medicine',
-    'health',
-    'computer science',
-    'information technology',
-    'engineering',
-    'environment',
-    'ecology',
-    'artificial intelligence',
-    'علوم طبیعی',
-    'علوم تجربی',
-    'ریاضیات',
-    'ریاضی',
-    'فیزیک',
-    'شیمی',
-    'زیست شناسی',
-    'پزشکی',
-    'سلامت',
-    'بهداشت',
-    'علوم رایانه',
-    'کامپیوتر',
-    'فناوری اطلاعات',
-    'مهندسی',
-    'فناوری',
-    'تکنولوژی',
-    'محیط زیست',
-    'بوم شناسی',
-    'هوش مصنوعی',
-    'نجوم',
-    'زمین شناسی',
-    'کشاورزی',
-    'العلوم والتكنولوجيا',
-    'سائنس اور ٹیکنالوجی',
-    'Ciencia y tecnología',
-    'Elm və texnologiya',
-    'Bilim ve Teknoloji',
+    'science and technology', 'science', 'technology',
+    'natural sciences', 'mathematics', 'math', 'physics',
+    'chemistry', 'biology', 'medicine', 'health', 'computer science',
+    'information technology', 'engineering', 'environment',
+    'ecology', 'artificial intelligence', 'علوم طبیعی',
+    'علوم تجربی', 'ریاضیات', 'ریاضی', 'فیزیک', 'شیمی',
+    'زیست شناسی', 'پزشکی', 'سلامت', 'بهداشت', 'علوم رایانه',
+    'کامپیوتر', 'فناوری اطلاعات', 'مهندسی', 'فناوری',
+    'تکنولوژی', 'محیط زیست', 'بوم شناسی', 'هوش مصنوعی', 'نجوم',
+    'زمین شناسی', 'کشاورزی', 'العلوم والتكنولوجيا',
+    'سائنس اور ٹیکنالوجی', 'Ciencia y tecnología',
+    'Elm və texnologiya', 'Bilim ve Teknoloji',
   ]),
   _CategoryRule('law_and_human_rights', [
-    'law and human rights',
-    'law',
-    'legal',
-    'human rights',
-    'international relations',
-    'international law',
-    'civil rights',
-    'political rights',
-    'diplomacy',
-    'criminal justice',
-    'حقوق',
-    'حقوقی',
-    'حقوق بشر',
-    'حقوق بین الملل',
-    'روابط بین الملل',
-    'دیپلماسی',
-    'عدالت کیفری',
-    'حقوق شهروندی',
-    'حقوق مدنی',
-    'حقوق سیاسی',
-    'سازمان ملل',
-    'صلح و منازعه',
-    'القانون وحقوق الإنسان',
-    'قانون اور انسانی حقوق',
+    'law and human rights', 'law', 'legal', 'human rights',
+    'international relations', 'international law', 'civil rights',
+    'political rights', 'diplomacy', 'criminal justice', 'حقوق',
+    'حقوقی', 'حقوق بشر', 'حقوق بین الملل', 'روابط بین الملل',
+    'دیپلماسی', 'عدالت کیفری', 'حقوق شهروندی', 'حقوق مدنی',
+    'حقوق سیاسی', 'سازمان ملل', 'صلح و منازعه',
+    'القانون وحقوق الإنسان', 'قانون اور انسانی حقوق',
     'Derecho, derechos humanos y relaciones internacionales',
-    'Hüquq və insan hüquqları',
-    'Hukuk ve İnsan Hakları',
+    'Hüquq və insan hüquqları', 'Hukuk ve İnsan Hakları',
   ]),
 ];
 
@@ -580,12 +321,31 @@ String _normalize(String value) => value
 String _clean(String value) =>
     value.replaceAll(RegExp(r'^#+'), '').trim();
 
-List<String> _split(String? raw) {
+/// Splits bibliographic Subjects, not category assignments.
+/// Slash is intentionally NOT a delimiter here.
+List<String> _splitSubjects(String? raw) {
   if (raw == null || raw.trim().isEmpty) return const [];
 
-  // Split on explicit bibliographic delimiters, not spaces:
-  // phrases such as "Islamic education" must remain intact.
   final parts = raw.split(RegExp(r'[,،;؛|،\n\r]+'));
+  final result = <String>[];
+  final seen = <String>{};
+
+  for (final part in parts) {
+    final value = _clean(part);
+    final key = _normalize(value);
+    if (value.isNotEmpty && seen.add(key)) {
+      result.add(value);
+    }
+  }
+  return result;
+}
+
+/// Splits the explicit subjectCategories field.
+/// Each slash-separated label is an independent category.
+List<String> _splitCategoryLabels(String? raw) {
+  if (raw == null || raw.trim().isEmpty) return const [];
+
+  final parts = raw.split('/');
   final result = <String>[];
   final seen = <String>{};
 
@@ -623,6 +383,50 @@ String? _categoryForSubject(String subject) {
   return bestId;
 }
 
+/// Resolves explicit category labels to stable category IDs.
+/// Only known category IDs are returned; unknown labels are ignored.
+List<String> _explicitCategoryIds(String? raw) {
+  final labels = _splitCategoryLabels(raw);
+  if (labels.isEmpty) return const [];
+
+  final validIds = subjectCategories.map((item) => item.id).toSet();
+  final result = <String>[];
+
+  for (final label in labels) {
+    final normalized = _normalize(label);
+
+    // Accept stable IDs from the database or Excel.
+    final id = normalized.replaceAll(' ', '_');
+    if (validIds.contains(id)) {
+      if (!result.contains(id)) result.add(id);
+      continue;
+    }
+
+    // Match canonical category titles and descriptions.
+    String? matchedId;
+
+    for (final category in subjectCategories) {
+      if (_normalize(category.title) == normalized ||
+          _normalize(category.description) == normalized) {
+        matchedId = category.id;
+        break;
+      }
+    }
+
+    // Match translated category labels and category phrases.
+    // The longest matching alias wins, as in subject classification.
+    matchedId ??= _categoryForSubject(label);
+
+    if (matchedId != null &&
+        validIds.contains(matchedId) &&
+        !result.contains(matchedId)) {
+      result.add(matchedId);
+    }
+  }
+
+  return result;
+}
+
 String _makeTag(String value) =>
     '#${_normalize(value).replaceAll(' ', '_')}';
 
@@ -630,40 +434,57 @@ SubjectIndex classifyBooks(List<Book> books) {
   final grouped = <String, Map<SubjectDefinition, List<Book>>>{};
 
   for (final book in books) {
-    // Subjects are read from the Excel Subjects column only.
-    // Persian titles are never used to invent a subject.
-    final importedSubjects = _split(book.subjects);
+    // Subjects come only from the imported Excel Subjects column.
+    // Persian titles and Keywords are never used to invent subjects.
+    final importedSubjects = _splitSubjects(book.subjects);
+
+    // Explicit Windows/Excel category assignments take priority.
+    final hasExplicitCategoryField =
+        book.subjectCategories != null &&
+        book.subjectCategories!.trim().isNotEmpty;
+
+    final explicitCategoryIds =
+        _explicitCategoryIds(book.subjectCategories);
 
     for (final value in importedSubjects) {
-      final categoryId = _categoryForSubject(value) ?? 'other';
+      final inferredCategoryId = _categoryForSubject(value);
 
-      final category = subjectCategories.firstWhere(
-        (item) => item.id == categoryId,
-      );
+      // If explicit categories exist, assign the subject to every
+      // recognized explicit category. Do not silently infer another one.
+      // If no explicit category field exists, retain legacy inference.
+      final categoryIds = hasExplicitCategoryField
+          ? explicitCategoryIds
+          : [inferredCategoryId ?? 'other'];
 
-      final normalized = _normalize(value);
+      for (final categoryId in categoryIds) {
+        final category = subjectCategories.firstWhere(
+          (item) => item.id == categoryId,
+        );
 
-      final definition = SubjectDefinition(
-        id: 'subject:$categoryId:$normalized',
-        categoryId: categoryId,
-        categoryTitle: category.title,
-        title: value,
-        tags: List.unmodifiable([_makeTag(value)]),
-        keywords: List.unmodifiable([value]),
-      );
+        final normalized = _normalize(value);
 
-      final group = grouped.putIfAbsent(
-        categoryId,
-        () => <SubjectDefinition, List<Book>>{},
-      );
+        final definition = SubjectDefinition(
+          id: 'subject:$categoryId:$normalized',
+          categoryId: categoryId,
+          categoryTitle: category.title,
+          title: value,
+          tags: List.unmodifiable([_makeTag(value)]),
+          keywords: List.unmodifiable([value]),
+        );
 
-      final related = group.putIfAbsent(
-        definition,
-        () => <Book>[],
-      );
+        final group = grouped.putIfAbsent(
+          categoryId,
+          () => <SubjectDefinition, List<Book>>{},
+        );
 
-      if (!related.any((item) => item.id == book.id)) {
-        related.add(book);
+        final related = group.putIfAbsent(
+          definition,
+          () => <Book>[],
+        );
+
+        if (!related.any((item) => item.id == book.id)) {
+          related.add(book);
+        }
       }
     }
 
