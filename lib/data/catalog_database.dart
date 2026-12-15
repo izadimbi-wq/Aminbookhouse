@@ -32,7 +32,7 @@ class CatalogDatabase {
 
   static final CatalogDatabase instance = CatalogDatabase._();
   static const _databaseName = 'aminbookhouse_catalog.db';
-  static const _databaseVersion = 13;
+  static const _databaseVersion = 14;
 
   static const String _bengaliEditionId = 'bn-edition-769e13e5c29f';
   static const String _bengaliAudiobook =
