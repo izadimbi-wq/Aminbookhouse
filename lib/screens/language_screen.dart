@@ -6,6 +6,80 @@ import '../l10n/app_strings.dart';
 import '../models/book.dart';
 import 'book_detail_screen.dart';
 
+const Map<String, Map<String, String>> _localizedLanguageNames = {
+  'en': {
+    'en': 'English',
+    'ar': 'Arabic',
+    'ur': 'Urdu',
+    'es': 'Spanish',
+    'az': 'Azerbaijani',
+    'tr': 'Turkish',
+  },
+  'ar': {
+    'en': 'الإنجليزية',
+    'ar': 'العربية',
+    'ur': 'الأردية',
+    'es': 'الإسبانية',
+    'az': 'الأذربيجانية',
+    'tr': 'التركية',
+  },
+  'ur': {
+    'en': 'انگریزی',
+    'ar': 'عربی',
+    'ur': 'اردو',
+    'es': 'ہسپانوی',
+    'az': 'آذربائیجانی',
+    'tr': 'ترکی',
+  },
+  'es': {
+    'en': 'Inglés',
+    'ar': 'Árabe',
+    'ur': 'Urdu',
+    'es': 'Español',
+    'az': 'Azerbaiyano',
+    'tr': 'Turco',
+  },
+  'az': {
+    'en': 'İngilis dili',
+    'ar': 'Ərəb dili',
+    'ur': 'Urdu dili',
+    'es': 'İspan dili',
+    'az': 'Azərbaycan dili',
+    'tr': 'Türk dili',
+  },
+  'tr': {
+    'en': 'İngilizce',
+    'ar': 'Arapça',
+    'ur': 'Urduca',
+    'es': 'İspanyolca',
+    'az': 'Azerbaycanca',
+    'tr': 'Türkçe',
+  },
+};
+
+String _displayLanguageName(
+  BuildContext context,
+  String code,
+  String? storedName,
+  String unknownName,
+) {
+  final interfaceLanguage =
+      Localizations.localeOf(context).languageCode;
+
+  final localizedNames =
+      _localizedLanguageNames[interfaceLanguage] ??
+          _localizedLanguageNames['en']!;
+
+  final localizedName = localizedNames[code.trim().toLowerCase()];
+
+  if (localizedName != null) {
+    return localizedName;
+  }
+
+  final name = storedName?.trim();
+  return name != null && name.isNotEmpty ? name : unknownName;
+}
+
 class LanguageScreen extends StatefulWidget {
   const LanguageScreen({super.key});
 
@@ -68,8 +142,14 @@ class _LanguageScreenState extends State<LanguageScreen> {
             itemBuilder: (context, index) {
               final language = languages[index];
               final code = language['code'] ?? '';
-              final name =
-                  language['name'] ?? strings('unknown_language');
+
+              final name = _displayLanguageName(
+                context,
+                code,
+                language['name'],
+                strings('unknown_language'),
+              );
+
               final count = language['count'] ?? '0';
 
               return Card(
