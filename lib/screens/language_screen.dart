@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/catalog_database.dart';
+import '../l10n/app_strings.dart';
 import '../models/book.dart';
 import 'book_detail_screen.dart';
 
@@ -31,27 +32,33 @@ class _LanguageScreenState extends State<LanguageScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = (String key) => AppStrings.get(context, key);
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Languages'),
+        title: Text(strings('languages')),
       ),
       body: FutureBuilder<List<Map<String, String>>>(
         future: _languagesFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
+            return const Center(
+              child: CircularProgressIndicator(),
+            );
           }
 
           if (snapshot.hasError) {
-            return const Center(
-              child: Text('Languages could not be loaded.'),
+            return Center(
+              child: Text(strings('language_load_error')),
             );
           }
 
           final languages = snapshot.data ?? const [];
 
           if (languages.isEmpty) {
-            return const Center(child: Text('No languages found.'));
+            return Center(
+              child: Text(strings('no_languages_found')),
+            );
           }
 
           return ListView.separated(
@@ -61,7 +68,8 @@ class _LanguageScreenState extends State<LanguageScreen> {
             itemBuilder: (context, index) {
               final language = languages[index];
               final code = language['code'] ?? '';
-              final name = language['name'] ?? 'Unknown language';
+              final name =
+                  language['name'] ?? strings('unknown_language');
               final count = language['count'] ?? '0';
 
               return Card(
@@ -71,9 +79,13 @@ class _LanguageScreenState extends State<LanguageScreen> {
                   leading: const Icon(Icons.translate),
                   title: Text(
                     name,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                  subtitle: Text('$count books'),
+                  subtitle: Text(
+                    '$count ${strings('books')}',
+                  ),
                   children: [
                     if (_booksByLanguage.containsKey(code))
                       _LanguageBooks(
@@ -83,7 +95,8 @@ class _LanguageScreenState extends State<LanguageScreen> {
                       const SizedBox.shrink(),
                   ],
                   onExpansionChanged: (expanded) {
-                    if (expanded && !_booksByLanguage.containsKey(code)) {
+                    if (expanded &&
+                        !_booksByLanguage.containsKey(code)) {
                       setState(() => _loadLanguageBooks(code));
                     }
                   },
@@ -104,27 +117,31 @@ class _LanguageBooks extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = (String key) => AppStrings.get(context, key);
+
     return FutureBuilder<List<Book>>(
       future: future,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Padding(
             padding: EdgeInsets.all(20),
-            child: Center(child: CircularProgressIndicator()),
+            child: Center(
+              child: CircularProgressIndicator(),
+            ),
           );
         }
 
         if (snapshot.hasError) {
-          return const ListTile(
-            title: Text('Books could not be loaded.'),
+          return ListTile(
+            title: Text(strings('books_load_error')),
           );
         }
 
         final books = snapshot.data ?? const <Book>[];
 
         if (books.isEmpty) {
-          return const ListTile(
-            title: Text('No books available in this language.'),
+          return ListTile(
+            title: Text(strings('no_books_available')),
           );
         }
 
@@ -135,7 +152,9 @@ class _LanguageBooks extends StatelessWidget {
                 start: 56,
                 end: 16,
               ),
-              leading: _LanguageBookCover(path: book.coverImagePath),
+              leading: _LanguageBookCover(
+                path: book.coverImagePath,
+              ),
               title: Text(
                 book.title,
                 maxLines: 2,
