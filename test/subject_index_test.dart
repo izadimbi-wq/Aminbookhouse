@@ -196,4 +196,107 @@ void main() {
       'موضوع ناشناخته',
     );
   });
+
+  test('supports multiple explicit categories separated by slash', () {
+    const book = Book(
+      id: 'test-multi-category',
+      title: 'A Book',
+      subjects: 'قرآن، اصول دین',
+      subjectCategories:
+          'quran_and_hadith / principles_of_faith',
+    );
+
+    final index = classifyBooks(const [book]);
+
+    final quran =
+        index.subjectsByCategory['quran_and_hadith'];
+
+    final faith =
+        index.subjectsByCategory['principles_of_faith'];
+
+    expect(quran, isNotNull);
+    expect(faith, isNotNull);
+
+    expect(
+      quran!.values.expand((books) => books)
+          .where((item) => item.id == book.id),
+      hasLength(2),
+    );
+
+    expect(
+      faith!.values.expand((books) => books)
+          .where((item) => item.id == book.id),
+      hasLength(2),
+    );
+  });
+
+  test('explicit categories take priority over automatic classification', () {
+    const book = Book(
+      id: 'test-explicit-priority',
+      title: 'A Book',
+      subjects: 'حج',
+      subjectCategories: 'quran_and_hadith',
+    );
+
+    final index = classifyBooks(const [book]);
+
+    expect(
+      index.subjectsByCategory['quran_and_hadith'],
+      isNotNull,
+    );
+
+    expect(
+      index.subjectsByCategory['branches_of_religion'],
+      isNull,
+    );
+
+    expect(
+      index.booksForSubject(
+        'subject:quran_and_hadith:حج',
+      ).map((item) => item.id),
+      ['test-explicit-priority'],
+    );
+  });
+
+  test('accepts Persian category labels', () {
+    const book = Book(
+      id: 'test-persian-category',
+      title: 'A Book',
+      subjects: 'قرآن',
+      subjectCategories: 'قرآن و حدیث',
+    );
+
+    final index = classifyBooks(const [book]);
+
+    expect(
+      index.subjectsByCategory['quran_and_hadith'],
+      isNotNull,
+    );
+
+    expect(
+      index.subjectsByCategory['other'],
+      isNull,
+    );
+  });
+
+  test('does not duplicate a book within one category', () {
+    const book = Book(
+      id: 'test-no-duplicate',
+      title: 'A Book',
+      subjects: 'قرآن، قرآن',
+      subjectCategories: 'quran_and_hadith',
+    );
+
+    final index = classifyBooks(const [book]);
+
+    final quran =
+        index.subjectsByCategory['quran_and_hadith']!;
+
+    for (final books in quran.values) {
+      expect(
+        books.where((item) => item.id == book.id),
+        hasLength(1),
+      );
+    }
+  });
 }
