@@ -104,13 +104,18 @@ class _CatalogScreenState extends State<CatalogScreen> {
             ),
             child: Row(
               children: [
-                Checkbox(
-                  value: value,
-                  onChanged: onChanged,
-                  visualDensity: VisualDensity.compact,
-                  materialTapTargetSize:
-                      MaterialTapTargetSize.shrinkWrap,
-                ),
+                
+Transform.scale(
+  scale: 0.88,
+  child: Checkbox(
+    value: value,
+    onChanged: onChanged,
+    visualDensity: VisualDensity.compact,
+    materialTapTargetSize:
+        MaterialTapTargetSize.shrinkWrap,
+  ),
+),
+
                 const SizedBox(width: 5),
                 Expanded(
                   child: Text(
