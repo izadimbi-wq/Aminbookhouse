@@ -1081,6 +1081,7 @@ Compiler: Mohammad Ali Azarshab
       coverImagePath: coverImagePath,
       summaryText: row['summary_text'] as String?,
       subjects: row['subjects'] as String?,
+      subjectCategories: row['subject_categories'] as String?,
       hashtags: row['hashtags'] as String?,
       audiobookAssetPath: row['audiobook_asset_path'] as String?,
       pdfSource: assetPath != null
