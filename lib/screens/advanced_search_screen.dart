@@ -501,31 +501,52 @@ class _AdvancedSearchScreenState extends State<AdvancedSearchScreen> {
                     });
                   },
                 ),
-                const Divider(),
-                CheckboxListTile(
-                  contentPadding: EdgeInsets.zero,
-                  dense: true,
-                  title: Text(_t('text_attachment')),
-                  value: _hasText,
-                  onChanged: (value) {
-                    setState(() {
-                      _hasText = value ?? false;
-                      _results = null;
-                    });
-                  },
-                ),
-                CheckboxListTile(
-                  contentPadding: EdgeInsets.zero,
-                  dense: true,
-                  title: Text(_t('audio_available')),
-                  value: _hasAudio,
-                  onChanged: (value) {
-                    setState(() {
-                      _hasAudio = value ?? false;
-                      _results = null;
-                    });
-                  },
-                ),
+                
+ListTile(
+  contentPadding: EdgeInsets.zero,
+  dense: true,
+  horizontalTitleGap: 4,
+  minLeadingWidth: 32,
+  leading: Transform.scale(
+    scale: 0.88,
+    child: Checkbox(
+      value: _hasText,
+      visualDensity: VisualDensity.compact,
+      materialTapTargetSize:
+          MaterialTapTargetSize.shrinkWrap,
+      onChanged: (value) {
+        setState(() {
+          _hasText = value ?? false;
+          _results = null;
+        });
+      },
+    ),
+  ),
+  title: Text(_t('text_attachment')),
+),
+ListTile(
+  contentPadding: EdgeInsets.zero,
+  dense: true,
+  horizontalTitleGap: 4,
+  minLeadingWidth: 32,
+  leading: Transform.scale(
+    scale: 0.88,
+    child: Checkbox(
+      value: _hasAudio,
+      visualDensity: VisualDensity.compact,
+      materialTapTargetSize:
+          MaterialTapTargetSize.shrinkWrap,
+      onChanged: (value) {
+        setState(() {
+          _hasAudio = value ?? false;
+          _results = null;
+        });
+      },
+    ),
+  ),
+  title: Text(_t('audio_available')),
+),
+
                 const SizedBox(height: 8),
                 Row(
                   children: [
