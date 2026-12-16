@@ -202,6 +202,7 @@ class CatalogWindowsSync {
           'author': row['author'],
           'editor': row['editor'],
           'publisher': row['publisher'],
+          'isbn': row['isbn'],
           'publication_place': row['publicationPlace'],
           'publication_year': row['publicationYear'],
           'page_count': row['pageCount'],
