@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-16T11:01:13.734371Z",
+  "generatedAt": "2026-12-16T11:10:37.160830Z",
   "records": [
     {
       "id": "ar-edition-662ba33e8bc6c2c08136cb837abd1d5afcf327dfd52ce",
@@ -4653,7 +4653,7 @@
       "languageCode": "ar",
       "languageName": "Arabic",
       "title": "الرؤیة العلمیة لدى الامام الخامنئی",
-      "persianTitle": "نگاه علمی رهبر انقلاب محل :نشر",
+      "persianTitle": "نگاه علمی رهبر انقلاب",
       "translator": null,
       "author": null,
       "editor": null,
@@ -16480,13 +16480,13 @@
       "languageName": "Urdu",
       "title": "روایت آقا",
       "persianTitle": "روایت آقا",
-      "translator": null,
+      "translator": "سید محمد مہدی شرافت/سید حسن عباس زیدی",
       "author": null,
-      "editor": null,
+      "editor": "سید احمد عباس نقوی",
       "publisher": null,
       "publicationPlace": null,
       "publicationYear": 2026,
-      "pageCount": null,
+      "pageCount": 318,
       "sourcePage": null,
       "isbn": null,
       "status": null,
