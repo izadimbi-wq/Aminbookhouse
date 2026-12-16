@@ -175,7 +175,7 @@ class CatalogWindowsSync {
       }) {
         final clearFields = (row['clearFields'] ?? '')
             .toString()
-            .split(RegExp(r'[,;|،؛\\n]+'))
+            .split(RegExp(r'[,;|،؛\n]+'))
             .map((item) => item.trim())
             .where((item) => item.isNotEmpty)
             .toSet();
@@ -213,7 +213,7 @@ class CatalogWindowsSync {
           'author': row['author'],
           'editor': row['editor'],
           'publisher': row['publisher'],
-          'isbn': row['isbn'],
+          'isbn': row.containsKey('isbn') ? row['isbn'] : old?['isbn'],
           'publication_place': row['publicationPlace'],
           'publication_year': row['publicationYear'],
           'page_count': row['pageCount'],
@@ -251,6 +251,7 @@ class CatalogWindowsSync {
             old,
             'audiobookAssetPath',
             'audiobook_asset_path',
+            clearKey: 'audiobookAssetPath',
           ),
         };
 
