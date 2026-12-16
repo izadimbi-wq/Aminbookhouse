@@ -170,8 +170,19 @@ class CatalogWindowsSync {
         Map<String, dynamic> row,
         Map<String, Object?>? old,
         String field,
-        String column,
-      ) {
+        String column, {
+        String? clearKey,
+      }) {
+        final clearFields = (row['clearFields'] ?? '')
+            .toString()
+            .split(RegExp(r'[,;|،؛\\n]+'))
+            .map((item) => item.trim())
+            .where((item) => item.isNotEmpty)
+            .toSet();
+        if (clearKey != null && clearFields.contains(clearKey)) {
+          return null;
+        }
+
         final incoming = row[field];
 
         if (incoming is String &&
@@ -209,15 +220,19 @@ class CatalogWindowsSync {
           'source_page': row['sourcePage'],
           'pdf_asset_path': preserved(
             row, old, 'pdfAssetPath', 'pdf_asset_path',
+            clearKey: 'pdfAssetPath',
           ),
           'pdf_remote_id': preserved(
             row, old, 'pdfRemoteId', 'pdf_remote_id',
+            clearKey: 'pdfRemoteId',
           ),
           'cover_image_path': preserved(
             row, old, 'coverImagePath', 'cover_image_path',
+            clearKey: 'coverImagePath',
           ),
           'summary_text': preserved(
             row, old, 'summaryText', 'summary_text',
+            clearKey: 'summary',
           ),
           'subjects': row['subjects'],
           'hashtags': row['hashtags'],
@@ -229,6 +244,7 @@ class CatalogWindowsSync {
             old,
             'subjectCategories',
             'subject_categories',
+            clearKey: 'subjectCategories',
           ),
           'audiobook_asset_path': preserved(
             row,
