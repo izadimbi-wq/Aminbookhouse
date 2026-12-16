@@ -220,6 +220,9 @@ class CatalogWindowsSync {
           ),
           'subjects': row['subjects'],
           'hashtags': row['hashtags'],
+          // If the snapshot contains status, it is authoritative (including null).
+          // Older snapshots without the key preserve the current local value.
+          'status': row.containsKey('status') ? row['status'] : old?['status'],
           'subject_categories': preserved(
             row,
             old,
