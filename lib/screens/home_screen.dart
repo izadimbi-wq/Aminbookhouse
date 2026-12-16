@@ -531,16 +531,16 @@ class HomeScreen extends StatelessWidget {
                 onTap: () => _openCatalog(context),
                 child: Padding(
                   padding: EdgeInsets.all(veryCompact ? 10 : 13),
-                  child: const Row(
+                  child: Row(
                     children: [
-                      Icon(Icons.library_books_outlined, size: 26),
-                      SizedBox(width: 10),
+                      const Icon(Icons.library_books_outlined, size: 26),
+                      const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          'Open the catalog of translated books and browse bibliographic records.',
+                          _t(context, 'home_catalog_description'),
                         ),
                       ),
-                      Icon(Icons.chevron_right),
+                      const Icon(Icons.chevron_right),
                     ],
                   ),
                 ),
