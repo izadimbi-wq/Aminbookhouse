@@ -1083,6 +1083,7 @@ Compiler: Mohammad Ali Azarshab
       subjects: row['subjects'] as String?,
       subjectCategories: row['subject_categories'] as String?,
       hashtags: row['hashtags'] as String?,
+      status: row['status'] as String?,
       audiobookAssetPath: row['audiobook_asset_path'] as String?,
       pdfSource: assetPath != null
           ? AssetPdfSource(assetPath)
