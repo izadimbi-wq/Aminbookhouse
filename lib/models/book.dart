@@ -26,6 +26,7 @@ class Book {
     this.subjects,
     this.hashtags,
     this.subjectCategories,
+    this.status,
   });
 
   /// Internal database identifier.
@@ -66,4 +67,7 @@ class Book {
 
   /// Dynamic subject categories separated by slash.
   final String? subjectCategories;
+
+  /// Administrative record status synchronized from Windows.
+  final String? status;
 }
