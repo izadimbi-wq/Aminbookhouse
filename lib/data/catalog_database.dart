@@ -1074,6 +1074,7 @@ Compiler: Mohammad Ali Azarshab
       author: row['author'] as String?,
       editor: row['editor'] as String?,
       publisher: row['publisher'] as String?,
+      isbn: row['isbn'] as String?,
       publicationPlace: row['publication_place'] as String?,
       publicationYear: row['publication_year'] as int?,
       pageCount: row['page_count'] as int?,
@@ -1083,6 +1084,7 @@ Compiler: Mohammad Ali Azarshab
       subjects: row['subjects'] as String?,
       subjectCategories: row['subject_categories'] as String?,
       hashtags: row['hashtags'] as String?,
+      status: row['status'] as String?,
       audiobookAssetPath: row['audiobook_asset_path'] as String?,
       pdfSource: assetPath != null
           ? AssetPdfSource(assetPath)

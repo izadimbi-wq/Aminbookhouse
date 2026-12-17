@@ -15,6 +15,7 @@ class Book {
     this.author,
     this.editor,
     this.publisher,
+    this.isbn,
     this.publicationPlace,
     this.publicationYear,
     this.pageCount,
@@ -26,6 +27,7 @@ class Book {
     this.subjects,
     this.hashtags,
     this.subjectCategories,
+    this.status,
   });
 
   /// Internal database identifier.
@@ -43,6 +45,7 @@ class Book {
   final String? author;
   final String? editor;
   final String? publisher;
+  final String? isbn;
   final String? publicationPlace;
   final int? publicationYear;
   final int? pageCount;
@@ -66,4 +69,7 @@ class Book {
 
   /// Dynamic subject categories separated by slash.
   final String? subjectCategories;
+
+  /// Administrative record status synchronized from Windows.
+  final String? status;
 }

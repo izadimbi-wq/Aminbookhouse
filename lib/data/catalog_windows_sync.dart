@@ -170,8 +170,19 @@ class CatalogWindowsSync {
         Map<String, dynamic> row,
         Map<String, Object?>? old,
         String field,
-        String column,
-      ) {
+        String column, {
+        String? clearKey,
+      }) {
+        final clearFields = (row['clearFields'] ?? '')
+            .toString()
+            .split(RegExp(r'[,;|،؛\n]+'))
+            .map((item) => item.trim())
+            .where((item) => item.isNotEmpty)
+            .toSet();
+        if (clearKey != null && clearFields.contains(clearKey)) {
+          return null;
+        }
+
         final incoming = row[field];
 
         if (incoming is String &&
@@ -202,35 +213,45 @@ class CatalogWindowsSync {
           'author': row['author'],
           'editor': row['editor'],
           'publisher': row['publisher'],
+          'isbn': row.containsKey('isbn') ? row['isbn'] : old?['isbn'],
           'publication_place': row['publicationPlace'],
           'publication_year': row['publicationYear'],
           'page_count': row['pageCount'],
           'source_page': row['sourcePage'],
           'pdf_asset_path': preserved(
             row, old, 'pdfAssetPath', 'pdf_asset_path',
+            clearKey: 'pdfAssetPath',
           ),
           'pdf_remote_id': preserved(
             row, old, 'pdfRemoteId', 'pdf_remote_id',
+            clearKey: 'pdfRemoteId',
           ),
           'cover_image_path': preserved(
             row, old, 'coverImagePath', 'cover_image_path',
+            clearKey: 'coverImagePath',
           ),
           'summary_text': preserved(
             row, old, 'summaryText', 'summary_text',
+            clearKey: 'summary',
           ),
           'subjects': row['subjects'],
           'hashtags': row['hashtags'],
+          // If the snapshot contains status, it is authoritative (including null).
+          // Older snapshots without the key preserve the current local value.
+          'status': row.containsKey('status') ? row['status'] : old?['status'],
           'subject_categories': preserved(
             row,
             old,
             'subjectCategories',
             'subject_categories',
+            clearKey: 'subjectCategories',
           ),
           'audiobook_asset_path': preserved(
             row,
             old,
             'audiobookAssetPath',
             'audiobook_asset_path',
+            clearKey: 'audiobookAssetPath',
           ),
         };
 
