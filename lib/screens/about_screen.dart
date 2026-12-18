@@ -6,8 +6,8 @@ class AboutScreen extends StatelessWidget {
 
   static const String _englishTitle =
       'Bibliography of the Works of the Martyred Leader, Ayatollah Sayyid Ali Khamenei';
-  static const String _version = '0.1.30';
-  static const String _lastUpdated = '2026-12-02';
+  static const String _version = '0.1.33+34';
+  static const String _lastUpdated = '2026-12-18';
   static const String _aminLogo = 'assets/brand/1000175512.png';
   static const String _instituteLogo =
       'assets/brand/enghelab_eslami_institute_logo.webp';
