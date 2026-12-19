@@ -8,6 +8,7 @@ as a source on a later run.
 from __future__ import annotations
 
 import argparse
+import json
 from pathlib import Path
 
 import numpy as np
@@ -97,11 +98,17 @@ def remove_outer_background(image: Image.Image) -> tuple[Image.Image | None, str
     return result.crop((left, top, right, bottom)), "processed"
 
 
-def process_folder(source: Path, output: Path) -> int:
+def process_folder(
+    source: Path,
+    output: Path,
+    referenced_names: set[str] | None = None,
+) -> int:
     output.mkdir(parents=True, exist_ok=True)
     succeeded = 0
     for path in sorted(source.iterdir()):
         if not path.is_file() or path.suffix.lower() not in SUPPORTED:
+            continue
+        if referenced_names is not None and path.name not in referenced_names:
             continue
         try:
             with Image.open(path) as opened:
@@ -130,10 +137,26 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--input", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--manifest", type=Path)
     args = parser.parse_args()
     if not args.input.is_dir():
         raise SystemExit(f"Input folder does not exist: {args.input}")
-    process_folder(args.input, args.output)
+
+    referenced_names = None
+    if args.manifest is not None:
+        data = json.loads(args.manifest.read_text(encoding="utf-8"))
+        prefix = "assets/Attachments/COVER/"
+        referenced_names = set()
+        for record in data.get("records", []):
+            cover_path = record.get("coverImagePath")
+            if not isinstance(cover_path, str) or not cover_path.startswith(prefix):
+                continue
+            relative = cover_path[len(prefix):]
+            if relative and "/" not in relative:
+                referenced_names.add(relative)
+        print(f"Manifest references {len(referenced_names)} cover file(s).")
+
+    process_folder(args.input, args.output, referenced_names)
 
 
 if __name__ == "__main__":
