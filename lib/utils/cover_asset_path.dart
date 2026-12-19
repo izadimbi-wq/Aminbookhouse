@@ -11,5 +11,6 @@ String processedCoverAssetPath(String originalPath) {
   if (dot <= 0) return originalPath;
 
   final stem = fileName.substring(0, dot);
-  return '${sourceRoot}processed/$stem.png';
+  final extension = fileName.substring(dot + 1).toLowerCase();
+  return '${sourceRoot}processed/${stem}__$extension.png';
 }
