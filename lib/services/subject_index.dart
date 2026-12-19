@@ -51,6 +51,119 @@ class SubjectIndex {
   final Map<String, Map<SubjectDefinition, List<Book>>>
       subjectsByCategory;
 
+  /// A compact offline cache: store subject/category metadata and edition IDs.
+  /// Book records themselves remain owned by SQLite and are reattached on load.
+  Map<String, Object?> toCacheJson() => {
+        'formatVersion': 1,
+        'categories': categories
+            .map((category) => {
+                  'id': category.id,
+                  'title': category.title,
+                  'description': category.description,
+                  'parentId': category.parentId,
+                })
+            .toList(growable: false),
+        'groups': subjectsByCategory.entries
+            .map((group) => {
+                  'categoryId': group.key,
+                  'subjects': group.value.entries
+                      .map((entry) => {
+                            'subject': {
+                              'id': entry.key.id,
+                              'categoryId': entry.key.categoryId,
+                              'categoryTitle': entry.key.categoryTitle,
+                              'title': entry.key.title,
+                              'tags': entry.key.tags,
+                              'keywords': entry.key.keywords,
+                            },
+                            'bookIds': entry.value
+                                .map((book) => book.id)
+                                .toList(growable: false),
+                          })
+                      .toList(growable: false),
+                })
+            .toList(growable: false),
+      };
+
+  factory SubjectIndex.fromCacheJson(
+    Map<String, dynamic> json,
+    Map<String, Book> booksById,
+  ) {
+    if (json['formatVersion'] != 1) {
+      throw const FormatException('Unsupported subject index cache version.');
+    }
+
+    final rawCategories = json['categories'];
+    final rawGroups = json['groups'];
+    if (rawCategories is! List || rawGroups is! List) {
+      throw const FormatException('Invalid subject index cache structure.');
+    }
+
+    final categories = rawCategories.map((raw) {
+      if (raw is! Map) {
+        throw const FormatException('Invalid cached subject category.');
+      }
+      final item = Map<String, dynamic>.from(raw);
+      return SubjectCategory(
+        id: item['id'] as String,
+        title: item['title'] as String,
+        description: item['description'] as String? ?? '',
+        parentId: item['parentId'] as String?,
+      );
+    }).toList(growable: false);
+
+    final groups = <String, Map<SubjectDefinition, List<Book>>>{};
+    for (final rawGroup in rawGroups) {
+      if (rawGroup is! Map) {
+        throw const FormatException('Invalid cached subject group.');
+      }
+      final group = Map<String, dynamic>.from(rawGroup);
+      final categoryId = group['categoryId'] as String;
+      final rawSubjects = group['subjects'];
+      if (rawSubjects is! List) {
+        throw const FormatException('Invalid cached subject list.');
+      }
+
+      final subjects = <SubjectDefinition, List<Book>>{};
+      for (final rawEntry in rawSubjects) {
+        if (rawEntry is! Map) {
+          throw const FormatException('Invalid cached subject entry.');
+        }
+        final entry = Map<String, dynamic>.from(rawEntry);
+        final rawSubject = entry['subject'];
+        final rawBookIds = entry['bookIds'];
+        if (rawSubject is! Map || rawBookIds is! List) {
+          throw const FormatException('Invalid cached subject details.');
+        }
+        final item = Map<String, dynamic>.from(rawSubject);
+        final subject = SubjectDefinition(
+          id: item['id'] as String,
+          categoryId: item['categoryId'] as String,
+          categoryTitle: item['categoryTitle'] as String,
+          title: item['title'] as String,
+          tags: (item['tags'] as List).cast<String>(),
+          keywords: (item['keywords'] as List).cast<String>(),
+        );
+        final relatedBooks = <Book>[];
+        for (final rawId in rawBookIds) {
+          final id = rawId as String;
+          final book = booksById[id];
+          if (book == null) {
+            throw FormatException('Cached subject references missing edition: $id');
+          }
+          relatedBooks.add(book);
+        }
+        subjects[subject] = List<Book>.unmodifiable(relatedBooks);
+      }
+      groups[categoryId] = subjects;
+    }
+
+    return SubjectIndex(
+      categories: List<SubjectCategory>.unmodifiable(categories),
+      subjectsByCategory: groups,
+    );
+  }
+
   List<SubjectDefinition> get allSubjects =>
       subjectsByCategory.values.expand((group) => group.keys).toList();
 
