@@ -299,4 +299,69 @@ void main() {
       );
     }
   });
+  test('adds new Excel subject categories without replacing the fixed taxonomy', () {
+    const book = Book(
+      id: 'test-custom-category',
+      title: 'A Book',
+      subjects: 'موضوع آزمایشی',
+      subjectCategories: 'زتا۹۸۷',
+    );
+
+    final index = classifyBooks(const [book]);
+    const customId = 'custom:زتا۹۸۷';
+
+    expect(index.categories.length, subjectCategories.length + 1);
+    expect(
+      index.categories.any(
+        (category) =>
+            category.id == customId &&
+            category.title == 'زتا۹۸۷',
+      ),
+      isTrue,
+    );
+    expect(
+      index.subjectsByCategory[customId]!.keys.single.title,
+      'موضوع آزمایشی',
+    );
+    expect(
+      index.subjectsByCategory[customId]!.values.single.single.id,
+      book.id,
+    );
+    expect(
+      index.categories.map((category) => category.id),
+      containsAll(subjectCategories.map((category) => category.id)),
+    );
+  });
+
+
+  test('preserves parent and child categories from Excel paths', () {
+    const book = Book(
+      id: 'test-hierarchical-category',
+      title: 'A Book',
+      subjects: 'نماز جمعه، نماز عید فطر',
+      subjectCategories:
+          'خطبه‌ها > نماز جمعه / خطبه‌ها > نماز عید فطر',
+    );
+
+    final index = classifyBooks(const [book]);
+    final parent = index.categories.firstWhere(
+      (category) => category.title == 'خطبه‌ها',
+    );
+    final children = index.categories
+        .where((category) => category.parentId == parent.id)
+        .map((category) => category.title)
+        .toSet();
+
+    expect(children, containsAll(['نماز جمعه', 'نماز عید فطر']));
+    expect(
+      index.subjectsByCategory['${parent.id}::نماز جمعه'],
+      isNotNull,
+    );
+    expect(
+      index.subjectsByCategory['${parent.id}::نماز عید فطر'],
+      isNotNull,
+    );
+  });
+
+
 }

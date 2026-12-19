@@ -7,6 +7,7 @@ import 'package:audioplayers/audioplayers.dart';
 import '../models/book.dart';
 import '../l10n/bibliographic_labels.dart';
 import 'catalog_screen.dart';
+import '../widgets/book_cover_asset_image.dart';
 import 'pdf_reader_screen.dart';
 
 class BookDetailScreen extends StatefulWidget {
@@ -660,11 +661,11 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                       height: 188,
                       child: book.coverImagePath != null &&
                               book.coverImagePath!.isNotEmpty
-                          ? Image.asset(
-                              book.coverImagePath!,
+                          ? BookCoverAssetImage(
+                              path: book.coverImagePath!,
                               fit: BoxFit.contain,
-                              errorBuilder: (_, __, ___) =>
-                                  _coverPlaceholder(),
+                              width: 140,
+                              height: 188,
                             )
                           : _coverPlaceholder(),
                     ),
