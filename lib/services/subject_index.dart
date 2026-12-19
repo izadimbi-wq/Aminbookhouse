@@ -307,17 +307,24 @@ const List<_CategoryRule> _rules = [
   ]),
 ];
 
+// Reuse compiled expressions: normalization runs for every imported subject.
+final RegExp _diacriticsRegex = RegExp(r'[\u064B-\u065F\u0670]');
+final RegExp _directionalMarksRegex = RegExp(r'[\u200c\u200f\u202a-\u202e]');
+final RegExp _separatorsRegex = RegExp(r'[_-]+');
+final RegExp _punctuationRegex = RegExp(r'[.,:!?(){}"«»،؛؟]');
+final RegExp _whitespaceRegex = RegExp(r'\s+');
+
 String _normalize(String value) => value
     .trim()
     .replaceAll('ي', 'ی')
     .replaceAll('ك', 'ک')
     .replaceAll('ۀ', 'ه')
     .replaceAll('ة', 'ه')
-    .replaceAll(RegExp(r'[\u064B-\u065F\u0670]'), '')
-    .replaceAll(RegExp(r'[\u200c\u200f\u202a-\u202e]'), ' ')
-    .replaceAll(RegExp(r'[_-]+'), ' ')
-    .replaceAll(RegExp(r'[.,:!?(){}"«»،؛؟]'), ' ')
-    .replaceAll(RegExp(r'\s+'), ' ')
+    .replaceAll(_diacriticsRegex, '')
+    .replaceAll(_directionalMarksRegex, ' ')
+    .replaceAll(_separatorsRegex, ' ')
+    .replaceAll(_punctuationRegex, ' ')
+    .replaceAll(_whitespaceRegex, ' ')
     .toLowerCase();
 
 String _clean(String value) =>
@@ -361,6 +368,14 @@ List<String> _splitCategoryLabels(String? raw) {
   return result;
 }
 
+// Alias normalization is invariant across all books. Compute it once rather
+// than rebuilding strings and regular expressions for every subject lookup.
+final List<({String id, String phrase})> _normalizedCategoryAliases = [
+  for (final rule in _rules)
+    for (final alias in rule.aliases)
+      (id: rule.id, phrase: _normalize(alias)),
+];
+
 String? _categoryForSubject(String subject) {
   final normalized = _normalize(subject);
   if (normalized.isEmpty) return null;
@@ -368,18 +383,16 @@ String? _categoryForSubject(String subject) {
   String? bestId;
   var bestLength = 0;
 
-  for (final rule in _rules) {
-    for (final alias in rule.aliases) {
-      final phrase = _normalize(alias);
-      if (phrase.isEmpty) continue;
+  for (final alias in _normalizedCategoryAliases) {
+    final phrase = alias.phrase;
+    if (phrase.isEmpty) continue;
 
-      final matches = normalized == phrase ||
-          (' $normalized ').contains(' $phrase ');
+    final matches = normalized == phrase ||
+        (' $normalized ').contains(' $phrase ');
 
-      if (matches && phrase.length > bestLength) {
-        bestId = rule.id;
-        bestLength = phrase.length;
-      }
+    if (matches && phrase.length > bestLength) {
+      bestId = alias.id;
+      bestLength = phrase.length;
     }
   }
   return bestId;
@@ -528,9 +541,9 @@ SubjectIndex classifyBooks(List<Book> books) {
           () => <Book>[],
         );
 
-        if (!related.any((item) => item.id == book.id)) {
-          related.add(book);
-        }
+        // _splitSubjects and _explicitCategoryIds already de-duplicate
+        // values per book, so scanning the growing list here is redundant.
+        related.add(book);
       }
     }
 
