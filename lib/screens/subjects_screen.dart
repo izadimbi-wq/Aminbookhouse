@@ -16,8 +16,10 @@ class SubjectsScreen extends StatefulWidget {
 }
 
 class _SubjectsScreenState extends State<SubjectsScreen> {
-  late final Future<List<Book>> _booksFuture =
-      CatalogDatabase.instance.getBooks();
+  // Load and classify the catalog once. Reuse the completed index for
+  // selection changes and in-page searches instead of reclassifying all books.
+  late final Future<SubjectIndex> _subjectIndexFuture =
+      CatalogDatabase.instance.getBooks().then(classifyBooks);
 
   final TextEditingController _searchController =
       TextEditingController();
@@ -106,8 +108,8 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
             ),
         ],
       ),
-      body: FutureBuilder<List<Book>>(
-        future: _booksFuture,
+      body: FutureBuilder<SubjectIndex>(
+        future: _subjectIndexFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState ==
               ConnectionState.waiting) {
@@ -128,8 +130,11 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
             );
           }
 
-          final books = snapshot.data ?? const <Book>[];
-          final index = classifyBooks(books);
+          final index = snapshot.data ??
+              const SubjectIndex(
+                categories: [],
+                subjectsByCategory: {},
+              );
 
           if (_selected == null) {
             return _buildCategoryList(index);
