@@ -374,7 +374,7 @@ void main() {
     const second = Book(
       id: 'cache-book-2',
       title: 'Second edition',
-      subjects: 'خمس',
+      subjects: 'موضوع ناشناخته',
     );
 
     final original = classifyBooks(const [first, second]);
@@ -400,7 +400,7 @@ void main() {
       ['cache-book-1'],
     );
     expect(
-      restored.booksForSubject('subject:other:خمس')
+      restored.booksForSubject('subject:other:موضوع ناشناخته')
           .map((book) => book.id),
       ['cache-book-2'],
     );
