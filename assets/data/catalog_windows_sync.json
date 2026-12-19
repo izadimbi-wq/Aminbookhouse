@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-19T11:03:48.178583Z",
+  "generatedAt": "2026-12-19T18:13:29.857458Z",
   "records": [
     {
       "id": "ar-edition-662fa6973ca10b92e556ed3546a964cd9173f29f6c1dc",
@@ -6770,9 +6770,9 @@
       "sourcePage": null,
       "isbn": null,
       "status": null,
-      "pdfAssetPath": "assets/Attachments/TEXT/arm0001.pdf",
+      "pdfAssetPath": "Attachments/TEXT/arm0001.PDF",
       "pdfRemoteId": null,
-      "coverImagePath": "assets/Attachments/COVER/ARM0001..jpeg",
+      "coverImagePath": "Attachments/COVER/arm0001.png",
       "summaryText": null,
       "subjects": "زندان, خاطرات, زندگینامه, خاطرات سیاسی, مبارزات انقلابی",
       "subjectCategories": "Political Science and International Relations / Contemporary History of Iran",
