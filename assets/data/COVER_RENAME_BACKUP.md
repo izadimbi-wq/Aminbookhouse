@@ -7,6 +7,7 @@
 - 20 absent Android images were copied byte-for-byte from Windows.
 - 129 numeric-name files were retained because a BookID-named image already exists; visual comparison is still required.
 - 4 lowercase BookID filenames were case-normalized.
+- 28 catalog paths were repointed to the sole existing asset with the same BookID, preserving each file's real extension.
 - Unresolved/conflicting catalog paths were preserved and never set to null.
 
 Rollback: revert this commit. Git history retains the original file paths and blobs from the parent commit.
