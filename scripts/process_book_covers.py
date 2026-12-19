@@ -125,16 +125,53 @@ def process_folder(
             if processed is None:
                 print(f"REVIEW {path.name}: {status}")
                 continue
-            destination = output / f"{path.stem}__{path.suffix.lower().lstrip('.')}.png"
-            processed.save(destination, format="PNG", optimize=True)
-            # Verify that the generated PNG really contains transparency.
+            # Resize only oversized derivatives; never touch source artwork.
+            if max(processed.size) > 800:
+                ratio = 800 / max(processed.size)
+                resized = processed.resize(
+                    (max(1, round(processed.width * ratio)),
+                     max(1, round(processed.height * ratio))),
+                    Image.Resampling.LANCZOS,
+                )
+            else:
+                resized = processed
+
+            destination = output / f"{path.stem}__{path.suffix.lower().lstrip('.')}.webp"
+            # WebP supports full 8-bit alpha (including soft shadows). Reduce
+            # colour quality progressively, while keeping alpha lossless.
+            chosen_quality = 92
+            for quality in (92, 88, 84, 80, 76, 72):
+                resized.save(
+                    destination,
+                    format="WEBP",
+                    quality=quality,
+                    method=6,
+                    lossless=False,
+                    exact=True,
+                )
+                chosen_quality = quality
+                if destination.stat().st_size <= 100 * 1024:
+                    break
+
+            # Verify alpha survives encoding. If it does not, fall back to a
+            # lossless WebP; never publish an opaque derivative.
             with Image.open(destination) as check:
-                if check.mode != "RGBA" or check.getchannel("A").getextrema()[0] >= 255:
+                alpha_extrema = check.convert("RGBA").getchannel("A").getextrema()
+                if alpha_extrema[0] >= 255:
                     destination.unlink(missing_ok=True)
-                    print(f"REVIEW {path.name}: transparent alpha channel was not produced")
-                    continue
+                    resized.save(destination, format="WEBP", lossless=True, exact=True, method=6)
+                    with Image.open(destination) as fallback:
+                        if fallback.convert("RGBA").getchannel("A").getextrema()[0] >= 255:
+                            destination.unlink(missing_ok=True)
+                            print(f"REVIEW {path.name}: transparent alpha channel was not produced")
+                            continue
+
+            size_kb = destination.stat().st_size / 1024
+            if size_kb > 100:
+                print(f"WARNING {path.name}: {size_kb:.1f} KB; transparency/quality preserved above target")
+            else:
+                print(f"OK {path.name}: {size_kb:.1f} KB, WebP q{chosen_quality}, alpha retained")
             succeeded += 1
-            print(f"OK {path.name} -> {destination.name}")
         except Exception as error:  # A bad image must not stop other covers.
             print(f"REVIEW {path.name}: {error}")
     print(f"Processed {succeeded} cover(s); originals were not changed.")
