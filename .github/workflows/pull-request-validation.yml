@@ -7,6 +7,10 @@ on:
     paths:
       - 'lib/**'
       - 'assets/data/catalog_windows_sync.json'
+      - 'assets/Attachments/COVER/**'
+      - 'scripts/process_book_covers.py'
+      - 'scripts/test_process_book_covers.py'
+      - 'test/**'
       - 'pubspec.yaml'
       - 'pubspec.lock'
       - '.github/workflows/pull-request-validation.yml'
@@ -41,6 +45,12 @@ jobs:
           if [ ! -d android ]; then
             flutter create --platforms=android --project-name aminbookhouse .
           fi
+
+      - name: Install cover processing dependencies
+        run: python -m pip install --disable-pip-version-check Pillow numpy
+
+      - name: Generate transparent cover assets
+        run: python scripts/process_book_covers.py --input assets/Attachments/COVER --output assets/Attachments/COVER/processed
 
       - name: Install dependencies
         run: flutter pub get
