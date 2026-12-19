@@ -58,7 +58,10 @@ class CoverProcessingTests(unittest.TestCase):
             count = process_folder(source, output, {"cover.png"})
 
             self.assertEqual(count, 1)
-            self.assertTrue((output / "cover__png.png").is_file())
+            self.assertTrue((output / "cover__png.webp").is_file())
+            with Image.open(output / "cover__png.webp") as generated:
+                self.assertEqual(generated.format, "WEBP")
+                self.assertEqual(generated.convert("RGBA").getchannel("A").getextrema()[0], 0)
             self.assertFalse((output / "unused.png").exists())
             self.assertEqual((source / "cover.png").read_bytes(), original_bytes)
 
