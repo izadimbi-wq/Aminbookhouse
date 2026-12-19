@@ -6,6 +6,7 @@ import 'package:sqflite/sqflite.dart';
 import 'catalog_windows_sync.dart';
 import '../models/book.dart';
 import '../services/pdf_source.dart';
+import '../services/subject_index.dart';
 import 'translations/german_memoir_summary.dart';
 import 'translations/arabic_memoir_summary.dart';
 import 'translations/azerbaijani_memoir_summary.dart';
@@ -174,6 +175,7 @@ Compiler: Mohammad Ali Azarshab
       await CatalogWindowsSync.apply(openedDatabase);
       await _ensureEditionColumns(openedDatabase);
       await _repairAttachmentPaths(openedDatabase);
+      await _ensureSubjectIndexCacheTable(openedDatabase);
 
       _database = openedDatabase;
       return openedDatabase;
@@ -351,6 +353,16 @@ Compiler: Mohammad Ali Azarshab
     await db.execute(
       'CREATE UNIQUE INDEX IF NOT EXISTS editions_catalog_id_idx ON editions(catalog_id)',
     );
+  }
+
+  Future<void> _ensureSubjectIndexCacheTable(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS subject_index_cache (
+        cache_key TEXT PRIMARY KEY,
+        source_signature TEXT NOT NULL,
+        payload TEXT NOT NULL
+      )
+    ''');
   }
 
   Future<void> _ensureEditionColumns(DatabaseExecutor db) async {
@@ -785,7 +797,68 @@ Compiler: Mohammad Ali Azarshab
       );
     }
   }
-    Future<List<Book>> getBooks({
+  /// Loads the persisted offline subject index, rebuilding it only when
+  /// the catalog's subject fields or edition identities have changed.
+  Future<SubjectIndex> getSubjectIndex() async {
+    final db = await database;
+
+    // This lightweight signature detects changes without reclassifying every
+    // subject on each launch. Catalog sync may update rows on every launch,
+    // but unchanged subject data keeps the cached index valid.
+    final sourceRows = await db.rawQuery('''
+      SELECT id, subjects, subject_categories
+      FROM editions
+      ORDER BY id
+    ''');
+    final sourceSignature = jsonEncode(sourceRows);
+
+    final cachedRows = await db.query(
+      'subject_index_cache',
+      where: 'cache_key = ?',
+      whereArgs: ['subject_index_v1'],
+      limit: 1,
+    );
+
+    final books = await getBooks();
+    final booksById = <String, Book>{
+      for (final book in books) book.id: book,
+    };
+
+    if (cachedRows.isNotEmpty &&
+        cachedRows.first['source_signature'] == sourceSignature) {
+      try {
+        final decoded = jsonDecode(
+          cachedRows.first['payload'] as String,
+        );
+        if (decoded is Map) {
+          return SubjectIndex.fromCacheJson(
+            Map<String, dynamic>.from(decoded),
+            booksById,
+          );
+        }
+      } catch (_) {
+        // A corrupt or obsolete cache is rebuilt from the authoritative DB.
+      }
+    }
+
+    final index = classifyBooks(books);
+    try {
+      await db.insert(
+        'subject_index_cache',
+        {
+          'cache_key': 'subject_index_v1',
+          'source_signature': sourceSignature,
+          'payload': jsonEncode(index.toCacheJson()),
+        },
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    } catch (_) {
+      // Cache persistence is an optimization; it must not block the screen.
+    }
+    return index;
+  }
+
+  Future<List<Book>> getBooks({
     String query = '',
     String? languageCode,
     String? publicationPlace,
