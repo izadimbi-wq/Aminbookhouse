@@ -1,8 +1,10 @@
+import tempfile
 import unittest
+from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-from process_book_covers import remove_outer_background
+from process_book_covers import process_folder, remove_outer_background
 
 
 class CoverProcessingTests(unittest.TestCase):
@@ -39,6 +41,26 @@ class CoverProcessingTests(unittest.TestCase):
         result, status = remove_outer_background(image)
         self.assertIsNone(result)
         self.assertIn("not confidently", status)
+
+    def test_process_folder_keeps_originals_and_only_writes_referenced_covers(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "source"
+            output = root / "processed"
+            source.mkdir()
+
+            for name in ("cover.png", "unused.png"):
+                image = Image.new("RGB", (120, 160), "white")
+                ImageDraw.Draw(image).rectangle((25, 15, 95, 145), fill=(30, 60, 90))
+                image.save(source / name)
+
+            original_bytes = (source / "cover.png").read_bytes()
+            count = process_folder(source, output, {"cover.png"})
+
+            self.assertEqual(count, 1)
+            self.assertTrue((output / "cover.png").is_file())
+            self.assertFalse((output / "unused.png").exists())
+            self.assertEqual((source / "cover.png").read_bytes(), original_bytes)
 
 
 if __name__ == "__main__":
