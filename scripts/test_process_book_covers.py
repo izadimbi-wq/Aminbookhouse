@@ -58,7 +58,7 @@ class CoverProcessingTests(unittest.TestCase):
             count = process_folder(source, output, {"cover.png"})
 
             self.assertEqual(count, 1)
-            self.assertTrue((output / "cover.png").is_file())
+            self.assertTrue((output / "cover__png.png").is_file())
             self.assertFalse((output / "unused.png").exists())
             self.assertEqual((source / "cover.png").read_bytes(), original_bytes)
 
