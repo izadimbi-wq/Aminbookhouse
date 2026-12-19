@@ -105,6 +105,14 @@ def process_folder(
 ) -> int:
     output.mkdir(parents=True, exist_ok=True)
     succeeded = 0
+    if referenced_names is not None:
+        available_names = {
+            path.name for path in source.iterdir()
+            if path.is_file() and path.suffix.lower() in SUPPORTED
+        }
+        for missing_name in sorted(referenced_names - available_names):
+            print(f"MISSING {missing_name}: referenced by catalog but source file is absent")
+
     for path in sorted(source.iterdir()):
         if not path.is_file() or path.suffix.lower() not in SUPPORTED:
             continue
