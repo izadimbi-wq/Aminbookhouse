@@ -5,6 +5,7 @@ import '../data/catalog_database.dart';
 import '../models/book.dart';
 import '../l10n/bibliographic_labels.dart';
 import '../widgets/catalog_export_actions.dart';
+import '../widgets/book_cover_asset_image.dart';
 import 'advanced_search_screen.dart';
 import 'book_detail_screen.dart';
 
@@ -638,12 +639,11 @@ class _BookCover extends StatelessWidget {
         width: _width,
         height: _height,
         child: path != null && path!.isNotEmpty
-            ? Image.asset(
-                path!,
+            ? BookCoverAssetImage(
+                path: path!,
                 width: _width,
                 height: _height,
                 fit: BoxFit.contain,
-                errorBuilder: (_, __, ___) => _placeholder(),
               )
             : _placeholder(),
       ),
