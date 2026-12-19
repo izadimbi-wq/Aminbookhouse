@@ -52,7 +52,7 @@ def remove_outer_background(image: Image.Image) -> tuple[Image.Image | None, str
         return None, "background is not confidently distinguishable from the cover"
 
     background_like = (distances <= BACKGROUND_LIMIT).astype(np.uint8) * 255
-    exterior = Image.fromarray(background_like, mode="L")
+    exterior = Image.fromarray(background_like, mode="L").copy()
 
     # Flood only background-like pixels connected to the image border. White
     # regions enclosed by the book remain intact.
