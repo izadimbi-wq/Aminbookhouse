@@ -12,5 +12,5 @@ String processedCoverAssetPath(String originalPath) {
 
   final stem = fileName.substring(0, dot);
   final extension = fileName.substring(dot + 1).toLowerCase();
-  return '${sourceRoot}processed/${stem}__$extension.png';
+  return '${sourceRoot}processed/${stem}__$extension.webp';
 }
