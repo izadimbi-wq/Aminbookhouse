@@ -19,7 +19,7 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
   // Load and classify the catalog once. Reuse the completed index for
   // selection changes and in-page searches instead of reclassifying all books.
   late final Future<SubjectIndex> _subjectIndexFuture =
-      CatalogDatabase.instance.getBooks().then(classifyBooks);
+      CatalogDatabase.instance.getSubjectIndex();
 
   final TextEditingController _searchController =
       TextEditingController();
