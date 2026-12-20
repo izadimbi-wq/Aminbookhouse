@@ -1,0 +1,67 @@
+name: Prebuilt Subject Index Validation
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'assets/data/catalog_windows_sync.json'
+      - 'lib/services/subject_index.dart'
+      - 'lib/screens/subjects_screen.dart'
+      - 'lib/data/catalog_database.dart'
+      - 'scripts/generate_subject_index.dart'
+      - 'pubspec.yaml'
+      - '.github/workflows/subject-index-validation.yml'
+  push:
+    branches:
+      - 'perf/prebuilt-subject-index-20261220'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: subject-index-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Generate, verify, test and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate Android platform files
+        run: flutter create --platforms=android --project-name aminbookhouse .
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Generate prebuilt subject index from Windows snapshot
+        run: dart run scripts/generate_subject_index.dart
+
+      - name: Verify generated index is reproducible
+        run: dart run scripts/generate_subject_index.dart --check
+
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos
+
+      - name: Run tests
+        run: flutter test
+
+      - name: Build offline release APK
+        run: flutter build apk --release
