@@ -1,5 +1,6 @@
-name: AR0161 Cover Crop Preview
+name: AR0161 Cover Transparency Preview
 on:
+  workflow_dispatch:
   push:
     branches:
       - fix/ar0161-trim-white-margins
@@ -8,7 +9,6 @@ on:
       - scripts/preview_ar0161_crop.py
 permissions:
   contents: read
-  actions: write
 jobs:
   preview:
     runs-on: ubuntu-latest
@@ -18,14 +18,14 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install pillow
-      - name: Create conservative crop preview
+      - name: Remove outer white background and trim transparent canvas
         run: python scripts/preview_ar0161_crop.py
       - uses: actions/upload-artifact@v4
         with:
-          name: AR0161-crop-preview
+          name: AR0161-transparent-preview
           path: |
             /tmp/ar0161-before.jpg
-            /tmp/ar0161-after.jpg
+            /tmp/ar0161-after.png
             /tmp/ar0161-crop-report.txt
           if-no-files-found: error
           retention-days: 7
