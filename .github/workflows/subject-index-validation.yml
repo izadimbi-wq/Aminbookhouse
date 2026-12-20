@@ -67,3 +67,11 @@ jobs:
 
       - name: Build offline release APK
         run: flutter build apk --release
+
+      - name: Upload test APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Aminbookhouse-subject-index-test-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 7
