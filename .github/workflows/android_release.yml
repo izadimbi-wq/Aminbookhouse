@@ -51,6 +51,10 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      # Build the offline subject index from the exact Windows snapshot used by this APK.
+      - name: Generate prebuilt subject index
+        run: dart run scripts/generate_subject_index.dart
+
       # Regenerate launcher icons from the approved Amin Publication icon.
       - name: Generate Android Launcher Icons
         run: dart run flutter_launcher_icons
