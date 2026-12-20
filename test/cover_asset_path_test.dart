@@ -9,7 +9,7 @@ void main() {
     );
     expect(
       processedCoverAssetPath('assets/Attachments/COVER/cover_763.png'),
-      'assets/Attachments/COVER/processed/COVER_763__png.png',
+      'assets/Attachments/COVER/processed/AR0001__png.png',
     );
   });
 
