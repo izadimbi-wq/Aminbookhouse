@@ -113,6 +113,7 @@ def process_folder(
     source: Path,
     output: Path,
     referenced_names: set[str] | None = None,
+    only_filename: str | None = None,
 ) -> int:
     output.mkdir(parents=True, exist_ok=True)
     succeeded = 0
@@ -126,6 +127,8 @@ def process_folder(
 
     for path in sorted(source.iterdir()):
         if not path.is_file() or path.suffix.lower() not in SUPPORTED:
+            continue
+        if only_filename is not None and path.name.upper() != only_filename.upper():
             continue
         if referenced_names is not None and normalize_cover_filename(path.name) not in referenced_names:
             continue
@@ -157,6 +160,7 @@ def main() -> None:
     parser.add_argument("--input", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--manifest", type=Path)
+    parser.add_argument("--only", help="Process only this exact source filename (e.g. AR0161.jpeg)")
     args = parser.parse_args()
     if not args.input.is_dir():
         raise SystemExit(f"Input folder does not exist: {args.input}")
@@ -176,7 +180,7 @@ def main() -> None:
         print(f"Manifest references {len(referenced_names)} cover file(s).")
 
     print("Release validation: AR0161 is a required sample derivative.")
-    process_folder(args.input, args.output, referenced_names)
+    process_folder(args.input, args.output, referenced_names, args.only)
 
 
 if __name__ == "__main__":
