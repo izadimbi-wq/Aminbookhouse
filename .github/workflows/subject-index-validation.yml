@@ -10,6 +10,8 @@ on:
       - 'lib/screens/subjects_screen.dart'
       - 'lib/data/catalog_database.dart'
       - 'scripts/generate_subject_index.dart'
+      - 'test/generate_subject_index_test.dart'
+      - 'test/check_subject_index_reproducibility_test.dart'
       - 'pubspec.yaml'
       - '.github/workflows/subject-index-validation.yml'
   push:
@@ -52,10 +54,10 @@ jobs:
         run: flutter pub get
 
       - name: Generate prebuilt subject index from Windows snapshot
-        run: dart run scripts/generate_subject_index.dart
+        run: flutter test test/generate_subject_index_test.dart
 
       - name: Verify generated index is reproducible
-        run: dart run scripts/generate_subject_index.dart --check
+        run: flutter test test/check_subject_index_reproducibility_test.dart
 
       - name: Analyze
         run: flutter analyze --no-fatal-infos
