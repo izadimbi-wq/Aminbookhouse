@@ -64,7 +64,7 @@ def remove_outer_background(image: Image.Image) -> tuple[Image.Image | None, str
         return None, "background is not confidently distinguishable from the cover"
 
     background_like = (distances <= BACKGROUND_LIMIT).astype(np.uint8) * 255
-    # Pad the image with a one-pixel connected border, then flood from one
+    # Pad the image with a two-pixel connected border, then flood from one
     # outside seed. This finds every background-like component connected to
     # any image edge in one pass, while preserving enclosed white areas.
     padded = np.pad(background_like, 2, mode="constant", constant_values=255)
