@@ -9,6 +9,7 @@ on:
       - 'assets/data/catalog_windows_sync.json'
       - 'assets/Attachments/COVER/**'
       - 'scripts/process_book_covers.py'
+      - '.github/workflows/android_release.yml'
       - 'lib/widgets/book_cover_asset_image.dart'
       - 'lib/utils/cover_asset_path.dart'
       - 'lib/screens/catalog_screen.dart'
