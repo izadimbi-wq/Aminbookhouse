@@ -64,6 +64,14 @@ class SubjectIndex {
           );
         }).toList(growable: false);
 
+    final rawBooks = Map<String, dynamic>.from(json['books'] as Map);
+    final booksById = <String, Book>{
+      for (final entry in rawBooks.entries)
+        entry.key: _bookFromJson(
+          Map<String, dynamic>.from(entry.value as Map),
+        ),
+    };
+
     final grouped = <String, Map<SubjectDefinition, List<Book>>>{};
     final rawGroups = Map<String, dynamic>.from(
       json['subjectsByCategory'] as Map,
@@ -80,10 +88,14 @@ class SubjectIndex {
           tags: (row['tags'] as List<dynamic>).cast<String>(),
           keywords: (row['keywords'] as List<dynamic>).cast<String>(),
         );
-        final books = (row['books'] as List<dynamic>)
-            .map((item) => _bookFromJson(
-                  Map<String, dynamic>.from(item as Map),
-                )).toList(growable: false);
+        final books = (row['bookIds'] as List<dynamic>)
+            .map((id) {
+              final book = booksById[id as String];
+              if (book == null) {
+                throw FormatException('Subject index references unknown book: $id');
+              }
+              return book;
+            }).toList(growable: false);
         subjects[subject] = List<Book>.unmodifiable(books);
       }
       grouped[groupEntry.key] = Map.unmodifiable(subjects);
@@ -94,27 +106,41 @@ class SubjectIndex {
     );
   }
 
-  Map<String, dynamic> toJson() => {
-        'schemaVersion': 1,
-        'categories': categories.map((item) => {
-              'id': item.id,
-              'title': item.title,
-              'description': item.description,
-              'parentId': item.parentId,
-            }).toList(growable: false),
-        'subjectsByCategory': {
-          for (final group in subjectsByCategory.entries)
-            group.key: group.value.entries.map((entry) => {
-                  'id': entry.key.id,
-                  'categoryId': entry.key.categoryId,
-                  'categoryTitle': entry.key.categoryTitle,
-                  'title': entry.key.title,
-                  'tags': entry.key.tags,
-                  'keywords': entry.key.keywords,
-                  'books': entry.value.map(_bookToJson).toList(growable: false),
-                }).toList(growable: false),
-        },
-      };
+  Map<String, dynamic> toJson() {
+    final books = <String, Book>{};
+    for (final group in subjectsByCategory.values) {
+      for (final related in group.values) {
+        for (final book in related) {
+          books.putIfAbsent(book.id, () => book);
+        }
+      }
+    }
+
+    return {
+      'schemaVersion': 1,
+      'categories': categories.map((item) => {
+            'id': item.id,
+            'title': item.title,
+            'description': item.description,
+            'parentId': item.parentId,
+          }).toList(growable: false),
+      'books': {
+        for (final entry in books.entries) entry.key: _bookToJson(entry.value),
+      },
+      'subjectsByCategory': {
+        for (final group in subjectsByCategory.entries)
+          group.key: group.value.entries.map((entry) => {
+                'id': entry.key.id,
+                'categoryId': entry.key.categoryId,
+                'categoryTitle': entry.key.categoryTitle,
+                'title': entry.key.title,
+                'tags': entry.key.tags,
+                'keywords': entry.key.keywords,
+                'bookIds': entry.value.map((book) => book.id).toList(growable: false),
+              }).toList(growable: false),
+      },
+    };
+  }
 
   List<SubjectDefinition> get allSubjects =>
       subjectsByCategory.values.expand((group) => group.keys).toList();
