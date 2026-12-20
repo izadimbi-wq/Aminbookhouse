@@ -71,6 +71,10 @@ class WindowsCatalogSyncService {
       'summary_text': 'TEXT',
       'author': 'TEXT',
       'editor': 'TEXT',
+      'edition': 'TEXT',
+      'printing_number': 'TEXT',
+      'series': 'TEXT',
+      'volume_number': 'TEXT',
       'subjects': 'TEXT',
       'hashtags': 'TEXT',
       'subject_categories': 'TEXT',
@@ -205,6 +209,10 @@ class WindowsCatalogSyncService {
           'id',
           'catalog_id',
           'work_id',
+          'edition',
+          'printing_number',
+          'series',
+          'volume_number',
           'summary_text',
           'pdf_asset_path',
           'pdf_remote_id',
@@ -269,6 +277,13 @@ class WindowsCatalogSyncService {
           [localWorkId, record['persianTitle']],
         );
 
+        final clearFields = (record['clearFields'] ?? '')
+            .toString()
+            .split(',')
+            .map((field) => field.trim())
+            .where((field) => field.isNotEmpty)
+            .toSet();
+
         final values = <String, Object?>{
           'id': internalId,
           'catalog_id': catalogId,
@@ -278,6 +293,20 @@ class WindowsCatalogSyncService {
           'translator': record['translator'],
           'author': record['author'],
           'editor': record['editor'],
+          // Older snapshots may not contain these keys. Preserve values
+          // already on the device until a newer snapshot supplies them.
+          'edition': clearFields.contains('edition')
+              ? null
+              : _preserveLocalValue(record['edition'], previous?['edition']),
+          'printing_number': clearFields.contains('printingNumber')
+              ? null
+              : _preserveLocalValue(record['printingNumber'], previous?['printing_number']),
+          'series': clearFields.contains('series')
+              ? null
+              : _preserveLocalValue(record['series'], previous?['series']),
+          'volume_number': clearFields.contains('volumeNumber')
+              ? null
+              : _preserveLocalValue(record['volumeNumber'], previous?['volume_number']),
           'publisher': record['publisher'],
           'publication_place': record['publicationPlace'],
           'publication_year': record['publicationYear'],

@@ -13,6 +13,7 @@ on:
       - 'test/**'
       - 'pubspec.yaml'
       - 'pubspec.lock'
+      - '.github/workflows/update-edition-metadata-template.yml'
       - '.github/workflows/pull-request-validation.yml'
 
 permissions:
