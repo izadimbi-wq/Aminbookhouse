@@ -1,0 +1,87 @@
+name: Process All Aminbookhouse Covers
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'scripts/process_all_book_covers.py'
+      - '.github/workflows/process-all-book-covers.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: aminbookhouse-process-all-covers
+  cancel-in-progress: false
+
+jobs:
+  process-all:
+    name: Process all catalog-referenced covers
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install image dependencies
+        run: python -m pip install --disable-pip-version-check Pillow numpy
+
+      - name: Process all catalog-referenced covers
+        run: python scripts/process_all_book_covers.py
+
+      - name: Validate manifest and transparent outputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from PIL import Image
+          data = json.loads(Path("assets/data/catalog_windows_sync.json").read_text(encoding="utf-8"))
+          checked = 0
+          for record in data.get("records", []):
+              path = record.get("coverImagePath")
+              if not isinstance(path, str) or not path.startswith("assets/Attachments/COVER/"):
+                  continue
+              image_path = Path(path)
+              if image_path.is_file() and image_path.suffix.lower() == ".png":
+                  with Image.open(image_path) as image:
+                      alpha = image.convert("RGBA").getchannel("A")
+                      if alpha.getextrema()[0] < 255:
+                          checked += 1
+          print(f"Verified transparent PNG cover references: {checked}")
+          if checked == 0:
+              raise SystemExit("No transparent cover outputs were verified")
+          PY
+          test -s cover-processing-all-report/summary.json
+
+      - name: Upload full cover processing report
+        uses: actions/upload-artifact@v4
+        with:
+          name: Aminbookhouse-all-cover-processing-report
+          path: cover-processing-all-report/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Commit all verified cover updates to main
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/Attachments/COVER/*.png assets/data/catalog_windows_sync.json
+          if git diff --cached --quiet; then
+            echo "No cover assets or catalog paths changed."
+          else
+            git commit -m "Process all catalog book covers into transparent PNGs"
+            git push origin HEAD:main
+          fi
