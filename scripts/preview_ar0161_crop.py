@@ -65,3 +65,5 @@ report = (
 )
 Path("/tmp/ar0161-crop-report.txt").write_text(report, encoding="utf-8")
 print(report)
+
+# Preview-only workflow: never write back to the repository source image.
