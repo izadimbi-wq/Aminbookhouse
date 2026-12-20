@@ -17,6 +17,7 @@ class Book {
     this.edition,
     this.printingNumber,
     this.series,
+    this.volumeNumber,
     this.publisher,
     this.isbn,
     this.publicationPlace,
@@ -50,6 +51,7 @@ class Book {
   final String? edition;
   final String? printingNumber;
   final String? series;
+  final String? volumeNumber;
   final String? publisher;
   final String? isbn;
   final String? publicationPlace;
