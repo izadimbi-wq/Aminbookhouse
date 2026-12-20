@@ -64,21 +64,13 @@ def remove_outer_background(image: Image.Image) -> tuple[Image.Image | None, str
         return None, "background is not confidently distinguishable from the cover"
 
     background_like = (distances <= BACKGROUND_LIMIT).astype(np.uint8) * 255
-    exterior = Image.fromarray(background_like, mode="L").copy()
-
-    # Flood only background-like pixels connected to the image border. White
-    # regions enclosed by the book remain intact.
-    seeds = []
-    for x in range(rgba.width):
-        seeds.extend(((x, 0), (x, rgba.height - 1)))
-    for y in range(1, rgba.height - 1):
-        seeds.extend(((0, y), (rgba.width - 1, y)))
-
-    for seed in seeds:
-        if exterior.getpixel(seed) == 255:
-            ImageDraw.floodfill(exterior, seed, 128, thresh=0)
-
-    exterior_mask = np.asarray(exterior, dtype=np.uint8) == 128
+    # Pad the image with a one-pixel connected border, then flood from one
+    # outside seed. This finds every background-like component connected to
+    # any image edge in one pass, while preserving enclosed white areas.
+    padded = np.pad(background_like, 1, mode="constant", constant_values=255)
+    exterior = Image.fromarray(padded, mode="L")
+    ImageDraw.floodfill(exterior, (0, 0), 128, thresh=0)
+    exterior_mask = np.asarray(exterior, dtype=np.uint8)[1:-1, 1:-1] == 128
     if not np.any(exterior_mask):
         return None, "no connected outer background was detected"
 
