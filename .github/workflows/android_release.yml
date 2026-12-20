@@ -7,6 +7,15 @@ on:
       - main
     paths:
       - 'assets/data/catalog_windows_sync.json'
+      - 'assets/data/subject_index.json'
+      - 'lib/services/subject_index.dart'
+      - 'lib/models/book.dart'
+      - 'lib/services/pdf_source.dart'
+      - 'lib/screens/subjects_screen.dart'
+      - 'scripts/generate_subject_index.dart'
+      - 'test/generate_subject_index_test.dart'
+      - 'test/check_subject_index_reproducibility_test.dart'
+      - 'pubspec.yaml'
       - 'assets/Attachments/COVER/**'
       - 'scripts/process_book_covers.py'
       - '.github/workflows/android_release.yml'
@@ -51,9 +60,13 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      # Build the offline subject index from the exact Windows snapshot used by this APK.
+      # Run the generator inside Flutter's test runtime because Book/PdfSource
+      # reference Flutter libraries (including dart:ui).
       - name: Generate prebuilt subject index
-        run: dart run scripts/generate_subject_index.dart
+        run: flutter test test/generate_subject_index_test.dart
+
+      - name: Verify generated subject index
+        run: flutter test test/check_subject_index_reproducibility_test.dart
 
       # Regenerate launcher icons from the approved Amin Publication icon.
       - name: Generate Android Launcher Icons
