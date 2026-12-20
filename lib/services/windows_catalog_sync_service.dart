@@ -74,6 +74,7 @@ class WindowsCatalogSyncService {
       'edition': 'TEXT',
       'printing_number': 'TEXT',
       'series': 'TEXT',
+      'volume_number': 'TEXT',
       'subjects': 'TEXT',
       'hashtags': 'TEXT',
       'subject_categories': 'TEXT',
@@ -292,6 +293,9 @@ class WindowsCatalogSyncService {
           'series': record.containsKey('series')
               ? record['series']
               : previous?['series'],
+          'volume_number': record.containsKey('volumeNumber')
+              ? record['volumeNumber']
+              : previous?['volume_number'],
           'publisher': record['publisher'],
           'publication_place': record['publicationPlace'],
           'publication_year': record['publicationYear'],
