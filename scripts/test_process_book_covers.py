@@ -4,10 +4,14 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-from process_book_covers import process_folder, remove_outer_background
+from process_book_covers import normalize_cover_filename, process_folder, remove_outer_background
 
 
 class CoverProcessingTests(unittest.TestCase):
+    def test_normalizes_duplicate_dot_manifest_paths(self):
+        self.assertEqual(normalize_cover_filename('AR0002..jpeg'), 'AR0002.jpeg')
+        self.assertEqual(normalize_cover_filename('ur0067..PNG'), 'UR0067.png')
+
     def test_removes_only_border_connected_background(self):
         image = Image.new("RGB", (240, 320), "white")
         draw = ImageDraw.Draw(image)
