@@ -4,6 +4,8 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../data/catalog_database.dart';
+
 import '../models/book.dart';
 import '../services/subject_index.dart';
 import '../l10n/bibliographic_labels.dart';
@@ -501,11 +503,13 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
               trailing: const Icon(
                 Icons.chevron_right,
               ),
-              onTap: () {
+              onTap: () async {
+                final fullBook = await CatalogDatabase.instance
+                    .getBookById(book.id);
+                if (!context.mounted || fullBook == null) return;
                 Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) =>
-                        BookDetailScreen(book: book),
+                    builder: (_) => BookDetailScreen(book: fullBook),
                   ),
                 );
               },
