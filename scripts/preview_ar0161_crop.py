@@ -1,44 +1,72 @@
-from PIL import Image, ImageDraw, ImageFilter
+from collections import deque
 from pathlib import Path
+
+from PIL import Image, ImageFilter
 
 src = Path("assets/Attachments/COVER/AR0161.jpeg")
 original = Image.open(src).convert("RGB")
 w, h = original.size
+pixels = original.load()
 
-# Mark only near-white, low-chroma pixels as possible background. Flood-fill
-# from the canvas edges so white areas inside the books remain untouched.
+# Candidate pixels are near-white and nearly neutral. Only components that
+# connect to the canvas edge can be classified as outer background; white
+# printing enclosed by the books therefore remains opaque.
 candidate = bytearray(w * h)
-px = original.load()
 for y in range(h):
-    row = y * w
+    offset = y * w
     for x in range(w):
-        r, g, b = px[x, y]
-        if min(r, g, b) >= 224 and max(r, g, b) - min(r, g, b) <= 22:
-            candidate[row + x] = 255
+        r, g, b = pixels[x, y]
+        if min(r, g, b) >= 170 and max(r, g, b) - min(r, g, b) <= 28:
+            candidate[offset + x] = 1
 
-mask = Image.frombytes("L", (w, h), bytes(candidate))
-draw = ImageDraw.Draw(mask)
-# A single flood fill marks the connected exterior background. Check all edge
-# pixels because the source may have slight JPEG variation along its borders.
+# Flood-fill the exterior component with a standard-library queue. This avoids
+# Pillow's ImageDraw API (which has no floodfill method).
+exterior = bytearray(w * h)
+queue = deque()
+
+def seed(index):
+    if candidate[index] and not exterior[index]:
+        exterior[index] = 1
+        queue.append(index)
+
 for x in range(w):
-    if mask.getpixel((x, 0)) == 255:
-        draw.floodfill(mask, (x, 0), 0, thresh=0)
-    if mask.getpixel((x, h - 1)) == 255:
-        draw.floodfill(mask, (x, h - 1), 0, thresh=0)
+    seed(x)
+    seed((h - 1) * w + x)
 for y in range(h):
-    if mask.getpixel((0, y)) == 255:
-        draw.floodfill(mask, (0, y), 0, thresh=0)
-    if mask.getpixel((w - 1, y)) == 255:
-        draw.floodfill(mask, (w - 1, y), 0, thresh=0)
+    seed(y * w)
+    seed(y * w + (w - 1))
 
-# The remaining pixels are the books and their darker soft shadows. A very
-# small blur smooths anti-aliased edges without erasing fine book details.
-alpha = mask.filter(ImageFilter.GaussianBlur(radius=0.8))
+while queue:
+    i = queue.popleft()
+    x = i % w
+    if x > 0:
+        seed(i - 1)
+    if x + 1 < w:
+        seed(i + 1)
+    if i >= w:
+        seed(i - w)
+    if i + w < w * h:
+        seed(i + w)
+
+# Convert the exterior's brightness into partial alpha: pure white becomes
+# transparent, while darker connected pixels (soft shadows) remain visible.
+# All pixels not connected to the outside stay fully opaque.
+alpha_bytes = bytearray([255]) * (w * h)
+for i, is_exterior in enumerate(exterior):
+    if is_exterior:
+        x = i % w
+        y = i // w
+        r, g, b = pixels[x, y]
+        luminance = (299 * r + 587 * g + 114 * b) // 1000
+        alpha_bytes[i] = max(0, min(255, round((255 - luminance) * 255 / 85)))
+
+alpha = Image.frombytes("L", (w, h), bytes(alpha_bytes))
+# A subtle edge softening only; preserve the shape and fine details.
+alpha = alpha.filter(ImageFilter.GaussianBlur(radius=0.35))
 rgba = original.convert("RGBA")
 rgba.putalpha(alpha)
 
-# Tight crop around all visible content, retaining the natural shadow.
-bbox = alpha.point(lambda value: 255 if value > 5 else 0).getbbox()
+bbox = alpha.point(lambda value: 255 if value > 3 else 0).getbbox()
 if bbox is None:
     raise SystemExit("No foreground detected; source was not modified.")
 pad_x = max(8, int(w * 0.006))
@@ -56,11 +84,11 @@ original.save("/tmp/ar0161-before.jpg", quality=95, subsampling=0)
 
 transparent_pixels = sum(1 for value in alpha.getdata() if value == 0)
 report = (
-    f"source={src}\\noriginal={w}x{h}\\n"
-    f"foreground_bounds={bbox}\\n"
-    f"crop_box={crop_box}\\noutput={out.width}x{out.height}\\n"
-    f"fully_transparent_pixels={transparent_pixels}\\n"
-    f"original_file_bytes={src.stat().st_size}\\n"
+    f"source={src}\noriginal={w}x{h}\n"
+    f"foreground_bounds={bbox}\n"
+    f"crop_box={crop_box}\noutput={out.width}x{out.height}\n"
+    f"fully_transparent_pixels={transparent_pixels}\n"
+    f"original_file_bytes={src.stat().st_size}\n"
     "Source repository file was not modified."
 )
 Path("/tmp/ar0161-crop-report.txt").write_text(report, encoding="utf-8")
