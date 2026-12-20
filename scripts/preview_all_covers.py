@@ -12,7 +12,7 @@ import json
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
-from process_book_covers import SUPPORTED, remove_outer_background
+from process_book_covers import SUPPORTED, normalize_cover_filename, remove_outer_background
 
 ROOT = Path("assets/Attachments/COVER")
 MANIFEST = Path("assets/data/catalog_windows_sync.json")
@@ -32,7 +32,7 @@ def referenced_files() -> set[str]:
         if isinstance(path, str) and path.startswith(prefix):
             rel = path[len(prefix):]
             if rel and "/" not in rel:
-                names.add(rel)
+                names.add(normalize_cover_filename(rel))
     return names
 
 
@@ -65,7 +65,7 @@ def main() -> None:
     approved: list[tuple[str, Image.Image, Image.Image]] = []
 
     for path in sources:
-        if path.name not in refs:
+        if normalize_cover_filename(path.name) not in refs:
             rows.append({"filename": path.name, "status": "UNREFERENCED", "width": "", "height": "", "transparent_percent": "", "output": ""})
             continue
         try:
@@ -92,6 +92,11 @@ def main() -> None:
         except Exception as exc:
             rows.append({"filename": path.name, "status": f"REVIEW: {type(exc).__name__}: {exc}", "width": "", "height": "", "transparent_percent": "", "output": ""})
 
+    source_names = {normalize_cover_filename(p.name) for p in sources}
+    missing_referenced = sorted(refs - source_names)
+    for missing_name in missing_referenced:
+        rows.append({"filename": missing_name, "status": "MISSING_SOURCE", "width": "", "height": "", "transparent_percent": "", "output": ""})
+
     csv_path = OUT / "cover-processing-report.csv"
     with csv_path.open("w", newline="", encoding="utf-8-sig") as f:
         writer = csv.DictWriter(f, fieldnames=["filename", "status", "width", "height", "transparent_percent", "output"])
@@ -100,6 +105,7 @@ def main() -> None:
     (OUT / "cover-processing-summary.json").write_text(json.dumps({
         "total_source_images": len(sources),
         "manifest_referenced_images": len(refs),
+        "missing_referenced_images": len(missing_referenced),
         "processed_preview_ok": sum(r["status"] == "PREVIEW_OK" for r in rows),
         "manual_review": sum(str(r["status"]).startswith("REVIEW:") for r in rows),
         "unreferenced": sum(r["status"] == "UNREFERENCED" for r in rows),
@@ -124,7 +130,7 @@ def main() -> None:
             sheet.paste(cb, (x + 4, y + 22))
             cb2 = checkerboard(THUMB)
             cb2.paste(right, (0, 0), right.getchannel("A"))
-            sheet.paste(cb2, (x + 2 * THUMB[0] + 16, y + 22))
+            sheet.paste(cb2, (x + THUMB[0] + 16, y + 22))
             draw.text((x + 4, y + 22 + THUMB[1]), "BEFORE", fill="black", font=font)
             draw.text((x + 2 * THUMB[0] + 16, y + 22 + THUMB[1]), "AFTER", fill="black", font=font)
         sheet.save(SHEETS / f"contact-sheet-{page_start // PER_PAGE + 1:02d}.jpg", quality=88)
