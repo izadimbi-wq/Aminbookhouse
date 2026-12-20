@@ -281,9 +281,17 @@ class WindowsCatalogSyncService {
           'translator': record['translator'],
           'author': record['author'],
           'editor': record['editor'],
-          'edition': record['edition'],
-          'printing_number': record['printingNumber'],
-          'series': record['series'],
+          // Older snapshots may not contain these keys. Preserve values
+          // already on the device until a newer snapshot supplies them.
+          'edition': record.containsKey('edition')
+              ? record['edition']
+              : previous?['edition'],
+          'printing_number': record.containsKey('printingNumber')
+              ? record['printingNumber']
+              : previous?['printing_number'],
+          'series': record.containsKey('series')
+              ? record['series']
+              : previous?['series'],
           'publisher': record['publisher'],
           'publication_place': record['publicationPlace'],
           'publication_year': record['publicationYear'],
