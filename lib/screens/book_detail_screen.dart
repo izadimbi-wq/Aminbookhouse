@@ -804,7 +804,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                 if (book.volumeNumber?.trim().isNotEmpty == true)
                   _linkedRow(
                     context,
-                    label: 'شماره جلد',
+                    label: bibliographicLabel('volumeNumber', code),
                     value: book.volumeNumber!,
                     rtl: rtl,
                   ),
