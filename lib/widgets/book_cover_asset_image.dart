@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../utils/cover_asset_path.dart';
 
 /// Displays a processed transparent cover when available, otherwise the
-/// untouched source image. The placeholder is used only if both fail.
+/// untouched source image. Legacy double-dot paths are normalized first.
 class BookCoverAssetImage extends StatelessWidget {
   const BookCoverAssetImage({
     required this.path,
@@ -20,6 +20,7 @@ class BookCoverAssetImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final sourcePath = normalizedCoverSourcePath(path);
     final processedPath = processedCoverAssetPath(path);
 
     return Image.asset(
@@ -28,16 +29,13 @@ class BookCoverAssetImage extends StatelessWidget {
       height: height,
       fit: fit,
       errorBuilder: (context, error, stackTrace) {
-        if (processedPath != path) {
-          return Image.asset(
-            path,
-            width: width,
-            height: height,
-            fit: fit,
-            errorBuilder: (_, __, ___) => _placeholder(),
-          );
-        }
-        return _placeholder();
+        return Image.asset(
+          sourcePath,
+          width: width,
+          height: height,
+          fit: fit,
+          errorBuilder: (_, __, ___) => _placeholder(),
+        );
       },
     );
   }

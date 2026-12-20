@@ -125,7 +125,7 @@ def process_folder(
             if processed is None:
                 print(f"REVIEW {path.name}: {status}")
                 continue
-            destination = output / f"{path.stem}__{path.suffix.lower().lstrip('.')}.png"
+            destination = output / f"{path.stem.upper()}__{path.suffix.lower().lstrip('.')}.png"
             processed.save(destination, format="PNG", optimize=True)
             # Verify that the generated PNG really contains transparency.
             with Image.open(destination) as check:
