@@ -37,6 +37,12 @@ def main() -> None:
         normalized = normalize_cover_filename(relative)
         referenced.setdefault(normalized, []).append(record)
 
+    source_by_normalized = {
+        normalize_cover_filename(path.name): path
+        for path in ROOT.iterdir()
+        if path.is_file() and path.suffix.lower() in SUPPORTED
+    }
+
     rows = []
     processed = 0
     already_transparent = 0
@@ -47,8 +53,8 @@ def main() -> None:
     with tempfile.TemporaryDirectory(prefix="aminbookhouse-covers-") as temp:
         temp_root = Path(temp)
         for source_name in sorted(referenced):
-            source = ROOT / source_name
-            if not source.is_file() or source.suffix.lower() not in SUPPORTED:
+            source = source_by_normalized.get(source_name)
+            if source is None or not source.is_file():
                 missing += 1
                 rows.append({"source": source_name, "status": "MISSING"})
                 print(f"MISSING {source_name}")
