@@ -1,0 +1,42 @@
+name: Cover Batch Transparency Preview
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/cover-batch-preview.yml'
+      - 'scripts/preview_all_covers.py'
+      - 'scripts/process_book_covers.py'
+      - 'assets/data/catalog_windows_sync.json'
+      - 'assets/Attachments/COVER/**'
+  push:
+    branches:
+      - fix/ar0161-trim-white-margins
+    paths:
+      - '.github/workflows/cover-batch-preview.yml'
+      - 'scripts/preview_all_covers.py'
+permissions:
+  contents: read
+jobs:
+  preview-all-covers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install image dependencies
+        run: python -m pip install --disable-pip-version-check Pillow numpy
+      - name: Run read-only batch preview
+        run: |
+          cd scripts
+          python -m unittest test_process_book_covers.py -v
+          cd ..
+          python scripts/preview_all_covers.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Aminbookhouse-cover-batch-preview
+          path: cover-batch-preview/
+          if-no-files-found: error
+          retention-days: 14
