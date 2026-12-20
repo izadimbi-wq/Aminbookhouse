@@ -12,6 +12,8 @@ import csv
 import json
 import shutil
 import tempfile
+
+import numpy as np
 from pathlib import Path
 
 from PIL import Image, ImageSequence
@@ -129,7 +131,7 @@ def main() -> None:
                     if check.mode != "RGBA" or alpha_min >= 255 or alpha_max == 0:
                         raise ValueError("transparent PNG validation failed")
                     transparent_percent = round(
-                        100 * sum(value == 0 for value in alpha.getdata()) / (alpha.width * alpha.height), 2
+                        100 * np.count_nonzero(np.asarray(alpha) == 0) / (alpha.width * alpha.height), 2
                     )
                 staged.append((staged_path, target_path, source_path.name))
                 rows.append({
