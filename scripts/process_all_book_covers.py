@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Safely remove outer backgrounds from every catalog-referenced book cover.
+"""Safely process every cover image stored directly in the main COVER folder.
 
-Transparent PNG sources are kept as-is. Other sources are processed into PNG
-files in the main COVER directory. Catalog paths are updated only after a
-transparent output has been verified. Uncertain images remain untouched.
+Existing transparent PNGs are preserved. Opaque PNGs are processed in place;
+JPEG/JPG/WebP/GIF files are converted to transparent PNGs beside the originals.
+Catalog paths are changed only after a transparent image has been verified.
+Uncertain and missing files are reported without destructive changes.
 """
 from __future__ import annotations
 
 import csv
 import json
-import re
 import tempfile
 from pathlib import Path
 
@@ -32,101 +32,100 @@ def main() -> None:
         if not isinstance(value, str) or not value.startswith(PREFIX):
             continue
         relative = value[len(PREFIX):]
-        if not relative or "/" in relative:
-            continue
-        normalized = normalize_cover_filename(relative)
-        referenced.setdefault(normalized, []).append(record)
+        if relative and "/" not in relative:
+            referenced.setdefault(normalize_cover_filename(relative), []).append(record)
 
-    source_by_normalized = {
-        normalize_cover_filename(path.name): path
-        for path in ROOT.iterdir()
+    sources = sorted(
+        path for path in ROOT.iterdir()
         if path.is_file() and path.suffix.lower() in SUPPORTED
-    }
+    )
+    source_by_normalized = {normalize_cover_filename(path.name): path for path in sources}
+    missing_refs = sorted(set(referenced) - set(source_by_normalized))
 
     rows = []
     processed = 0
     already_transparent = 0
     review = 0
-    missing = 0
-    output_names: dict[str, str] = {}
+    updated_records = 0
+    destinations: dict[str, str] = {}
 
     with tempfile.TemporaryDirectory(prefix="aminbookhouse-covers-") as temp:
         temp_root = Path(temp)
-        for source_name in sorted(referenced):
-            source = source_by_normalized.get(source_name)
-            if source is None or not source.is_file():
-                missing += 1
-                rows.append({"source": source_name, "status": "MISSING"})
-                print(f"MISSING {source_name}")
-                continue
-
-            stem = source.stem.upper()
-            destination = source if source.suffix.lower() == ".png" else ROOT / f"{stem}.png"
-            key = destination.name.casefold()
-            prior = output_names.get(key)
-            if prior is not None and prior != source_name:
-                review += 1
-                rows.append({"source": source_name, "status": f"REVIEW: output-name collision with {prior}"})
-                print(f"REVIEW {source_name}: output-name collision with {prior}")
-                continue
-            output_names[key] = source_name
-
+        for index, source in enumerate(sources):
+            normalized_name = normalize_cover_filename(source.name)
+            matching_records = referenced.get(normalized_name, [])
             try:
                 with Image.open(source) as opened:
                     frame = next(ImageSequence.Iterator(opened)).convert("RGBA")
                 alpha_min, alpha_max = frame.getchannel("A").getextrema()
+
                 if source.suffix.lower() == ".png" and alpha_min < 255 and alpha_max > 0:
-                    already_transparent += 1
-                    status = "ALREADY_TRANSPARENT"
                     output_path = source
+                    status = "ALREADY_TRANSPARENT"
+                    already_transparent += 1
                 else:
                     result, message = remove_outer_background(frame)
                     if result is None:
                         review += 1
-                        rows.append({"source": source_name, "status": f"REVIEW: {message}"})
-                        print(f"REVIEW {source_name}: {message}")
+                        rows.append({"source": source.name, "status": f"REVIEW: {message}"})
+                        print(f"REVIEW {source.name}: {message}")
                         continue
 
-                    staged = temp_root / destination.name
+                    if source.suffix.lower() == ".png":
+                        output_path = source
+                    else:
+                        preferred = ROOT / f"{source.stem.upper()}.png"
+                        if preferred.exists():
+                            preferred = ROOT / f"{source.stem.upper()}__{source.suffix.lower().lstrip('.')}.png"
+                        output_path = preferred
+
+                    key = output_path.name.casefold()
+                    previous = destinations.get(key)
+                    if previous is not None and previous != source.name:
+                        review += 1
+                        rows.append({"source": source.name, "status": f"REVIEW: output-name collision with {previous}"})
+                        print(f"REVIEW {source.name}: output-name collision with {previous}")
+                        continue
+                    destinations[key] = source.name
+
+                    staged = temp_root / f"{index:05d}.png"
                     result.save(staged, format="PNG", optimize=True)
                     with Image.open(staged) as check:
-                        check_rgba = check.convert("RGBA")
-                        amin, amax = check_rgba.getchannel("A").getextrema()
+                        checked = check.convert("RGBA")
+                        amin, amax = checked.getchannel("A").getextrema()
                         if amin >= 255 or amax == 0:
                             raise ValueError("verified output does not contain usable transparency")
-                    if source.suffix.lower() == ".png":
-                        staged.replace(source)
-                    else:
-                        staged.replace(destination)
+                    staged.replace(output_path)
                     processed += 1
                     status = "PROCESSED"
-                    output_path = destination
 
-                for record in referenced[source_name]:
-                    record["coverImagePath"] = f"{PREFIX}{output_path.name}"
-                rows.append({"source": source_name, "output": output_path.name, "status": status})
-                print(f"{status} {source_name} -> {output_path.name}")
+                if matching_records:
+                    for record in matching_records:
+                        record["coverImagePath"] = f"{PREFIX}{output_path.name}"
+                        updated_records += 1
+                rows.append({"source": source.name, "output": output_path.name, "status": status})
+                print(f"{status} {source.name} -> {output_path.name}")
             except Exception as exc:
                 review += 1
-                rows.append({"source": source_name, "status": f"REVIEW: {type(exc).__name__}: {exc}"})
-                print(f"REVIEW {source_name}: {type(exc).__name__}: {exc}")
+                rows.append({"source": source.name, "status": f"REVIEW: {type(exc).__name__}: {exc}"})
+                print(f"REVIEW {source.name}: {type(exc).__name__}: {exc}")
 
     MANIFEST.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     REPORT.mkdir(parents=True, exist_ok=True)
-    fields = ["source", "output", "status"]
     with (REPORT / "cover-processing-report.csv").open("w", newline="", encoding="utf-8-sig") as handle:
-        writer = csv.DictWriter(handle, fieldnames=fields, extrasaction="ignore")
+        writer = csv.DictWriter(handle, fieldnames=["source", "output", "status"], extrasaction="ignore")
         writer.writeheader()
         writer.writerows(rows)
 
     summary = {
         "catalog_cover_references": sum(len(v) for v in referenced.values()),
-        "unique_source_files": len(referenced),
+        "cover_files_found_and_checked": len(sources),
         "processed_to_transparent_png": processed,
         "already_transparent_kept": already_transparent,
         "manual_review_unchanged": review,
-        "missing_source_files": missing,
-        "catalog_paths_updated_for_verified_outputs": processed + already_transparent,
+        "catalog_references_without_source_file": len(missing_refs),
+        "missing_reference_examples": missing_refs[:25],
+        "catalog_records_updated_to_verified_png": updated_records,
         "outputs_in_main_cover_folder": True,
     }
     (REPORT / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
