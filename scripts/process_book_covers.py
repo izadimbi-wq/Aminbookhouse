@@ -67,10 +67,10 @@ def remove_outer_background(image: Image.Image) -> tuple[Image.Image | None, str
     # Pad the image with a one-pixel connected border, then flood from one
     # outside seed. This finds every background-like component connected to
     # any image edge in one pass, while preserving enclosed white areas.
-    padded = np.pad(background_like, 1, mode="constant", constant_values=255)
+    padded = np.pad(background_like, 2, mode="constant", constant_values=255)
     exterior = Image.fromarray(padded, mode="L").copy()
-    ImageDraw.floodfill(exterior, (0, 0), 128, thresh=0)
-    exterior_mask = np.asarray(exterior, dtype=np.uint8)[1:-1, 1:-1] == 128
+    ImageDraw.floodfill(exterior, (1, 1), 128, thresh=0)
+    exterior_mask = np.asarray(exterior, dtype=np.uint8)[2:-2, 2:-2] == 128
     if not np.any(exterior_mask):
         return None, "no connected outer background was detected"
 
