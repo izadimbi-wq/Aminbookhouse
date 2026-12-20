@@ -7,12 +7,6 @@ on:
     paths:
       - .github/workflows/ar0161-cover-preview.yml
       - scripts/preview_ar0161_crop.py
-  push:
-    branches:
-      - fix/ar0161-trim-white-margins
-    paths:
-      - .github/workflows/ar0161-cover-preview.yml
-      - scripts/preview_ar0161_crop.py
 permissions:
   contents: read
 jobs:
