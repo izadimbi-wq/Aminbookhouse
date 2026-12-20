@@ -20,6 +20,8 @@ from PIL import Image, ImageSequence
 
 from process_book_covers import SUPPORTED, normalize_cover_filename, remove_outer_background
 
+# Uses the optimized, padded edge-connected flood-fill implementation.
+
 PREFIX = "assets/Attachments/COVER/"
 
 
