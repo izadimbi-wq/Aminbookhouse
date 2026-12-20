@@ -39,6 +39,7 @@ flutter:
     - assets/data/catalog_seed.json
     - assets/data/catalog_additions.json
     - assets/data/catalog_windows_sync.json
+    - assets/data/subject_index.json
     - assets/brand/
     - assets/fonts/
    
