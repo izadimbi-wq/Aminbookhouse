@@ -308,9 +308,8 @@ String processedCoverAssetPath(String originalPath) {
 
   final stem = fileName.substring(0, dot);
   final extension = fileName.substring(dot + 1).toLowerCase();
-  // Batch-processed transparent covers are stored directly in the main folder.
-  // Keep PNG assets on their canonical main-folder path; only legacy JPEG/WebP/GIF files
-  // may use a generated derivative under processed/.
+  // Transparent and palette-optimized PNG covers stay in the main folder.
+  // Only legacy JPEG/WebP/GIF paths may use a generated derivative under processed/.
   if (extension == 'png') return normalizedPath;
   return '${sourceRoot}processed/${stem.toUpperCase()}__${extension}.png';
 }
