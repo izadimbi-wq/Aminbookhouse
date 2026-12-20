@@ -20,6 +20,7 @@ ROOT = Path("assets/Attachments/COVER")
 REPORT = Path("cover-optimization-applied-report")
 MAX_DIMENSION = 1000
 COLORS = 128
+# Re-run after the batch transparency pass so new main-folder PNGs are optimized too.
 MIN_BYTES = 100 * 1024
 
 
