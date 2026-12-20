@@ -58,6 +58,7 @@ jobs:
       - name: Analyze Flutter project
         run: flutter analyze --no-fatal-infos
 
+      # Package the batch-processed transparent PNG covers committed in the main COVER folder.
       - name: Build release APK
         run: flutter build apk --release
 
