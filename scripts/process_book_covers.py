@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from pathlib import Path
 
 import numpy as np
@@ -18,6 +19,16 @@ SUPPORTED = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
 BACKGROUND_LIMIT = 34.0
 FULL_TRANSPARENCY_LIMIT = 7.0
 MIN_EDGE_MATCH = 0.18
+
+
+def normalize_cover_filename(value: str) -> str:
+    """Normalize legacy duplicate-dot BookID paths like the Flutter resolver."""
+    name = Path(value).name
+    name = re.sub(r"\.\.(?=[^.]+$)", ".", name)
+    match = re.fullmatch(r"([A-Za-z]{2,8}\d{4})(\.[^.]+)", name)
+    if match:
+        name = f"{match.group(1).upper()}{match.group(2).lower()}"
+    return name
 
 
 def _border_pixels(rgb: np.ndarray) -> np.ndarray:
@@ -107,7 +118,7 @@ def process_folder(
     succeeded = 0
     if referenced_names is not None:
         available_names = {
-            path.name for path in source.iterdir()
+            normalize_cover_filename(path.name) for path in source.iterdir()
             if path.is_file() and path.suffix.lower() in SUPPORTED
         }
         for missing_name in sorted(referenced_names - available_names):
@@ -116,7 +127,7 @@ def process_folder(
     for path in sorted(source.iterdir()):
         if not path.is_file() or path.suffix.lower() not in SUPPORTED:
             continue
-        if referenced_names is not None and path.name not in referenced_names:
+        if referenced_names is not None and normalize_cover_filename(path.name) not in referenced_names:
             continue
         try:
             with Image.open(path) as opened:
@@ -161,7 +172,7 @@ def main() -> None:
                 continue
             relative = cover_path[len(prefix):]
             if relative and "/" not in relative:
-                referenced_names.add(relative)
+                referenced_names.add(normalize_cover_filename(relative))
         print(f"Manifest references {len(referenced_names)} cover file(s).")
 
     process_folder(args.input, args.output, referenced_names)
