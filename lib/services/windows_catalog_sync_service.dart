@@ -209,6 +209,10 @@ class WindowsCatalogSyncService {
           'id',
           'catalog_id',
           'work_id',
+          'edition',
+          'printing_number',
+          'series',
+          'volume_number',
           'summary_text',
           'pdf_asset_path',
           'pdf_remote_id',
@@ -273,6 +277,13 @@ class WindowsCatalogSyncService {
           [localWorkId, record['persianTitle']],
         );
 
+        final clearFields = (record['clearFields'] ?? '')
+            .toString()
+            .split(',')
+            .map((field) => field.trim())
+            .where((field) => field.isNotEmpty)
+            .toSet();
+
         final values = <String, Object?>{
           'id': internalId,
           'catalog_id': catalogId,
@@ -284,18 +295,18 @@ class WindowsCatalogSyncService {
           'editor': record['editor'],
           // Older snapshots may not contain these keys. Preserve values
           // already on the device until a newer snapshot supplies them.
-          'edition': record.containsKey('edition')
-              ? record['edition']
-              : previous?['edition'],
-          'printing_number': record.containsKey('printingNumber')
-              ? record['printingNumber']
-              : previous?['printing_number'],
-          'series': record.containsKey('series')
-              ? record['series']
-              : previous?['series'],
-          'volume_number': record.containsKey('volumeNumber')
-              ? record['volumeNumber']
-              : previous?['volume_number'],
+          'edition': clearFields.contains('edition')
+              ? null
+              : _preserveLocalValue(record['edition'], previous?['edition']),
+          'printing_number': clearFields.contains('printingNumber')
+              ? null
+              : _preserveLocalValue(record['printingNumber'], previous?['printing_number']),
+          'series': clearFields.contains('series')
+              ? null
+              : _preserveLocalValue(record['series'], previous?['series']),
+          'volume_number': clearFields.contains('volumeNumber')
+              ? null
+              : _preserveLocalValue(record['volumeNumber'], previous?['volume_number']),
           'publisher': record['publisher'],
           'publication_place': record['publicationPlace'],
           'publication_year': record['publicationYear'],
