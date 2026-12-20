@@ -65,16 +65,14 @@ def main() -> None:
     approved: list[tuple[str, Image.Image, Image.Image]] = []
 
     for path in sources:
-        if normalize_cover_filename(path.name) not in refs:
-            rows.append({"filename": path.name, "status": "UNREFERENCED", "width": "", "height": "", "transparent_percent": "", "output": ""})
-            continue
+        catalog_status = "REFERENCED" if normalize_cover_filename(path.name) in refs else "UNREFERENCED"
         try:
             with Image.open(path) as opened:
                 original = opened.convert("RGBA")
                 width, height = original.size
                 processed, status = remove_outer_background(original)
             if processed is None:
-                rows.append({"filename": path.name, "status": f"REVIEW: {status}", "width": width, "height": height, "transparent_percent": 0, "output": ""})
+                rows.append({"filename": path.name, "status": f"REVIEW: {status}", "catalog_status": catalog_status, "width": width, "height": height, "transparent_percent": 0, "output": ""})
                 continue
             destination = DERIVATIVES / f"{path.stem.upper()}__{path.suffix.lower().lstrip('.')}.png"
             processed.save(destination, format="PNG", optimize=True)
@@ -82,24 +80,24 @@ def main() -> None:
                 alpha = check.getchannel("A")
                 if check.mode != "RGBA" or alpha.getextrema()[0] == 255:
                     destination.unlink(missing_ok=True)
-                    rows.append({"filename": path.name, "status": "REVIEW: no transparent pixels", "width": width, "height": height, "transparent_percent": 0, "output": ""})
+                    rows.append({"filename": path.name, "status": "REVIEW: no transparent pixels", "catalog_status": catalog_status, "width": width, "height": height, "transparent_percent": 0, "output": ""})
                     continue
                 transparent = sum(1 for a in alpha.getdata() if a == 0)
                 total = alpha.width * alpha.height
             percent = round(100 * transparent / total, 2)
-            rows.append({"filename": path.name, "status": "PREVIEW_OK", "width": width, "height": height, "transparent_percent": percent, "output": destination.name})
+            rows.append({"filename": path.name, "status": "PREVIEW_OK", "catalog_status": catalog_status, "width": width, "height": height, "transparent_percent": percent, "output": destination.name})
             approved.append((path.name, original.copy(), processed.copy()))
         except Exception as exc:
-            rows.append({"filename": path.name, "status": f"REVIEW: {type(exc).__name__}: {exc}", "width": "", "height": "", "transparent_percent": "", "output": ""})
+            rows.append({"filename": path.name, "status": f"REVIEW: {type(exc).__name__}: {exc}", "catalog_status": catalog_status, "width": "", "height": "", "transparent_percent": "", "output": ""})
 
     source_names = {normalize_cover_filename(p.name) for p in sources}
     missing_referenced = sorted(refs - source_names)
     for missing_name in missing_referenced:
-        rows.append({"filename": missing_name, "status": "MISSING_SOURCE", "width": "", "height": "", "transparent_percent": "", "output": ""})
+        rows.append({"filename": missing_name, "status": "MISSING_SOURCE", "catalog_status": "REFERENCED", "width": "", "height": "", "transparent_percent": "", "output": ""})
 
     csv_path = OUT / "cover-processing-report.csv"
     with csv_path.open("w", newline="", encoding="utf-8-sig") as f:
-        writer = csv.DictWriter(f, fieldnames=["filename", "status", "width", "height", "transparent_percent", "output"])
+        writer = csv.DictWriter(f, fieldnames=["filename", "status", "catalog_status", "width", "height", "transparent_percent", "output"])
         writer.writeheader()
         writer.writerows(rows)
     (OUT / "cover-processing-summary.json").write_text(json.dumps({
@@ -107,8 +105,10 @@ def main() -> None:
         "manifest_referenced_images": len(refs),
         "missing_referenced_images": len(missing_referenced),
         "processed_preview_ok": sum(r["status"] == "PREVIEW_OK" for r in rows),
+        "referenced_processed": sum(r["status"] == "PREVIEW_OK" and r["catalog_status"] == "REFERENCED" for r in rows),
+        "unreferenced_processed": sum(r["status"] == "PREVIEW_OK" and r["catalog_status"] == "UNREFERENCED" for r in rows),
         "manual_review": sum(str(r["status"]).startswith("REVIEW:") for r in rows),
-        "unreferenced": sum(r["status"] == "UNREFERENCED" for r in rows),
+        "unreferenced_source_images": sum(r.get("catalog_status") == "UNREFERENCED" for r in rows),
         "originals_modified": False,
         "processor": "scripts/process_book_covers.py (same as Android release)",
     }, ensure_ascii=False, indent=2), encoding="utf-8")
