@@ -175,6 +175,7 @@ def main() -> None:
                 referenced_names.add(normalize_cover_filename(relative))
         print(f"Manifest references {len(referenced_names)} cover file(s).")
 
+    print("Release validation: AR0161 is a required sample derivative.")
     process_folder(args.input, args.output, referenced_names)
 
 
