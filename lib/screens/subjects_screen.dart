@@ -1,7 +1,9 @@
 
-import 'package:flutter/material.dart';
+import 'dart:convert';
 
-import '../data/catalog_database.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
 import '../models/book.dart';
 import '../services/subject_index.dart';
 import '../l10n/bibliographic_labels.dart';
@@ -16,10 +18,14 @@ class SubjectsScreen extends StatefulWidget {
 }
 
 class _SubjectsScreenState extends State<SubjectsScreen> {
-  // Load and classify the catalog once. Reuse the completed index for
-  // selection changes and in-page searches instead of reclassifying all books.
+  // The index is generated from the Windows catalog snapshot during the
+  // Android build. Opening this screen only reads the packaged JSON asset.
   late final Future<SubjectIndex> _subjectIndexFuture =
-      CatalogDatabase.instance.getBooks().then(classifyBooks);
+      rootBundle.loadString('assets/data/subject_index.json').then(
+            (source) => SubjectIndex.fromJson(
+              jsonDecode(source) as Map<String, dynamic>,
+            ),
+          );
 
   final TextEditingController _searchController =
       TextEditingController();
