@@ -1,5 +1,6 @@
 name: Cover Batch Transparency Preview
 on:
+  workflow_dispatch:
   pull_request:
     branches:
       - main
@@ -11,6 +12,7 @@ on:
       - 'assets/Attachments/COVER/**'
   push:
     branches:
+      - main
       - fix/ar0161-trim-white-margins
     paths:
       - '.github/workflows/cover-batch-preview.yml'
