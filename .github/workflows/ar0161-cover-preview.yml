@@ -1,0 +1,31 @@
+name: AR0161 Cover Crop Preview
+on:
+  push:
+    branches:
+      - fix/ar0161-trim-white-margins
+    paths:
+      - .github/workflows/ar0161-cover-preview.yml
+      - scripts/preview_ar0161_crop.py
+permissions:
+  contents: read
+  actions: write
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pillow
+      - name: Create conservative crop preview
+        run: python scripts/preview_ar0161_crop.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AR0161-crop-preview
+          path: |
+            /tmp/ar0161-before.jpg
+            /tmp/ar0161-after.jpg
+            /tmp/ar0161-crop-report.txt
+          if-no-files-found: error
+          retention-days: 7
