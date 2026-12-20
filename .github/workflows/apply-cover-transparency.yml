@@ -1,0 +1,67 @@
+name: Apply Transparent Covers to Main Assets
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'scripts/apply_all_covers.py'
+      - '.github/workflows/apply-cover-transparency.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: aminbookhouse-apply-cover-transparency
+  cancel-in-progress: false
+
+jobs:
+  apply-transparent-covers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install image dependencies
+        run: python -m pip install --disable-pip-version-check Pillow numpy
+
+      - name: Test cover processor
+        run: python -m unittest discover -s scripts -p 'test_process_book_covers.py' -v
+
+      - name: Process all catalog-referenced covers in the main folder
+        run: |
+          python scripts/apply_all_covers.py \
+            --input assets/Attachments/COVER \
+            --manifest assets/data/catalog_windows_sync.json \
+            --report-dir cover-batch-applied-report
+
+      - name: Upload batch processing report
+        uses: actions/upload-artifact@v4
+        with:
+          name: Aminbookhouse-cover-processing-report
+          path: cover-batch-applied-report/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Commit processed main-folder covers and catalog paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/Attachments/COVER/*.png assets/data/catalog_windows_sync.json
+          if git diff --cached --quiet; then
+            echo "No new cover changes to commit."
+          else
+            git commit -m "Apply transparent backgrounds to catalog covers"
+            git push origin HEAD:main
+          fi
