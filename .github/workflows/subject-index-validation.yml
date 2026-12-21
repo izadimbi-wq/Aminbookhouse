@@ -1,0 +1,77 @@
+name: Prebuilt Subject Index Validation
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'assets/data/catalog_windows_sync.json'
+      - 'lib/services/subject_index.dart'
+      - 'lib/screens/subjects_screen.dart'
+      - 'lib/data/catalog_database.dart'
+      - 'scripts/generate_subject_index.dart'
+      - 'test/generate_subject_index_test.dart'
+      - 'test/check_subject_index_reproducibility_test.dart'
+      - 'pubspec.yaml'
+      - '.github/workflows/subject-index-validation.yml'
+  push:
+    branches:
+      - 'perf/prebuilt-subject-index-20261220'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: subject-index-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Generate, verify, test and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate Android platform files
+        run: flutter create --platforms=android --project-name aminbookhouse .
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Generate prebuilt subject index from Windows snapshot
+        run: flutter test test/generate_subject_index_test.dart
+
+      - name: Verify generated index is reproducible
+        run: flutter test test/check_subject_index_reproducibility_test.dart
+
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos
+
+      - name: Run tests
+        run: flutter test
+
+      - name: Build offline release APK
+        run: flutter build apk --release
+
+      - name: Upload test APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Aminbookhouse-subject-index-test-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 7

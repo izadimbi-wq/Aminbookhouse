@@ -1,5 +1,6 @@
 
 import '../models/book.dart';
+import 'pdf_source.dart';
 
 class SubjectCategory {
   const SubjectCategory({
@@ -50,6 +51,96 @@ class SubjectIndex {
   final List<SubjectCategory> categories;
   final Map<String, Map<SubjectDefinition, List<Book>>>
       subjectsByCategory;
+
+  factory SubjectIndex.fromJson(Map<String, dynamic> json) {
+    final categories = (json['categories'] as List<dynamic>)
+        .map((item) {
+          final row = Map<String, dynamic>.from(item as Map);
+          return SubjectCategory(
+            id: row['id'] as String,
+            title: row['title'] as String,
+            description: row['description'] as String? ?? '',
+            parentId: row['parentId'] as String?,
+          );
+        }).toList(growable: false);
+
+    final rawBooks = Map<String, dynamic>.from(json['books'] as Map);
+    final booksById = <String, Book>{
+      for (final entry in rawBooks.entries)
+        entry.key: _bookFromJson(
+          Map<String, dynamic>.from(entry.value as Map),
+        ),
+    };
+
+    final grouped = <String, Map<SubjectDefinition, List<Book>>>{};
+    final rawGroups = Map<String, dynamic>.from(
+      json['subjectsByCategory'] as Map,
+    );
+    for (final groupEntry in rawGroups.entries) {
+      final subjects = <SubjectDefinition, List<Book>>{};
+      for (final rawSubject in groupEntry.value as List<dynamic>) {
+        final row = Map<String, dynamic>.from(rawSubject as Map);
+        final subject = SubjectDefinition(
+          id: row['id'] as String,
+          categoryId: row['categoryId'] as String,
+          categoryTitle: row['categoryTitle'] as String,
+          title: row['title'] as String,
+          tags: (row['tags'] as List<dynamic>).cast<String>(),
+          keywords: (row['keywords'] as List<dynamic>).cast<String>(),
+        );
+        final books = (row['bookIds'] as List<dynamic>)
+            .map((id) {
+              final book = booksById[id as String];
+              if (book == null) {
+                throw FormatException('Subject index references unknown book: $id');
+              }
+              return book;
+            }).toList(growable: false);
+        subjects[subject] = List<Book>.unmodifiable(books);
+      }
+      grouped[groupEntry.key] = Map.unmodifiable(subjects);
+    }
+    return SubjectIndex(
+      categories: List.unmodifiable(categories),
+      subjectsByCategory: Map.unmodifiable(grouped),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final books = <String, Book>{};
+    for (final group in subjectsByCategory.values) {
+      for (final related in group.values) {
+        for (final book in related) {
+          books.putIfAbsent(book.id, () => book);
+        }
+      }
+    }
+
+    return {
+      'schemaVersion': 1,
+      'categories': categories.map((item) => {
+            'id': item.id,
+            'title': item.title,
+            'description': item.description,
+            'parentId': item.parentId,
+          }).toList(growable: false),
+      'books': {
+        for (final entry in books.entries) entry.key: _bookToJson(entry.value),
+      },
+      'subjectsByCategory': {
+        for (final group in subjectsByCategory.entries)
+          group.key: group.value.entries.map((entry) => {
+                'id': entry.key.id,
+                'categoryId': entry.key.categoryId,
+                'categoryTitle': entry.key.categoryTitle,
+                'title': entry.key.title,
+                'tags': entry.key.tags,
+                'keywords': entry.key.keywords,
+                'bookIds': entry.value.map((book) => book.id).toList(growable: false),
+              }).toList(growable: false),
+      },
+    };
+  }
 
   List<SubjectDefinition> get allSubjects =>
       subjectsByCategory.values.expand((group) => group.keys).toList();
@@ -320,6 +411,16 @@ String _normalize(String value) => value
     .replaceAll(RegExp(r'\s+'), ' ')
     .toLowerCase();
 
+// Normalize category aliases once, not for every book during indexing.
+final List<_CategoryRule> _normalizedRules = List<_CategoryRule>.unmodifiable(
+  _rules.map(
+    (rule) => _CategoryRule(
+      rule.id,
+      List<String>.unmodifiable(rule.aliases.map(_normalize)),
+    ),
+  ),
+);
+
 String _clean(String value) =>
     value.replaceAll(RegExp(r'^#+'), '').trim();
 
@@ -368,9 +469,8 @@ String? _categoryForSubject(String subject) {
   String? bestId;
   var bestLength = 0;
 
-  for (final rule in _rules) {
-    for (final alias in rule.aliases) {
-      final phrase = _normalize(alias);
+  for (final rule in _normalizedRules) {
+    for (final phrase in rule.aliases) {
       if (phrase.isEmpty) continue;
 
       final matches = normalized == phrase ||
@@ -556,5 +656,73 @@ SubjectIndex classifyBooks(List<Book> books) {
   return SubjectIndex(
     categories: List<SubjectCategory>.unmodifiable(categories),
     subjectsByCategory: ordered,
+  );
+}
+
+
+Map<String, dynamic> _bookToJson(Book book) {
+  final pdf = book.pdfSource;
+  return {
+    'id': book.id,
+    'catalogId': book.catalogId,
+    'title': book.title,
+    'originalTitle': book.originalTitle,
+    'persianTitle': book.persianTitle,
+    'language': book.language,
+    'languageCode': book.languageCode,
+    'translator': book.translator,
+    'author': book.author,
+    'editor': book.editor,
+    'publisher': book.publisher,
+    'isbn': book.isbn,
+    'publicationPlace': book.publicationPlace,
+    'publicationYear': book.publicationYear,
+    'pageCount': book.pageCount,
+    'sourcePage': book.sourcePage,
+    'pdfAssetPath': pdf is AssetPdfSource ? pdf.assetPath : null,
+    'pdfRemoteId': pdf is RemotePdfSource ? pdf.resourceId : null,
+    'audiobookAssetPath': book.audiobookAssetPath,
+    'coverImagePath': book.coverImagePath,
+    'summaryText': book.summaryText,
+    'subjects': book.subjects,
+    'hashtags': book.hashtags,
+    'subjectCategories': book.subjectCategories,
+    'status': book.status,
+  };
+}
+
+Book _bookFromJson(Map<String, dynamic> row) {
+  final assetPath = row['pdfAssetPath'] as String?;
+  final remoteId = row['pdfRemoteId'] as String?;
+  int? asInt(dynamic value) => value is num ? value.toInt() : null;
+  return Book(
+    id: row['id'] as String,
+    catalogId: row['catalogId'] as String?,
+    title: row['title'] as String,
+    originalTitle: row['originalTitle'] as String?,
+    persianTitle: row['persianTitle'] as String?,
+    language: row['language'] as String?,
+    languageCode: row['languageCode'] as String?,
+    translator: row['translator'] as String?,
+    author: row['author'] as String?,
+    editor: row['editor'] as String?,
+    publisher: row['publisher'] as String?,
+    isbn: row['isbn'] as String?,
+    publicationPlace: row['publicationPlace'] as String?,
+    publicationYear: asInt(row['publicationYear']),
+    pageCount: asInt(row['pageCount']),
+    sourcePage: asInt(row['sourcePage']),
+    pdfSource: assetPath != null
+        ? AssetPdfSource(assetPath)
+        : remoteId != null
+            ? RemotePdfSource(remoteId)
+            : null,
+    audiobookAssetPath: row['audiobookAssetPath'] as String?,
+    coverImagePath: row['coverImagePath'] as String?,
+    summaryText: row['summaryText'] as String?,
+    subjects: row['subjects'] as String?,
+    hashtags: row['hashtags'] as String?,
+    subjectCategories: row['subjectCategories'] as String?,
+    status: row['status'] as String?,
   );
 }
