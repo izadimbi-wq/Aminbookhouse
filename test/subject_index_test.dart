@@ -364,4 +364,32 @@ void main() {
   });
 
 
+
+  test('keeps new Excel categories even when no subject is assigned', () {
+    const book = Book(
+      id: 'test-empty-custom-category',
+      title: 'A Book',
+      subjects: '',
+      subjectCategories: 'دسته تازه',
+    );
+
+    final index = classifyBooks(const [book]);
+    const categoryId = 'custom:دسته تازه';
+
+    expect(
+      index.categories.any(
+        (category) =>
+            category.id == categoryId && category.title == 'دسته تازه',
+      ),
+      isTrue,
+    );
+    expect(index.subjectsByCategory.containsKey(categoryId), isFalse);
+
+    final restored = SubjectIndex.fromJson(index.toJson());
+    expect(
+      restored.categories.any((category) => category.id == categoryId),
+      isTrue,
+    );
+  });
+
 }
