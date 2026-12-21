@@ -24,11 +24,16 @@ class AdminGitHubService {
     if (!value.startsWith('github_pat_')) {
       throw const FormatException('توکن باید از نوع Fine-grained باشد.');
     }
+    final previous = await _storage.read(key: _tokenKey);
     await _storage.write(key: _tokenKey, value: value);
     try {
       await verifyRepositoryAccess();
     } catch (_) {
-      await _storage.delete(key: _tokenKey);
+      if (previous == null || previous.isEmpty) {
+        await _storage.delete(key: _tokenKey);
+      } else {
+        await _storage.write(key: _tokenKey, value: previous);
+      }
       rethrow;
     }
   }
