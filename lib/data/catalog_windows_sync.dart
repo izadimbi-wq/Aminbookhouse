@@ -213,7 +213,8 @@ class CatalogWindowsSync {
           'author': row['author'],
           'editor': row['editor'],
           'publisher': row['publisher'],
-          'isbn': row.containsKey('isbn') ? row['isbn'] : old?['isbn'],
+          // Empty snapshot values must not erase an ISBN entered on-device.
+          'isbn': preserved(row, old, 'isbn', 'isbn'),
           'publication_place': row['publicationPlace'],
           'publication_year': row['publicationYear'],
           'page_count': row['pageCount'],
@@ -236,9 +237,8 @@ class CatalogWindowsSync {
           ),
           'subjects': row['subjects'],
           'hashtags': row['hashtags'],
-          // If the snapshot contains status, it is authoritative (including null).
-          // Older snapshots without the key preserve the current local value.
-          'status': row.containsKey('status') ? row['status'] : old?['status'],
+          // Empty snapshot values preserve the existing status; new records default active.
+          'status': preserved(row, old, 'status', 'status') ?? 'active',
           'subject_categories': preserved(
             row,
             old,
