@@ -25,7 +25,7 @@ class _AdminMobileScreenState extends State<AdminMobileScreen> {
       final db = await CatalogDatabase.instance.database;
       final q = _search.text.trim();
       final rows = await db.rawQuery(
-        'SELECT catalog_id, title, author, translator FROM editions WHERE ? = ? OR catalog_id LIKE ? OR title LIKE ? OR author LIKE ? ORDER BY catalog_id LIMIT 500',
+        'SELECT catalog_id, title, author, translator, editor, subjects, subject_categories FROM editions WHERE ? = ? OR catalog_id LIKE ? OR title LIKE ? OR author LIKE ? ORDER BY catalog_id LIMIT 500',
         [q, '', '%'+q+'%', '%'+q+'%', '%'+q+'%'],
       );
       if (mounted) setState(() => _rows = rows);
@@ -87,6 +87,58 @@ class _AdminMobileScreenState extends State<AdminMobileScreen> {
     for (final c in [id, title, author, translator, subjects, categories]) { c.dispose(); }
   }
 
+  Future<void> _editRecord(Map<String, Object?> row) async {
+    final title = TextEditingController(text: (row['title'] ?? '').toString());
+    final author = TextEditingController(text: (row['author'] ?? '').toString());
+    final translator = TextEditingController(text: (row['translator'] ?? '').toString());
+    final editor = TextEditingController(text: (row['editor'] ?? '').toString());
+    final subjects = TextEditingController(text: (row['subjects'] ?? '').toString());
+    final categories = TextEditingController(text: (row['subject_categories'] ?? '').toString());
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          title: Text('ویرایش رکورد ' + (row['catalog_id'] ?? '').toString()),
+          content: SizedBox(width: 440, child: SingleChildScrollView(child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final pair in <(String, TextEditingController)>[
+                ('عنوان', title), ('نویسنده', author), ('مترجم', translator),
+                ('ویراستار', editor), ('موضوعات با /', subjects), ('دسته‌بندی‌ها با /', categories),
+              ]) Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: TextField(controller: pair.$2, decoration: InputDecoration(labelText: pair.$1, border: const OutlineInputBorder())),
+              ),
+            ],
+          ))),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('انصراف')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('ذخیره')),
+          ],
+        ),
+      ),
+    );
+    if (ok == true) {
+      try {
+        if (title.text.trim().isEmpty) throw const FormatException('عنوان کتاب الزامی است.');
+        final db = await CatalogDatabase.instance.database;
+        await db.update('editions', {
+          'title': title.text.trim(),
+          'author': author.text.trim().isEmpty ? null : author.text.trim(),
+          'translator': translator.text.trim().isEmpty ? null : translator.text.trim(),
+          'editor': editor.text.trim().isEmpty ? null : editor.text.trim(),
+          'subjects': subjects.text.trim().isEmpty ? null : subjects.text.trim(),
+          'subject_categories': categories.text.trim().isEmpty ? null : categories.text.trim(),
+        }, where: 'catalog_id = ?', whereArgs: [row['catalog_id']]);
+        await _load();
+      } catch (e) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('ویرایش ناموفق: ' + e.toString())));
+      }
+    }
+    for (final controller in [title, author, translator, editor, subjects, categories]) { controller.dispose(); }
+  }
+
   @override
   Widget build(BuildContext context) => Directionality(
     textDirection: TextDirection.rtl,
@@ -104,7 +156,7 @@ class _AdminMobileScreenState extends State<AdminMobileScreen> {
           ListView.separated(itemCount: _rows.length, separatorBuilder: (_, __) => const Divider(height: 1),
             itemBuilder: (_, i) {
               final r = _rows[i];
-              return ListTile(title: Text((r['title'] ?? '').toString()), subtitle: Text((r['catalog_id'] ?? '').toString()+' • '+(r['author'] ?? r['translator'] ?? '').toString()));
+              return ListTile(title: Text((r['title'] ?? '').toString()), subtitle: Text((r['catalog_id'] ?? '').toString()+' • '+(r['author'] ?? r['translator'] ?? '').toString()), trailing: const Icon(Icons.edit_outlined), onTap: () => _editRecord(r));
             },
           ),
         ),
