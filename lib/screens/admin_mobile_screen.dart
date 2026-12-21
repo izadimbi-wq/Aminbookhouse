@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sqflite/sqflite.dart';
 import '../data/catalog_database.dart';
 
 class AdminMobileScreen extends StatefulWidget {
@@ -65,7 +66,7 @@ class _AdminMobileScreenState extends State<AdminMobileScreen> {
         await db.transaction((txn) async {
           final found = await txn.query('editions', columns: ['id'], where: 'catalog_id = ?', whereArgs: [bookId], limit: 1);
           if (found.isNotEmpty) throw StateError('این Book ID قبلاً ثبت شده است.');
-          await txn.insert('languages', {'code': 'en', 'name': 'English'}, conflictAlgorithm: 5);
+          await txn.insert('languages', {'code': 'en', 'name': 'English'}, conflictAlgorithm: ConflictAlgorithm.ignore);
           final workId = 'admin-work-' + bookId.toLowerCase();
           await txn.insert('works', {'id': workId, 'persian_title': null}, conflictAlgorithm: 5);
           await txn.insert('editions', {
