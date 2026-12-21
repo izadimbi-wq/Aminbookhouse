@@ -16,10 +16,10 @@ class SubjectsScreen extends StatefulWidget {
 }
 
 class _SubjectsScreenState extends State<SubjectsScreen> {
-  // Load and classify the catalog once. Reuse the completed index for
-  // selection changes and in-page searches instead of reclassifying all books.
+  // Load the persisted offline index. It is rebuilt only when the catalog's
+  // subject fields change; selection and in-page search reuse this instance.
   late final Future<SubjectIndex> _subjectIndexFuture =
-      CatalogDatabase.instance.getBooks().then(classifyBooks);
+      CatalogDatabase.instance.getSubjectIndex();
 
   final TextEditingController _searchController =
       TextEditingController();

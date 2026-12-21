@@ -364,4 +364,47 @@ void main() {
   });
 
 
+  test('round-trips the persisted subject index cache', () {
+    const first = Book(
+      id: 'cache-book-1',
+      title: 'First edition',
+      subjects: 'قرآن، تفسیر',
+      subjectCategories: 'quran_and_hadith',
+    );
+    const second = Book(
+      id: 'cache-book-2',
+      title: 'Second edition',
+      subjects: 'موضوع ناشناخته',
+    );
+
+    final original = classifyBooks(const [first, second]);
+    final restored = SubjectIndex.fromCacheJson(
+      original.toCacheJson(),
+      const {
+        'cache-book-1': first,
+        'cache-book-2': second,
+      },
+    );
+
+    expect(
+      restored.categories.map((category) => category.id),
+      original.categories.map((category) => category.id),
+    );
+    expect(
+      restored.subjectsByCategory.keys,
+      original.subjectsByCategory.keys,
+    );
+    expect(
+      restored.booksForSubject('subject:quran_and_hadith:قرآن')
+          .map((book) => book.id),
+      ['cache-book-1'],
+    );
+    expect(
+      restored.booksForSubject('subject:other:موضوع ناشناخته')
+          .map((book) => book.id),
+      ['cache-book-2'],
+    );
+  });
+
+
 }
