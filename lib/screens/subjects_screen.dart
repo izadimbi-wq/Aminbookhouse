@@ -1,7 +1,11 @@
 
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../data/catalog_database.dart';
+
 import '../models/book.dart';
 import '../services/subject_index.dart';
 import '../l10n/bibliographic_labels.dart';
@@ -16,10 +20,14 @@ class SubjectsScreen extends StatefulWidget {
 }
 
 class _SubjectsScreenState extends State<SubjectsScreen> {
-  // Load and classify the catalog once. Reuse the completed index for
-  // selection changes and in-page searches instead of reclassifying all books.
+  // The index is generated from the Windows catalog snapshot during the
+  // Android build. Opening this screen only reads the packaged JSON asset.
   late final Future<SubjectIndex> _subjectIndexFuture =
-      CatalogDatabase.instance.getBooks().then(classifyBooks);
+      rootBundle.loadString('assets/data/subject_index.json').then(
+            (source) => SubjectIndex.fromJson(
+              jsonDecode(source) as Map<String, dynamic>,
+            ),
+          );
 
   final TextEditingController _searchController =
       TextEditingController();
@@ -183,7 +191,7 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
               final hasChildren = index.categories.any(
                 (child) => child.parentId == category.id,
               );
-              return hasOwnSubjects || hasChildren;
+              return hasOwnSubjects || hasChildren || category.id.startsWith('custom:');
             })
             .map((category) {
           final subjects =
@@ -495,11 +503,13 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
               trailing: const Icon(
                 Icons.chevron_right,
               ),
-              onTap: () {
+              onTap: () async {
+                final fullBook = await CatalogDatabase.instance
+                    .getBookById(book.id);
+                if (!mounted || fullBook == null) return;
                 Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) =>
-                        BookDetailScreen(book: book),
+                    builder: (_) => BookDetailScreen(book: fullBook),
                   ),
                 );
               },
