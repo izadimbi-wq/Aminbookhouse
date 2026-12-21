@@ -7,6 +7,17 @@ on:
       - main
     paths:
       - 'assets/data/catalog_windows_sync.json'
+      - 'assets/data/subject_index.json'
+      - 'lib/data/catalog_windows_sync.dart'
+      - 'lib/data/catalog_database.dart'
+      - 'lib/models/book.dart'
+      - 'lib/services/pdf_source.dart'
+      - 'lib/services/subject_index.dart'
+      - 'lib/screens/subjects_screen.dart'
+      - 'scripts/generate_subject_index.dart'
+      - 'scripts/generate_subject_index_test.dart'
+      - 'test/check_subject_index_reproducibility_test.dart'
+      - 'pubspec.yaml'
       - 'assets/Attachments/COVER/**'
       - 'scripts/process_book_covers.py'
       - '.github/workflows/android_release.yml'
