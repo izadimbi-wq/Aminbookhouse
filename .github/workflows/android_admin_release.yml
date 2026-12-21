@@ -1,0 +1,103 @@
+name: Aminbookhouse Android Admin Release
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - feature/android-admin-edition-20261221
+    paths:
+      - 'lib/main_admin.dart'
+      - 'lib/screens/admin_mobile_screen.dart'
+      - 'lib/services/admin_mobile_auth.dart'
+      - 'pubspec.yaml'
+      - '.github/workflows/android_admin_release.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: aminbookhouse-android-admin-release
+  cancel-in-progress: false
+
+jobs:
+  build-admin:
+    name: Build standalone Android Admin APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate Android platform files
+        run: flutter create --platforms=android --project-name aminbookhouse .
+
+      - name: Configure separate admin application flavor
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          gradle = Path("android/app/build.gradle.kts")
+          if not gradle.exists():
+              raise SystemExit("Expected Kotlin Gradle file was not generated.")
+          text = gradle.read_text()
+          marker = re.search(r"(?m)^(\s*)buildTypes\s*\{", text)
+          if not marker:
+              raise SystemExit("Could not safely locate Android buildTypes block.")
+          indent = marker.group(1)
+          flavor = (
+              indent + 'flavorDimensions += "edition"\n' +
+              indent + 'productFlavors {\n' +
+              indent + '    create("admin") {\n' +
+              indent + '        dimension = "edition"\n' +
+              indent + '        applicationIdSuffix = ".admin"\n' +
+              indent + '    }\n' +
+              indent + '}\n\n'
+          )
+          if 'create("admin")' not in text:
+              text = text[:marker.start()] + flavor + text[marker.start():]
+          gradle.write_text(text)
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          if manifest.exists():
+              value = manifest.read_text()
+              value = value.replace('android:label="aminbookhouse"', 'android:label="Aminbookhouse Admin"')
+              value = value.replace('android:label="@string/app_name"', 'android:label="Aminbookhouse Admin"')
+              manifest.write_text(value)
+          PY
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze admin edition
+        run: flutter analyze --no-fatal-infos
+
+      - name: Build admin APK
+        run: flutter build apk --release --flavor admin -t lib/main_admin.dart
+
+      - name: Prepare artifact
+        run: |
+          mkdir -p release
+          cp build/app/outputs/flutter-apk/app-admin-release.apk release/Aminbookhouse-Admin.apk
+          test -s release/Aminbookhouse-Admin.apk
+
+      - name: Upload admin APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Aminbookhouse-Admin-APK
+          path: release/Aminbookhouse-Admin.apk
+          if-no-files-found: error
+          retention-days: 30
