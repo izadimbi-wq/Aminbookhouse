@@ -29,16 +29,16 @@ class HomeScreen extends StatelessWidget {
         context: context,
         barrierDismissible: false,
         builder: (dialogContext) => AlertDialog(
-          title: const Text('خروج از برنامه'),
-          content: const Text('آیا مطمئن هستید که می‌خواهید از برنامه خارج شوید؟'),
+          title: Text(_t(context, 'exit_app')),
+          content: Text(_t(context, 'exit_confirmation')),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('خیر'),
+              child: Text(_t(context, 'cancel')),
             ),
             FilledButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('بله، خارج شو'),
+              child: Text(_t(context, 'exit')),
             ),
           ],
         ),
@@ -316,7 +316,7 @@ class HomeScreen extends StatelessWidget {
         titleSpacing: 0,
         actions: [
           IconButton(
-            tooltip: 'خروج از برنامه',
+            tooltip: _t(context, 'exit_app'),
             icon: const Icon(Icons.exit_to_app),
             onPressed: () => _confirmExit(context),
           ),
@@ -455,7 +455,7 @@ class HomeScreen extends StatelessWidget {
               const Divider(),
               ListTile(
                 leading: const Icon(Icons.exit_to_app),
-                title: const Text('خروج از برنامه'),
+                title: Text(_t(context, 'exit_app')),
                 onTap: () {
                   Navigator.pop(context);
                   _confirmExit(context);
