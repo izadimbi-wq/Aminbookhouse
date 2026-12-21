@@ -212,6 +212,22 @@ class CatalogWindowsSync {
           'translator': row['translator'],
           'author': row['author'],
           'editor': row['editor'],
+          // Preserve and synchronize the four extended bibliographic fields
+          // introduced in the shared Excel template.
+          'edition': preserved(
+            row, old, 'edition', 'edition', clearKey: 'edition',
+          ),
+          'printing_number': preserved(
+            row, old, 'printingNumber', 'printing_number',
+            clearKey: 'printingNumber',
+          ),
+          'series': preserved(
+            row, old, 'series', 'series', clearKey: 'series',
+          ),
+          'volume_number': preserved(
+            row, old, 'volumeNumber', 'volume_number',
+            clearKey: 'volumeNumber',
+          ),
           'publisher': row['publisher'],
           'isbn': row.containsKey('isbn') ? row['isbn'] : old?['isbn'],
           'publication_place': row['publicationPlace'],
