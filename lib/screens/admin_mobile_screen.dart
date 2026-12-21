@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:sqflite/sqflite.dart';
 import '../data/catalog_database.dart';
+import '../services/admin_github_service.dart';
 
 class AdminMobileScreen extends StatefulWidget {
   const AdminMobileScreen({super.key});
@@ -328,11 +329,83 @@ class _AdminMobileScreenState extends State<AdminMobileScreen> {
     }
   }
 
+  Future<void> _configureGitHubToken() async {
+    final controller = TextEditingController();
+    final current = await AdminGitHubService.instance.hasToken();
+    if (!mounted) return;
+    final save = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          title: const Text('اتصال امن به GitHub'),
+          content: SizedBox(
+            width: 480,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'توکن Fine-grained با دسترسی Contents: Read and write برای هر دو مخزن وارد کنید. توکن فقط در فضای امن گوشی نگهداری می‌شود.',
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: controller,
+                  obscureText: true,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  decoration: const InputDecoration(
+                    labelText: 'GitHub token',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                if (current)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 8),
+                    child: Text('در حال حاضر یک توکن ذخیره شده است؛ با ذخیره توکن جدید جایگزین می‌شود.'),
+                  ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('انصراف')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('بررسی و ذخیره')),
+          ],
+        ),
+      ),
+    );
+    if (save == true) {
+      try {
+        await AdminGitHubService.instance.saveToken(controller.text);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('اتصال هر دو مخزن تأیید و توکن در فضای امن ذخیره شد.')),
+          );
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('اتصال تأیید نشد: $e')),
+          );
+        }
+      }
+    }
+    controller.dispose();
+  }
+
   @override
   Widget build(BuildContext context) => Directionality(
     textDirection: TextDirection.rtl,
     child: Scaffold(
-      appBar: AppBar(title: const Text('Aminbookhouse — مدیریت')),
+      appBar: AppBar(
+        title: const Text('Aminbookhouse — مدیریت'),
+        actions: [
+          IconButton(
+            tooltip: 'اتصال GitHub',
+            onPressed: _configureGitHubToken,
+            icon: const Icon(Icons.cloud_sync_outlined),
+          ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _createRecord,
         icon: const Icon(Icons.add),
