@@ -68,7 +68,7 @@ class _AdminMobileScreenState extends State<AdminMobileScreen> {
           if (found.isNotEmpty) throw StateError('این Book ID قبلاً ثبت شده است.');
           await txn.insert('languages', {'code': 'en', 'name': 'English'}, conflictAlgorithm: ConflictAlgorithm.ignore);
           final workId = 'admin-work-' + bookId.toLowerCase();
-          await txn.insert('works', {'id': workId, 'persian_title': null}, conflictAlgorithm: 5);
+          await txn.insert('works', {'id': workId, 'persian_title': null}, conflictAlgorithm: ConflictAlgorithm.ignore);
           await txn.insert('editions', {
             'id': 'admin-edition-' + bookId.toLowerCase(),
             'catalog_id': bookId, 'work_id': workId, 'language_code': 'en',
