@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../appearance/appearance_controller.dart';
 import '../appearance/app_language_cnontroller.dart';
@@ -17,6 +18,36 @@ import 'subjects_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
+
+  static bool _exitDialogOpen = false;
+
+  Future<void> _confirmExit(BuildContext context) async {
+    if (_exitDialogOpen) return;
+    _exitDialogOpen = true;
+    try {
+      final shouldExit = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('خروج از برنامه'),
+          content: const Text('آیا مطمئن هستید که می‌خواهید از برنامه خارج شوید؟'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('خیر'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('بله، خارج شو'),
+            ),
+          ],
+        ),
+      );
+      if (shouldExit == true) await SystemNavigator.pop();
+    } finally {
+      _exitDialogOpen = false;
+    }
+  }
 
   static const _version = '0.1.30';
   static const _logo = 'assets/brand/1000175512.png';
@@ -266,7 +297,12 @@ class HomeScreen extends StatelessWidget {
     final horizontalPadding = veryCompact ? 12.0 : compact ? 14.0 : 18.0;
     final sectionGap = veryCompact ? 8.0 : compact ? 10.0 : 14.0;
 
-    return Scaffold(
+    return PopScope<Object?>(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop) _confirmExit(context);
+      },
+      child: Scaffold(
       appBar: AppBar(
         toolbarHeight: 54,
         automaticallyImplyLeading: false,
@@ -278,6 +314,13 @@ class HomeScreen extends StatelessWidget {
           ),
         ),
         titleSpacing: 0,
+        actions: [
+          IconButton(
+            tooltip: 'خروج از برنامه',
+            icon: const Icon(Icons.exit_to_app),
+            onPressed: () => _confirmExit(context),
+          ),
+        ],
         title: Row(
           children: [
             Image.asset(
@@ -410,6 +453,14 @@ class HomeScreen extends StatelessWidget {
                 },
               ),
               const Divider(),
+              ListTile(
+                leading: const Icon(Icons.exit_to_app),
+                title: const Text('خروج از برنامه'),
+                onTap: () {
+                  Navigator.pop(context);
+                  _confirmExit(context);
+                },
+              ),
               ListTile(
                 leading: Icon(
                   appAppearance.isNight
@@ -548,6 +599,7 @@ class HomeScreen extends StatelessWidget {
             ),
           ],
         ),
+      ),
       ),
     );
   }
