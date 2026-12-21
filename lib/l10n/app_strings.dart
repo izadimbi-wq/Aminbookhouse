@@ -15,6 +15,10 @@ class AppStrings {
 
   static const Map<String, Map<String, String>> _values = {
     'en': {
+      'exit_app': 'Exit application',
+      'exit_confirmation': 'Are you sure you want to exit the application?',
+      'cancel': 'Cancel',
+      'exit': 'Exit',
       'home': 'Home',
       'reports': 'Reports & Export',
       'excel': 'Excel Export',
@@ -95,6 +99,10 @@ class AppStrings {
     },
 
     'ar': {
+      'exit_app': 'الخروج من التطبيق',
+      'exit_confirmation': 'هل أنت متأكد أنك تريد الخروج من التطبيق؟',
+      'cancel': 'إلغاء',
+      'exit': 'خروج',
       'home': 'الرئيسية',
       'reports': 'التقارير والتصدير',
       'excel': 'تصدير Excel',
@@ -175,6 +183,10 @@ class AppStrings {
     },
 
     'ur': {
+      'exit_app': 'ایپ سے باہر نکلیں',
+      'exit_confirmation': 'کیا آپ واقعی ایپ سے باہر نکلنا چاہتے ہیں؟',
+      'cancel': 'منسوخ',
+      'exit': 'خروج',
       'home': 'صفحۂ اول',
       'reports': 'رپورٹس اور برآمد',
       'excel': 'ایکسل برآمد',
@@ -255,6 +267,10 @@ class AppStrings {
     },
 
     'es': {
+      'exit_app': 'Salir de la aplicación',
+      'exit_confirmation': '¿Está seguro de que desea salir de la aplicación?',
+      'cancel': 'Cancelar',
+      'exit': 'Salir',
       'home': 'Inicio',
       'reports': 'Informes y exportación',
       'excel': 'Exportar Excel',
@@ -335,6 +351,10 @@ class AppStrings {
     },
 
     'az': {
+      'exit_app': 'Tətbiqdən çıxış',
+      'exit_confirmation': 'Tətbiqdən çıxmaq istədiyinizə əminsiniz?',
+      'cancel': 'Ləğv et',
+      'exit': 'Çıxış',
       'home': 'Ana səhifə',
       'reports': 'Hesabatlar və ixrac',
       'excel': 'Excel ixracı',
@@ -414,6 +434,10 @@ class AppStrings {
     },
 
     'tr': {
+      'exit_app': 'Uygulamadan çıkış',
+      'exit_confirmation': 'Uygulamadan çıkmak istediğinizden emin misiniz?',
+      'cancel': 'İptal',
+      'exit': 'Çıkış',
       'home': 'Ana Sayfa',
       'reports': 'Raporlar ve Dışa Aktarma',
       'excel': 'Excel Dışa Aktar',
