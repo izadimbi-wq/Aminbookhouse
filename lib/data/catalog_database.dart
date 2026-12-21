@@ -374,6 +374,8 @@ Compiler: Mohammad Ali Azarshab
       'subjects': 'TEXT',
       'subject_categories': 'TEXT',
       'hashtags': 'TEXT',
+      'isbn': 'TEXT',
+      'status': 'TEXT',
       'audiobook_asset_path': 'TEXT',
       'text_asset_path': 'TEXT',
     };
