@@ -55,18 +55,18 @@ jobs:
           if not gradle.exists():
               raise SystemExit("Expected Kotlin Gradle file was not generated.")
           text = gradle.read_text()
-          marker = re.search(r"(?m)^(\\s*)buildTypes\\s*\\{", text)
+          marker = re.search(r"(?m)^(\s*)buildTypes\s*\{", text)
           if not marker:
               raise SystemExit("Could not safely locate Android buildTypes block.")
           indent = marker.group(1)
           flavor = (
-              indent + 'flavorDimensions += "edition"\\n' +
-              indent + 'productFlavors {\\n' +
-              indent + '    create("admin") {\\n' +
-              indent + '        dimension = "edition"\\n' +
-              indent + '        applicationIdSuffix = ".admin"\\n' +
-              indent + '    }\\n' +
-              indent + '}\\n\\n'
+              indent + 'flavorDimensions += "edition"\n' +
+              indent + 'productFlavors {\n' +
+              indent + '    create("admin") {\n' +
+              indent + '        dimension = "edition"\n' +
+              indent + '        applicationIdSuffix = ".admin"\n' +
+              indent + '    }\n' +
+              indent + '}\n\n'
           )
           if 'create("admin")' not in text:
               text = text[:marker.start()] + flavor + text[marker.start():]
