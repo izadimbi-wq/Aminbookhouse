@@ -56,6 +56,11 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Generate and verify prebuilt subject index
+        run: |
+          flutter test scripts/generate_subject_index_test.dart
+          flutter test test/check_subject_index_reproducibility_test.dart
+
       - name: Analyze
         run: flutter analyze --no-fatal-infos
 
