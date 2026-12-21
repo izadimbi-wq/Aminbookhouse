@@ -1031,6 +1031,19 @@ Compiler: Mohammad Ali Azarshab
     );
   }
 
+  Future<Book?> getBookById(String id) async {
+    final db = await database;
+    final rows = await db.rawQuery('''
+      SELECT e.*, w.persian_title, l.name AS language_name
+      FROM editions e
+      LEFT JOIN works w ON w.id = e.work_id
+      LEFT JOIN languages l ON l.code = e.language_code
+      WHERE e.id = ?
+      LIMIT 1
+    ''', [id]);
+    return rows.isEmpty ? null : _mapBook(rows.first);
+  }
+
   Future<Book?> getBook(String bookId) async {
     final db = await database;
 
