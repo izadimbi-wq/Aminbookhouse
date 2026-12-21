@@ -2,6 +2,16 @@ name: Aminbookhouse Android Admin Release
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'lib/main_admin.dart'
+      - 'lib/screens/admin_mobile_screen.dart'
+      - 'lib/services/admin_mobile_auth.dart'
+      - 'lib/services/admin_github_service.dart'
+      - 'pubspec.yaml'
+      - '.github/workflows/android_admin_release.yml'
   push:
     branches:
       - main
