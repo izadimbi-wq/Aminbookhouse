@@ -1,0 +1,38 @@
+name: Retry safe cover optimization
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - tools/optimize_covers_retry.py
+      - .github/workflows/optimize_covers_retry.yml
+
+permissions:
+  contents: write
+
+jobs:
+  optimize-covers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Pillow
+        run: python -m pip install --disable-pip-version-check Pillow
+      - name: Optimize covers above 100 KiB
+        run: python tools/optimize_covers_retry.py
+      - name: Commit only cover image changes to this branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/Attachments/COVER
+          if git diff --cached --quiet; then
+            echo "No safe cover reductions were produced."
+          else
+            git commit -m "Safely reduce oversized cover images"
+            git push origin main
+          fi
