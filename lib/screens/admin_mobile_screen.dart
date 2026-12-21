@@ -4,6 +4,7 @@ import '../data/catalog_database.dart';
 
 class AdminMobileScreen extends StatefulWidget {
   const AdminMobileScreen({super.key});
+
   @override
   State<AdminMobileScreen> createState() => _AdminMobileScreenState();
 }
@@ -14,41 +15,161 @@ class _AdminMobileScreenState extends State<AdminMobileScreen> {
   bool _loading = true;
   String? _error;
 
+  static const Map<String, String> _prefixToLanguage = {
+    'AR': 'ar', 'EN': 'en', 'FA': 'fa', 'UR': 'ur', 'TR': 'tr',
+    'KK': 'kk', 'HA': 'ha', 'SW': 'sw', 'PS': 'ps', 'KU': 'ku',
+    'KS': 'ku-sor', 'SQ': 'sq', 'DE': 'de', 'ES': 'es', 'IT': 'it',
+    'SV': 'sv', 'MS': 'ms', 'BN': 'bn', 'BS': 'bs', 'AZ': 'az',
+    'TH': 'th', 'ZH': 'zh', 'RU': 'ru', 'FR': 'fr', 'HI': 'hi',
+    'PT': 'pt', 'EL': 'el',
+  };
+
+  static const List<(String, String)> _textFields = [
+    ('persian_title', 'عنوان فارسی اثر'),
+    ('title', 'عنوان نسخه'),
+    ('author', 'نویسنده'),
+    ('translator', 'مترجم'),
+    ('editor', 'ویراستار'),
+    ('edition', 'ویرایش'),
+    ('printing_number', 'نوبت چاپ'),
+    ('series', 'مجموعه'),
+    ('volume_number', 'شماره جلد'),
+    ('publisher', 'ناشر'),
+    ('isbn', 'ISBN'),
+    ('publication_place', 'محل نشر'),
+    ('publication_year', 'سال انتشار'),
+    ('page_count', 'تعداد صفحات'),
+    ('source_page', 'صفحه منبع'),
+    ('summary_text', 'خلاصه کتاب'),
+    ('subjects', 'موضوعات با /'),
+    ('subject_categories', 'دسته‌بندی‌ها با /'),
+    ('hashtags', 'کلیدواژه‌ها'),
+    ('status', 'وضعیت رکورد'),
+  ];
+
   @override
-  void initState() { super.initState(); _load(); }
+  void initState() {
+    super.initState();
+    _load();
+  }
+
   @override
-  void dispose() { _search.dispose(); super.dispose(); }
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
 
   Future<void> _load() async {
-    setState(() { _loading = true; _error = null; });
+    if (mounted) setState(() { _loading = true; _error = null; });
     try {
       final db = await CatalogDatabase.instance.database;
       final q = _search.text.trim();
       final rows = await db.rawQuery(
-        'SELECT catalog_id, title, author, translator, editor, subjects, subject_categories FROM editions WHERE ? = ? OR catalog_id LIKE ? OR title LIKE ? OR author LIKE ? ORDER BY catalog_id LIMIT 500',
-        [q, '', '%'+q+'%', '%'+q+'%', '%'+q+'%'],
+        'SELECT e.*, w.persian_title FROM editions e '
+        'LEFT JOIN works w ON w.id = e.work_id '
+        'WHERE ? = ? OR e.catalog_id LIKE ? OR e.title LIKE ? '
+        'OR e.author LIKE ? OR e.isbn LIKE ? OR w.persian_title LIKE ? '
+        'ORDER BY e.catalog_id LIMIT 500',
+        [q, '', '%$q%', '%$q%', '%$q%', '%$q%', '%$q%'],
       );
       if (mounted) setState(() => _rows = rows);
-    } catch (e) { if (mounted) setState(() => _error = e.toString()); }
-    finally { if (mounted) setState(() => _loading = false); }
+    } catch (e) {
+      if (mounted) setState(() => _error = e.toString());
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Map<String, TextEditingController> _controllersFor(
+    Map<String, Object?>? row,
+  ) {
+    return {
+      for (final field in _textFields)
+        field.$1: TextEditingController(
+          text: (row?[field.$1] ?? '').toString(),
+        ),
+    };
+  }
+
+  List<Widget> _formFields(
+    Map<String, TextEditingController> controllers,
+  ) {
+    return [
+      for (final field in _textFields)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: TextField(
+            controller: controllers[field.$1],
+            keyboardType: const {
+              'publication_year', 'page_count', 'source_page',
+            }.contains(field.$1)
+                ? TextInputType.number
+                : TextInputType.text,
+            minLines: field.$1 == 'summary_text' ? 3 : 1,
+            maxLines: field.$1 == 'summary_text' ? 5 : 1,
+            decoration: InputDecoration(
+              labelText: field.$2,
+              border: const OutlineInputBorder(),
+            ),
+          ),
+        ),
+    ];
+  }
+
+  Map<String, Object?> _valuesFromControllers(
+    Map<String, TextEditingController> controllers,
+  ) {
+    final values = <String, Object?>{};
+    const integerFields = {'publication_year', 'page_count', 'source_page'};
+    for (final field in _textFields) {
+      final key = field.$1;
+      final value = controllers[key]!.text.trim();
+      if (value.isEmpty) continue;
+      if (integerFields.contains(key)) {
+        final parsed = int.tryParse(value);
+        if (parsed == null || parsed < 0) {
+          throw FormatException('مقدار «${field.$2}» باید عدد صحیح و نامنفی باشد.');
+        }
+        values[key] = parsed;
+      } else {
+        values[key] = value;
+      }
+    }
+    return values;
   }
 
   Future<void> _createRecord() async {
-    final id = TextEditingController(), title = TextEditingController();
-    final author = TextEditingController(), translator = TextEditingController();
-    final subjects = TextEditingController(), categories = TextEditingController();
+    final controllers = _controllersFor(null);
+    final id = TextEditingController();
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
         child: AlertDialog(
           title: const Text('ثبت رکورد جدید'),
-          content: SizedBox(width: 440, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-            for (final pair in <(String, TextEditingController)>[
-              ('Book ID', id), ('عنوان', title), ('نویسنده', author),
-              ('مترجم', translator), ('موضوعات با /', subjects), ('دسته‌بندی‌ها با /', categories),
-            ]) Padding(padding: const EdgeInsets.only(bottom: 10), child: TextField(controller: pair.$2, decoration: InputDecoration(labelText: pair.$1, border: const OutlineInputBorder()))),
-          ]))),
+          content: SizedBox(
+            width: 480,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: TextField(
+                      controller: id,
+                      textCapitalization: TextCapitalization.characters,
+                      decoration: const InputDecoration(
+                        labelText: 'Book ID',
+                        helperText: 'زبان از پیشوند Book ID تشخیص داده می‌شود.',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                  ),
+                  ..._formFields(controllers),
+                ],
+              ),
+            ),
+          ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('انصراف')),
             FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('ثبت')),
@@ -56,62 +177,102 @@ class _AdminMobileScreenState extends State<AdminMobileScreen> {
         ),
       ),
     );
+
     if (ok == true) {
       try {
         final bookId = id.text.trim().toUpperCase();
-        if (!RegExp(r'^[A-Z]{2,8}\d{4}$').hasMatch(bookId) || title.text.trim().isEmpty) {
-          throw const FormatException('Book ID و عنوان معتبر الزامی است.');
+        final match = RegExp(r'^([A-Z]{2,8})(\d{4})$').firstMatch(bookId);
+        if (match == null) throw const FormatException('Book ID معتبر نیست؛ مانند UR0001 وارد کنید.');
+        final languageCode = _prefixToLanguage[match.group(1)];
+        if (languageCode == null) throw const FormatException('پیشوند این زبان در فهرست زبان‌های برنامه تعریف نشده است.');
+        final values = _valuesFromControllers(controllers);
+        if (values['title'] == null || (values['title'] as String).isEmpty) {
+          throw const FormatException('عنوان نسخه الزامی است.');
         }
+        final persianTitle = values.remove('persian_title');
         final db = await CatalogDatabase.instance.database;
+
         await db.transaction((txn) async {
-          final found = await txn.query('editions', columns: ['id'], where: 'catalog_id = ?', whereArgs: [bookId], limit: 1);
-          if (found.isNotEmpty) throw StateError('این Book ID قبلاً ثبت شده است.');
-          await txn.insert('languages', {'code': 'en', 'name': 'English'}, conflictAlgorithm: ConflictAlgorithm.ignore);
-          final workId = 'admin-work-' + bookId.toLowerCase();
-          await txn.insert('works', {'id': workId, 'persian_title': null}, conflictAlgorithm: ConflictAlgorithm.ignore);
-          await txn.insert('editions', {
-            'id': 'admin-edition-' + bookId.toLowerCase(),
-            'catalog_id': bookId, 'work_id': workId, 'language_code': 'en',
-            'title': title.text.trim(),
-            'author': author.text.trim().isEmpty ? null : author.text.trim(),
-            'translator': translator.text.trim().isEmpty ? null : translator.text.trim(),
-            'subjects': subjects.text.trim().isEmpty ? null : subjects.text.trim(),
-            'subject_categories': categories.text.trim().isEmpty ? null : categories.text.trim(),
-          });
+          final existing = await txn.query(
+            'editions',
+            columns: ['id'],
+            where: 'catalog_id = ?',
+            whereArgs: [bookId],
+            limit: 1,
+          );
+          if (existing.isNotEmpty) throw StateError('این Book ID قبلاً ثبت شده است.');
+
+          final language = await txn.query(
+            'languages',
+            columns: ['code'],
+            where: 'code = ?',
+            whereArgs: [languageCode],
+            limit: 1,
+          );
+          if (language.isEmpty) throw StateError('زبان $languageCode در داده‌های برنامه موجود نیست؛ ابتدا همگام‌سازی داده‌ها را بررسی کنید.');
+
+          final workId = 'admin-work-${bookId.toLowerCase()}';
+          await txn.insert(
+            'works',
+            {'id': workId, 'persian_title': persianTitle},
+            conflictAlgorithm: ConflictAlgorithm.abort,
+          );
+          await txn.insert(
+            'editions',
+            {
+              'id': 'admin-edition-${bookId.toLowerCase()}',
+              'catalog_id': bookId,
+              'work_id': workId,
+              'language_code': languageCode,
+              ...values,
+            },
+            conflictAlgorithm: ConflictAlgorithm.abort,
+          );
         });
         await _load();
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('رکورد با موفقیت ثبت شد.')));
       } catch (e) {
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('ثبت ناموفق: '+e.toString())));
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('ثبت ناموفق: $e')));
       }
     }
-    for (final c in [id, title, author, translator, subjects, categories]) { c.dispose(); }
+
+    id.dispose();
+    for (final controller in controllers.values) {
+      controller.dispose();
+    }
   }
 
   Future<void> _editRecord(Map<String, Object?> row) async {
-    final title = TextEditingController(text: (row['title'] ?? '').toString());
-    final author = TextEditingController(text: (row['author'] ?? '').toString());
-    final translator = TextEditingController(text: (row['translator'] ?? '').toString());
-    final editor = TextEditingController(text: (row['editor'] ?? '').toString());
-    final subjects = TextEditingController(text: (row['subjects'] ?? '').toString());
-    final categories = TextEditingController(text: (row['subject_categories'] ?? '').toString());
+    final controllers = _controllersFor(row);
+    final idController = TextEditingController(
+      text: row['catalog_id']?.toString() ?? '',
+    );
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
         child: AlertDialog(
-          title: Text('ویرایش رکورد ' + (row['catalog_id'] ?? '').toString()),
-          content: SizedBox(width: 440, child: SingleChildScrollView(child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (final pair in <(String, TextEditingController)>[
-                ('عنوان', title), ('نویسنده', author), ('مترجم', translator),
-                ('ویراستار', editor), ('موضوعات با /', subjects), ('دسته‌بندی‌ها با /', categories),
-              ]) Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: TextField(controller: pair.$2, decoration: InputDecoration(labelText: pair.$1, border: const OutlineInputBorder())),
+          title: Text('ویرایش رکورد ${row['catalog_id']}'),
+          content: SizedBox(
+            width: 480,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: idController,
+                    readOnly: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Book ID (غیرقابل تغییر)',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  ..._formFields(controllers),
+                ],
               ),
-            ],
-          ))),
+            ),
+          ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('انصراف')),
             FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('ذخیره')),
@@ -119,24 +280,45 @@ class _AdminMobileScreenState extends State<AdminMobileScreen> {
         ),
       ),
     );
+
     if (ok == true) {
       try {
-        if (title.text.trim().isEmpty) throw const FormatException('عنوان کتاب الزامی است.');
+        final values = _valuesFromControllers(controllers);
+        final persianTitle = values.remove('persian_title');
+        if (values['title'] == null &&
+            (row['title'] == null || row['title'].toString().trim().isEmpty)) {
+          throw const FormatException('عنوان نسخه الزامی است.');
+        }
         final db = await CatalogDatabase.instance.database;
-        await db.update('editions', {
-          'title': title.text.trim(),
-          'author': author.text.trim().isEmpty ? null : author.text.trim(),
-          'translator': translator.text.trim().isEmpty ? null : translator.text.trim(),
-          'editor': editor.text.trim().isEmpty ? null : editor.text.trim(),
-          'subjects': subjects.text.trim().isEmpty ? null : subjects.text.trim(),
-          'subject_categories': categories.text.trim().isEmpty ? null : categories.text.trim(),
-        }, where: 'catalog_id = ?', whereArgs: [row['catalog_id']]);
+        await db.transaction((txn) async {
+          if (values.isNotEmpty) {
+            await txn.update(
+              'editions',
+              values,
+              where: 'catalog_id = ?',
+              whereArgs: [row['catalog_id']],
+            );
+          }
+          if (persianTitle != null && row['work_id'] != null) {
+            await txn.update(
+              'works',
+              {'persian_title': persianTitle},
+              where: 'id = ?',
+              whereArgs: [row['work_id']],
+            );
+          }
+        });
         await _load();
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تغییرات ذخیره شد.')));
       } catch (e) {
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('ویرایش ناموفق: ' + e.toString())));
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('ویرایش ناموفق: $e')));
       }
     }
-    for (final controller in [title, author, translator, editor, subjects, categories]) { controller.dispose(); }
+
+    idController.dispose();
+    for (final controller in controllers.values) {
+      controller.dispose();
+    }
   }
 
   @override
@@ -144,23 +326,55 @@ class _AdminMobileScreenState extends State<AdminMobileScreen> {
     textDirection: TextDirection.rtl,
     child: Scaffold(
       appBar: AppBar(title: const Text('Aminbookhouse — مدیریت')),
-      floatingActionButton: FloatingActionButton.extended(onPressed: _createRecord, icon: const Icon(Icons.add), label: const Text('ثبت رکورد')),
-      body: Column(children: [
-        Padding(padding: const EdgeInsets.all(12), child: TextField(
-          controller: _search, onSubmitted: (_) => _load(),
-          decoration: InputDecoration(hintText: 'جست‌وجو با BookID یا عنوان', border: const OutlineInputBorder(), suffixIcon: IconButton(onPressed: _load, icon: const Icon(Icons.search))),
-        )),
-        if (_error != null) Padding(padding: const EdgeInsets.all(12), child: Text(_error!)),
-        Expanded(child: _loading ? const Center(child: CircularProgressIndicator()) :
-          _rows.isEmpty ? const Center(child: Text('رکوردی یافت نشد.')) :
-          ListView.separated(itemCount: _rows.length, separatorBuilder: (_, __) => const Divider(height: 1),
-            itemBuilder: (_, i) {
-              final r = _rows[i];
-              return ListTile(title: Text((r['title'] ?? '').toString()), subtitle: Text((r['catalog_id'] ?? '').toString()+' • '+(r['author'] ?? r['translator'] ?? '').toString()), trailing: const Icon(Icons.edit_outlined), onTap: () => _editRecord(r));
-            },
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _createRecord,
+        icon: const Icon(Icons.add),
+        label: const Text('ثبت رکورد'),
+      ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: TextField(
+              controller: _search,
+              onSubmitted: (_) => _load(),
+              decoration: InputDecoration(
+                hintText: 'جست‌وجو با BookID، عنوان، نویسنده یا ISBN',
+                border: const OutlineInputBorder(),
+                suffixIcon: IconButton(
+                  onPressed: _load,
+                  icon: const Icon(Icons.search),
+                ),
+              ),
+            ),
           ),
-        ),
-      ]),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Text(_error!),
+            ),
+          Expanded(
+            child: _loading
+                ? const Center(child: CircularProgressIndicator())
+                : _rows.isEmpty
+                    ? const Center(child: Text('رکوردی یافت نشد.'))
+                    : ListView.separated(
+                        itemCount: _rows.length,
+                        separatorBuilder: (_, __) => const Divider(height: 1),
+                        itemBuilder: (_, i) {
+                          final row = _rows[i];
+                          final author = row['author'] ?? row['translator'] ?? '';
+                          return ListTile(
+                            title: Text((row['title'] ?? '').toString()),
+                            subtitle: Text('${row['catalog_id']} • $author'),
+                            trailing: const Icon(Icons.edit_outlined),
+                            onTap: () => _editRecord(row),
+                          );
+                        },
+                      ),
+          ),
+        ],
+      ),
     ),
   );
 }
