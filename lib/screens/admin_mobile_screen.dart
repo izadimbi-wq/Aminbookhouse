@@ -86,7 +86,11 @@ class _AdminMobileScreenState extends State<AdminMobileScreen> {
     return {
       for (final field in _textFields)
         field.$1: TextEditingController(
-          text: (row?[field.$1] ?? '').toString(),
+          text: field.$1 == 'status'
+              ? ((row?['status']?.toString().trim().isNotEmpty ?? false)
+                  ? row!['status'].toString()
+                  : 'active')
+              : (row?[field.$1] ?? '').toString(),
         ),
     };
   }
@@ -186,6 +190,9 @@ class _AdminMobileScreenState extends State<AdminMobileScreen> {
         final languageCode = _prefixToLanguage[match.group(1)];
         if (languageCode == null) throw const FormatException('پیشوند این زبان در فهرست زبان‌های برنامه تعریف نشده است.');
         final values = _valuesFromControllers(controllers);
+        values['status'] = (values['status'] as String?)?.trim().isNotEmpty == true
+            ? values['status']
+            : 'active';
         if (values['title'] == null || (values['title'] as String).isEmpty) {
           throw const FormatException('عنوان نسخه الزامی است.');
         }
