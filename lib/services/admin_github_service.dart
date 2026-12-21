@@ -70,13 +70,13 @@ class AdminGitHubService {
     _validateRepository(repository);
     final response = await _request(
       'GET',
-      '/repos/$repository/contents/${Uri.encodeComponent(path)}?ref=${Uri.encodeQueryComponent(branch)}',
+      '/repos/$repository/contents/${path.split('/').map(Uri.encodeComponent).join('/')}?ref=${Uri.encodeQueryComponent(branch)}',
     );
     if (response.statusCode != 200) {
       throw StateError(_githubError(response, '$repository/$path'));
     }
     final json = jsonDecode(response.body) as Map<String, dynamic>;
-    final encoded = (json['content'] as String).replaceAll(RegExp(r'\\s'), '');
+    final encoded = (json['content'] as String).replaceAll(RegExp(r'\s'), '');
     return GitHubFileSnapshot(
       content: utf8.decode(base64.decode(base64.normalize(encoded))),
       sha: json['sha'] as String,
@@ -94,7 +94,7 @@ class AdminGitHubService {
     _validateRepository(repository);
     final response = await _request(
       'PUT',
-      '/repos/$repository/contents/${Uri.encodeComponent(path)}',
+      '/repos/$repository/contents/${path.split('/').map(Uri.encodeComponent).join('/')}',
       body: {
         'message': message,
         'content': base64.encode(utf8.encode(content)),
