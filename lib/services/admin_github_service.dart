@@ -42,7 +42,17 @@ class AdminGitHubService {
       if (response.statusCode != 200) {
         throw StateError(_githubError(response, repository));
       }
-      results[repository] = jsonDecode(response.body);
+      final repositoryInfo = jsonDecode(response.body) as Map<String, dynamic>;
+      final permissions = repositoryInfo['permissions'];
+      final canWriteContents =
+          permissions is Map<String, dynamic> && permissions['push'] == true;
+      if (!canWriteContents) {
+        throw StateError(
+          'توکن برای مخزن $repository دسترسی نوشتن ندارد. '
+          'در تنظیمات Fine-grained token، دسترسی Contents را روی Read and write قرار دهید.',
+        );
+      }
+      results[repository] = repositoryInfo;
     }
     return results;
   }
