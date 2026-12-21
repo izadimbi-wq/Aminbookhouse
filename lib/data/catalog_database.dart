@@ -374,8 +374,6 @@ Compiler: Mohammad Ali Azarshab
       'subjects': 'TEXT',
       'subject_categories': 'TEXT',
       'hashtags': 'TEXT',
-      'isbn': 'TEXT',
-      'status': 'TEXT',
       'audiobook_asset_path': 'TEXT',
       'text_asset_path': 'TEXT',
     };
@@ -387,12 +385,6 @@ Compiler: Mohammad Ali Azarshab
         'ALTER TABLE editions ADD COLUMN ${entry.key} ${entry.value}',
       );
     }
-
-    // All current records are active unless explicitly marked otherwise.
-    await db.execute(
-      "UPDATE editions SET status = 'active' "
-      "WHERE status IS NULL OR TRIM(status) = ''",
-    );
   }
     String _catalogId(String languageCode, int number) {
     final prefix = _languagePrefixes[languageCode];
