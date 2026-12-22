@@ -292,6 +292,10 @@ class _AdminMobileScreenState extends State<AdminMobileScreen> {
     if (ok == true) {
       try {
         final values = _valuesFromControllers(controllers);
+        values['status'] =
+            (values['status'] as String?)?.trim().isNotEmpty == true
+                ? values['status']
+                : 'active';
         final persianTitle = values.remove('persian_title');
         if (values['title'] == null &&
             (row['title'] == null || row['title'].toString().trim().isEmpty)) {
