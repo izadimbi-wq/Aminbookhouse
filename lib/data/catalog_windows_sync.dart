@@ -213,7 +213,26 @@ class CatalogWindowsSync {
           'author': row['author'],
           'editor': row['editor'],
           'publisher': row['publisher'],
-          'isbn': row.containsKey('isbn') ? row['isbn'] : old?['isbn'],
+          'isbn': preserved(
+            row, old, 'isbn', 'isbn',
+            clearKey: 'isbn',
+          ),
+          'edition': preserved(
+            row, old, 'edition', 'edition',
+            clearKey: 'edition',
+          ),
+          'printing_number': preserved(
+            row, old, 'printingNumber', 'printing_number',
+            clearKey: 'printingNumber',
+          ),
+          'series': preserved(
+            row, old, 'series', 'series',
+            clearKey: 'series',
+          ),
+          'volume_number': preserved(
+            row, old, 'volumeNumber', 'volume_number',
+            clearKey: 'volumeNumber',
+          ),
           'publication_place': row['publicationPlace'],
           'publication_year': row['publicationYear'],
           'page_count': row['pageCount'],
@@ -236,9 +255,10 @@ class CatalogWindowsSync {
           ),
           'subjects': row['subjects'],
           'hashtags': row['hashtags'],
-          // If the snapshot contains status, it is authoritative (including null).
-          // Older snapshots without the key preserve the current local value.
-          'status': row.containsKey('status') ? row['status'] : old?['status'],
+          // Empty or null status means active; only explicit inactive is inactive.
+          'status': row['status']?.toString().trim().toLowerCase() == 'inactive'
+              ? 'inactive'
+              : 'active',
           'subject_categories': preserved(
             row,
             old,
@@ -303,6 +323,10 @@ class CatalogWindowsSync {
 
     const columns = <String, String>{
       'hashtags': 'TEXT',
+      'edition': 'TEXT',
+      'printing_number': 'TEXT',
+      'series': 'TEXT',
+      'volume_number': 'TEXT',
       'subject_categories': 'TEXT',
       'text_asset_path': 'TEXT',
       'isbn': 'TEXT',
