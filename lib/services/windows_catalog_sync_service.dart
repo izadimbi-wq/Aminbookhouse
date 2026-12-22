@@ -67,6 +67,8 @@ class WindowsCatalogSyncService {
 
     const requiredColumns = <String, String>{
       'catalog_id': 'TEXT',
+      'isbn': 'TEXT',
+      'status': 'TEXT',
       'cover_image_path': 'TEXT',
       'summary_text': 'TEXT',
       'author': 'TEXT',
@@ -219,6 +221,8 @@ class WindowsCatalogSyncService {
           'cover_image_path',
           'audiobook_asset_path',
           'subject_categories',
+          'isbn',
+          'status',
         ],
       );
 
@@ -279,10 +283,18 @@ class WindowsCatalogSyncService {
 
         final clearFields = (record['clearFields'] ?? '')
             .toString()
-            .split(',')
+            .split(RegExp(r'[,;|،؛\\n]+'))
             .map((field) => field.trim())
             .where((field) => field.isNotEmpty)
             .toSet();
+        Object? preserveOrClear(
+          String key,
+          Object? incoming,
+          Object? previousValue,
+        ) {
+          if (clearFields.contains(key)) return null;
+          return _preserveLocalValue(incoming, previousValue);
+        }
 
         final values = <String, Object?>{
           'id': internalId,
@@ -308,36 +320,22 @@ class WindowsCatalogSyncService {
               ? null
               : _preserveLocalValue(record['volumeNumber'], previous?['volume_number']),
           'publisher': record['publisher'],
+          'isbn': preserveOrClear('isbn', record['isbn'], previous?['isbn']),
+          'status': record['status']?.toString().trim().toLowerCase() == 'inactive'
+              ? 'inactive'
+              : 'active',
           'publication_place': record['publicationPlace'],
           'publication_year': record['publicationYear'],
           'page_count': record['pageCount'],
           'source_page': record['sourcePage'],
-          'pdf_asset_path': _preserveLocalValue(
-            record['pdfAssetPath'],
-            previous?['pdf_asset_path'],
-          ),
-          'pdf_remote_id': _preserveLocalValue(
-            record['pdfRemoteId'],
-            previous?['pdf_remote_id'],
-          ),
-          'cover_image_path': _preserveLocalValue(
-            record['coverImagePath'],
-            previous?['cover_image_path'],
-          ),
-          'summary_text': _preserveLocalValue(
-            record['summaryText'],
-            previous?['summary_text'],
-          ),
+          'pdf_asset_path': preserveOrClear('pdfAssetPath', record['pdfAssetPath'], previous?['pdf_asset_path']),
+          'pdf_remote_id': preserveOrClear('pdfRemoteId', record['pdfRemoteId'], previous?['pdf_remote_id']),
+          'cover_image_path': preserveOrClear('coverImagePath', record['coverImagePath'], previous?['cover_image_path']),
+          'summary_text': preserveOrClear('summary', record['summaryText'], previous?['summary_text']),
           'subjects': record['subjects'],
           'hashtags': record['hashtags'],
-          'subject_categories': _preserveLocalValue(
-            record['subjectCategories'],
-            previous?['subject_categories'],
-          ),
-          'audiobook_asset_path': _preserveLocalValue(
-            record['audiobookAssetPath'],
-            previous?['audiobook_asset_path'],
-          ),
+          'subject_categories': preserveOrClear('subjectCategories', record['subjectCategories'], previous?['subject_categories']),
+          'audiobook_asset_path': preserveOrClear('audiobookAssetPath', record['audiobookAssetPath'], previous?['audiobook_asset_path']),
         };
 
         if (previous == null) {
