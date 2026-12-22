@@ -283,7 +283,7 @@ class WindowsCatalogSyncService {
 
         final clearFields = (record['clearFields'] ?? '')
             .toString()
-            .split(RegExp(r'[,;|،؛\\n]+'))
+            .split(RegExp(r'[,;|،؛\n]+'))
             .map((field) => field.trim())
             .where((field) => field.isNotEmpty)
             .toSet();
