@@ -236,9 +236,11 @@ class CatalogWindowsSync {
           ),
           'subjects': row['subjects'],
           'hashtags': row['hashtags'],
-          // If the snapshot contains status, it is authoritative (including null).
-          // Older snapshots without the key preserve the current local value.
-          'status': row.containsKey('status') ? row['status'] : old?['status'],
+          // Blank or null status means active; only an explicit inactive value
+          // marks a record as inactive.
+          'status': (row['status']?.toString().trim().isNotEmpty ?? false)
+              ? row['status'].toString().trim()
+              : 'active',
           'subject_categories': preserved(
             row,
             old,
