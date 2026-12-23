@@ -488,10 +488,18 @@ class HomeScreen extends StatelessWidget {
           children: [
             _buildBanner(context),
             SizedBox(height: sectionGap),
-            Text(
-              _t(context, 'explore'),
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyMedium,
+            SizedBox(
+              width: double.infinity,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  _t(context, 'explore'),
+                  maxLines: 1,
+                  softWrap: false,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+              ),
             ),
             SizedBox(height: sectionGap),
             TextField(
@@ -542,12 +550,12 @@ class HomeScreen extends StatelessWidget {
               ),
               children: [
                 CategoryTile(
-                  icon: Icons.menu_book_rounded,
+                  icon: Icons.auto_stories_rounded,
                   title: _t(context, 'books'),
                   onTap: () => _openCatalog(context),
                 ),
                 CategoryTile(
-                  icon: Icons.translate_rounded,
+                  icon: Icons.language_rounded,
                   title: _t(context, 'languages'),
                   onTap: () {
                     Navigator.of(context).push(
@@ -558,7 +566,7 @@ class HomeScreen extends StatelessWidget {
                   },
                 ),
                 CategoryTile(
-                  icon: Icons.auto_stories_rounded,
+                  icon: Icons.category_rounded,
                   title: _t(context, 'subjects'),
                   onTap: () {
                     Navigator.of(context).push(
@@ -569,34 +577,13 @@ class HomeScreen extends StatelessWidget {
                   },
                 ),
                 CategoryTile(
-                  icon: Icons.people_alt_rounded,
+                  icon: Icons.diversity_3_rounded,
                   title: _t(context, 'creators'),
                   onTap: () => _openCreators(context),
                 ),
               ],
             ),
-            SizedBox(height: sectionGap * 0.7),
-            Card(
-              child: InkWell(
-                borderRadius: BorderRadius.circular(12),
-                onTap: () => _openCatalog(context),
-                child: Padding(
-                  padding: EdgeInsets.all(veryCompact ? 10 : 13),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.library_books_outlined, size: 26),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          _t(context, 'home_catalog_description'),
-                        ),
-                      ),
-                      const Icon(Icons.chevron_right),
-                    ],
-                  ),
-                ),
-              ),
-            ),
+
           ],
         ),
       ),
