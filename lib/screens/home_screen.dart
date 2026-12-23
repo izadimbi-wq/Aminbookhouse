@@ -550,12 +550,12 @@ class HomeScreen extends StatelessWidget {
               ),
               children: [
                 CategoryTile(
-                  icon: Icons.menu_book_rounded,
+                  icon: Icons.auto_stories_rounded,
                   title: _t(context, 'books'),
                   onTap: () => _openCatalog(context),
                 ),
                 CategoryTile(
-                  icon: Icons.translate_rounded,
+                  icon: Icons.language_rounded,
                   title: _t(context, 'languages'),
                   onTap: () {
                     Navigator.of(context).push(
@@ -566,7 +566,7 @@ class HomeScreen extends StatelessWidget {
                   },
                 ),
                 CategoryTile(
-                  icon: Icons.auto_stories_rounded,
+                  icon: Icons.category_rounded,
                   title: _t(context, 'subjects'),
                   onTap: () {
                     Navigator.of(context).push(
@@ -577,7 +577,7 @@ class HomeScreen extends StatelessWidget {
                   },
                 ),
                 CategoryTile(
-                  icon: Icons.people_alt_rounded,
+                  icon: Icons.diversity_3_rounded,
                   title: _t(context, 'creators'),
                   onTap: () => _openCreators(context),
                 ),
