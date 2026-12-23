@@ -488,10 +488,18 @@ class HomeScreen extends StatelessWidget {
           children: [
             _buildBanner(context),
             SizedBox(height: sectionGap),
-            Text(
-              _t(context, 'explore'),
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyMedium,
+            SizedBox(
+              width: double.infinity,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  _t(context, 'explore'),
+                  maxLines: 1,
+                  softWrap: false,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+              ),
             ),
             SizedBox(height: sectionGap),
             TextField(
@@ -575,28 +583,7 @@ class HomeScreen extends StatelessWidget {
                 ),
               ],
             ),
-            SizedBox(height: sectionGap * 0.7),
-            Card(
-              child: InkWell(
-                borderRadius: BorderRadius.circular(12),
-                onTap: () => _openCatalog(context),
-                child: Padding(
-                  padding: EdgeInsets.all(veryCompact ? 10 : 13),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.library_books_outlined, size: 26),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          _t(context, 'home_catalog_description'),
-                        ),
-                      ),
-                      const Icon(Icons.chevron_right),
-                    ],
-                  ),
-                ),
-              ),
-            ),
+
           ],
         ),
       ),
