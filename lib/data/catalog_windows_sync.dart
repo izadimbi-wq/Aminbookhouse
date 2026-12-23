@@ -233,22 +233,6 @@ class CatalogWindowsSync {
             row, old, 'isbn', 'isbn',
             clearKey: 'isbn',
           ),
-          'edition': preserved(
-            row, old, 'edition', 'edition',
-            clearKey: 'edition',
-          ),
-          'printing_number': preserved(
-            row, old, 'printingNumber', 'printing_number',
-            clearKey: 'printingNumber',
-          ),
-          'series': preserved(
-            row, old, 'series', 'series',
-            clearKey: 'series',
-          ),
-          'volume_number': preserved(
-            row, old, 'volumeNumber', 'volume_number',
-            clearKey: 'volumeNumber',
-          ),
           'publication_place': row['publicationPlace'],
           'publication_year': row['publicationYear'],
           'page_count': row['pageCount'],
