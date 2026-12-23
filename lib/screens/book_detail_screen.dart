@@ -729,9 +729,9 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                               textAlign: rtl ? TextAlign.right : TextAlign.left,
                               style: TextStyle(
                                 fontFamily: family,
-                                fontSize: 20,
-                                height: lineHeight,
-                                fontWeight: FontWeight.w700,
+                                fontSize: 14,
+                                height: 1.35,
+                                fontWeight: FontWeight.w600,
                                 color: colors.onSurface,
                               ),
                             ),
@@ -753,8 +753,8 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                                 textAlign: TextAlign.right,
                                 style: TextStyle(
                                   fontFamily: persianFieldFontFamily(),
-                                  fontSize: 14,
-                                  height: 1.6,
+                                  fontSize: 12,
+                                  height: 1.5,
                                   color: colors.onSurface,
                                 ),
                               ),
