@@ -40,13 +40,13 @@ class CategoryTile extends StatelessWidget {
           borderRadius: BorderRadius.circular(18),
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Container(
-                  width: 48,
-                  height: 48,
+                  width: 40,
+                  height: 40,
                   decoration: BoxDecoration(
                     color: _gold.withValues(alpha: 0.16),
                     shape: BoxShape.circle,
@@ -55,9 +55,9 @@ class CategoryTile extends StatelessWidget {
                       width: 1,
                     ),
                   ),
-                  child: Icon(icon, color: _gold, size: 29),
+                  child: Icon(icon, color: _gold, size: 25),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
                 Text(
                   title,
                   textAlign: TextAlign.center,
@@ -65,8 +65,8 @@ class CategoryTile extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 14.5,
-                    height: 1.15,
+                    fontSize: 13.5,
+                    height: 1.1,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.1,
                   ),
