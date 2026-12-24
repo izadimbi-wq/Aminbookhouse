@@ -1,0 +1,37 @@
+name: Extract mockup PSD archive
+on:
+  push:
+    branches:
+      - tools/extract-mockup-psd-20261224
+    paths:
+      - .github/workflows/extract-mockup-psd.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install archive tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y p7zip-full
+      - name: Extract PSD archive
+        run: |
+          mkdir -p extracted
+          7z x Soft_Cover_Book_Mockup_v01.rar -oextracted -y
+          echo "=== Extracted files ==="
+          find extracted -type f -printf '%p %s bytes\\n'
+          echo "=== PSD files ==="
+          find extracted -type f -iname '*.psd' -print
+          test -n "$(find extracted -type f -iname '*.psd' -print -quit)"
+      - name: Upload extracted PSDs and inventory
+        uses: actions/upload-artifact@v4
+        with:
+          name: soft-cover-mockup-psd-extracted
+          path: |
+            extracted/
+          if-no-files-found: error
+          retention-days: 7
