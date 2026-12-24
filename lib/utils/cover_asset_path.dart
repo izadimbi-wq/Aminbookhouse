@@ -295,76 +295,41 @@ const Map<String, String> _legacyCoverFileNameMap = {
   "UR0067.jpeg": "UR0067.png",
 };
 
-/// Returns the generated transparent derivative for an attachment cover.
+/// Uses Excel's language-folder path unchanged; only legacy root files get derivatives.
 String processedCoverAssetPath(String originalPath) {
-  const sourceRoot = 'assets/Attachments/COVER/';
-  final normalizedPath = normalizedCoverSourcePath(originalPath);
-  if (!normalizedPath.startsWith(sourceRoot)) return originalPath;
-
-  final relativePath = normalizedPath.substring(sourceRoot.length);
-  final fileName = relativePath.split('/').last;
-  final dot = fileName.lastIndexOf('.');
-  if (dot <= 0) return normalizedPath;
-
-  final stem = fileName.substring(0, dot);
-  final extension = fileName.substring(dot + 1).toLowerCase();
-  // PNG covers are already optimized/transparent and stay at their source path.
-  if (extension == 'png') return normalizedPath;
-
-  // Processed derivatives are generated only for root-level legacy images.
-  // Language-folder assets are loaded directly to avoid changing their location.
-  if (relativePath.contains('/')) return normalizedPath;
-  return '${sourceRoot}processed/${stem.toUpperCase()}__${extension}.png';
+  const root = 'assets/Attachments/COVER/';
+  final source = normalizedCoverSourcePath(originalPath);
+  if (!source.startsWith(root)) return originalPath;
+  final relative = source.substring(root.length);
+  if (relative.contains('/')) return source;
+  final dot = relative.lastIndexOf('.');
+  if (dot <= 0) return source;
+  final extension = relative.substring(dot + 1).toLowerCase();
+  if (extension == 'png') return source;
+  final stem = relative.substring(0, dot);
+  return '\${root}processed/\${stem.toUpperCase()}__\${extension}.png';
 }
 
-/// Normalizes legacy cover names without discarding a language subfolder.
+/// Normalizes legacy root-level names while preserving the path from Excel.
 String normalizedCoverSourcePath(String originalPath) {
-  const sourceRoot = 'assets/Attachments/COVER/';
-  if (!originalPath.startsWith(sourceRoot)) return originalPath;
-
-  final relativePath = originalPath.substring(sourceRoot.length);
-  final segments = relativePath.split('/');
-  if (segments.length > 2 || segments.any((segment) => segment.isEmpty || segment == '.' || segment == '..')) {
+  const root = 'assets/Attachments/COVER/';
+  if (!originalPath.startsWith(root)) return originalPath;
+  final segments = originalPath.substring(root.length).split('/');
+  if (segments.length > 2 ||
+      segments.any((part) => part.isEmpty || part == '.' || part == '..')) {
     return originalPath;
   }
-
   final rawName = segments.last;
-  final correctedDots = rawName.replaceFirst(RegExp(r'\\.\\.(?=[^.]+$)'), '.');
-  final mappedName = segments.length == 1
-      ? (_legacyCoverFileNameMap[correctedDots] ?? correctedDots)
-      : correctedDots;
-  final match = RegExp(r'^([A-Za-z]{2,8}\\d{4})(\\.[^.]+)$').firstMatch(mappedName);
-  final normalizedName = match == null
-      ? mappedName
-      : '${match.group(1)!.toUpperCase()}${match.group(2)}';
-  final normalizedSegments = <String>[
-    if (segments.length == 2) segments.first.toUpperCase(),
-    normalizedName,
-  ];
-  return '${sourceRoot}${normalizedSegments.join('/')}';
-}
-
-/// Returns compatible locations for covers during the gradual folder migration.
-/// Existing root-level assets remain valid; a matching language folder is also tried.
-List<String> coverAssetFallbackPaths(String originalPath) {
-  const sourceRoot = 'assets/Attachments/COVER/';
-  final normalized = normalizedCoverSourcePath(originalPath);
-  if (!normalized.startsWith(sourceRoot)) return [normalized];
-
-  final relative = normalized.substring(sourceRoot.length);
-  final segments = relative.split('/');
-  final fileName = segments.last;
-  final candidates = <String>[normalized];
-
+  final corrected = rawName.replaceFirst(RegExp(r'\.\.(?=[^.]+$)'), '.');
+  final mapped = segments.length == 1
+      ? (_legacyCoverFileNameMap[corrected] ?? corrected)
+      : corrected;
+  final match = RegExp(r'^([A-Za-z]{2,8}\d{4})(\.[^.]+)$').firstMatch(mapped);
+  final name = match == null
+      ? mapped
+      : '\${match.group(1)!.toUpperCase()}\${match.group(2)}';
   if (segments.length == 2) {
-    candidates.add('${sourceRoot}${fileName}');
-  } else {
-    final match = RegExp(r'^([A-Z]{2,8}\\d{4}\\.[^.]+)$').firstMatch(fileName);
-    if (match != null) {
-      final languageFolder = match.group(1)!.replaceFirst(RegExp(r'\\d{4}\\.[^.]+$'), '');
-      candidates.add('${sourceRoot}${languageFolder}/${fileName}');
-    }
+    return '\${root}\${segments.first.toUpperCase()}/\${name}';
   }
-
-  return candidates.toSet().toList(growable: false);
+  return '\${root}\${name}';
 }
