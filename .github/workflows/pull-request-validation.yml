@@ -47,12 +47,6 @@ jobs:
             flutter create --platforms=android --project-name aminbookhouse .
           fi
 
-      - name: Install cover processing dependencies
-        run: python -m pip install --disable-pip-version-check Pillow numpy
-
-      - name: Generate transparent cover assets
-        run: python scripts/process_book_covers.py --input assets/Attachments/COVER --output assets/Attachments/COVER --manifest assets/data/catalog_windows_sync.json
-
       - name: Install dependencies
         run: flutter pub get
 
