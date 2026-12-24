@@ -1,7 +1,6 @@
 /// Confirmed legacy filename mappings from older on-device catalog versions.
 /// Current Excel coverImagePath values are authoritative and are returned unchanged.
 const Map<String, String> _legacyCoverFileNameMap = {
-const Map<String, String> _legacyCoverFileNameMap = {
   "cover_1018.png": "UR0047.png",
   "cover_1019.png": "UR0066.png",
   "cover_1021.png": "UR0052.png",
@@ -294,7 +293,6 @@ const Map<String, String> _legacyCoverFileNameMap = {
   "UR0031.jpeg": "UR0031.png",
   "UR0064.jpeg": "UR0064.png",
   "UR0067.jpeg": "UR0067.png",
-};
 };
 
 /// Returns the exact cover path supplied by Excel/catalog.
