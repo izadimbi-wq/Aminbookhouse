@@ -302,16 +302,17 @@ String processedCoverAssetPath(String originalPath) {
   if (!normalizedPath.startsWith(sourceRoot)) return originalPath;
 
   final fileName = normalizedPath.substring(sourceRoot.length);
-  if (fileName.contains('/')) return normalizedPath;
-  final dot = fileName.lastIndexOf('.');
+  final separator = fileName.lastIndexOf('/');
+  final directory = separator < 0 ? '' : fileName.substring(0, separator + 1);
+  final baseName = separator < 0 ? fileName : fileName.substring(separator + 1);
+  final dot = baseName.lastIndexOf('.');
   if (dot <= 0) return normalizedPath;
 
-  final stem = fileName.substring(0, dot);
-  final extension = fileName.substring(dot + 1).toLowerCase();
-  // Transparent and palette-optimized PNG covers stay in the main folder.
-  // Only legacy JPEG/WebP/GIF paths may use a generated derivative under processed/.
+  final stem = baseName.substring(0, dot);
+  final extension = baseName.substring(dot + 1).toLowerCase();
+  // Keep PNG originals; use verified generated PNG derivatives for other formats.
   if (extension == 'png') return normalizedPath;
-  return '${sourceRoot}processed/${stem.toUpperCase()}__${extension}.png';
+  return sourceRoot + directory + stem.toUpperCase() + '__' + extension + '.png';
 }
 
 /// Resolves legacy numeric, duplicate-dot, and lowercase BookID paths.
