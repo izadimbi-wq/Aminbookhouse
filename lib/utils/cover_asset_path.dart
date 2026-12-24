@@ -1,5 +1,6 @@
-/// Confirmed legacy filenames mapped to their BookID asset names.
-/// This preserves compatibility with older on-device database paths.
+/// Confirmed legacy filename mappings from older on-device catalog versions.
+/// Current Excel coverImagePath values are authoritative and are returned unchanged.
+const Map<String, String> _legacyCoverFileNameMap = {
 const Map<String, String> _legacyCoverFileNameMap = {
   "cover_1018.png": "UR0047.png",
   "cover_1019.png": "UR0066.png",
@@ -294,39 +295,26 @@ const Map<String, String> _legacyCoverFileNameMap = {
   "UR0064.jpeg": "UR0064.png",
   "UR0067.jpeg": "UR0067.png",
 };
+};
 
-/// Returns the generated transparent derivative for an attachment cover.
-String processedCoverAssetPath(String originalPath) {
-  const sourceRoot = 'assets/Attachments/COVER/';
-  final normalizedPath = normalizedCoverSourcePath(originalPath);
-  if (!normalizedPath.startsWith(sourceRoot)) return originalPath;
-
-  final fileName = normalizedPath.substring(sourceRoot.length);
-  final separator = fileName.lastIndexOf('/');
-  final directory = separator < 0 ? '' : fileName.substring(0, separator + 1);
-  final baseName = separator < 0 ? fileName : fileName.substring(separator + 1);
-  final dot = baseName.lastIndexOf('.');
-  if (dot <= 0) return normalizedPath;
-
-  final stem = baseName.substring(0, dot);
-  final extension = baseName.substring(dot + 1).toLowerCase();
-  // Keep PNG originals; use verified generated PNG derivatives for other formats.
-  if (extension == 'png') return normalizedPath;
-  return sourceRoot + directory + stem.toUpperCase() + '__' + extension + '.png';
-}
-
-/// Resolves legacy numeric, duplicate-dot, and lowercase BookID paths.
+/// Returns the exact cover path supplied by Excel/catalog.
+/// Only old root-level cover_NNNN.png references are mapped for backward compatibility.
 String normalizedCoverSourcePath(String originalPath) {
   const sourceRoot = 'assets/Attachments/COVER/';
   if (!originalPath.startsWith(sourceRoot)) return originalPath;
-  final rawName = originalPath.substring(sourceRoot.length);
-  final rawFileName = rawName.split('/').last;
-  final correctedDots = rawFileName.replaceFirst(RegExp(r'\.\.(?=[^.]+$)'), '.');
-  final mappedName = _legacyCoverFileNameMap[correctedDots] ?? correctedDots;
-  final match = RegExp(r'^([A-Za-z]{2,8}\d{4})(\.[^.]+)$').firstMatch(mappedName);
+
+  final relative = originalPath.substring(sourceRoot.length);
+  if (relative.contains('/')) return originalPath;
+
+  final mappedName = _legacyCoverFileNameMap[relative];
+  if (mappedName == null) return originalPath;
+
+  final match = RegExp(r'^([A-Za-z]{2,8})\d{4}(\.[^.]+)$').firstMatch(mappedName);
   if (match == null) return originalPath;
-  final bookId = match.group(1)!.toUpperCase();
-  final extension = match.group(2)!.toLowerCase();
-  final language = RegExp(r'^([A-Z]{2,8})').firstMatch(bookId)!.group(1)!;
-  return sourceRoot + language + '/' + bookId + extension;
+  final language = match.group(1)!.toUpperCase();
+  return '$sourceRoot$language/$mappedName';
 }
+
+/// Kept for source compatibility; cover loading uses the Excel path directly.
+String processedCoverAssetPath(String originalPath) =>
+    normalizedCoverSourcePath(originalPath);
