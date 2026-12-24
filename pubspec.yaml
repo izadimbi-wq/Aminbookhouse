@@ -34,6 +34,13 @@ flutter:
   uses-material-design: true
   assets:
     - assets/Attachments/COVER/
+    - assets/Attachments/COVER/AR/
+    - assets/Attachments/COVER/ARM/
+    - assets/Attachments/COVER/EN/
+    - assets/Attachments/COVER/PS/
+    - assets/Attachments/COVER/PT/
+    - assets/Attachments/COVER/SQ/
+    - assets/Attachments/COVER/TH/
     - assets/Attachments/TEXT/
     - assets/Attachments/AUDIOBOOK/
     - assets/data/catalog_seed.json
