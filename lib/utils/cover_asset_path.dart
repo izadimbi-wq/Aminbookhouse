@@ -322,14 +322,7 @@ String normalizedCoverSourcePath(String originalPath) {
   final rawFileName = rawName.split('/').last;
   final correctedDots = rawFileName.replaceFirst(RegExp(r'\.\.(?=[^.]+$)'), '.');
   final mappedName = _legacyCoverFileNameMap[correctedDots] ?? correctedDots;
-  final match = RegExp(r'^([A-Za-z]{2,8}\d{4})(\.[^.]+)).firstMatch(mappedName);
-  if (match == null) return originalPath;
-  final bookId = match.group(1)!.toUpperCase();
-  final extension = match.group(2)!.toLowerCase();
-  final language = RegExp(r'^([A-Z]{2,8})').firstMatch(bookId)!.group(1)!;
-  return sourceRoot + language + '/' + bookId + extension;
-}
-).firstMatch(mappedName);
+  final match = RegExp(r'^([A-Za-z]{2,8}\d{4})(\.[^.]+)$').firstMatch(mappedName);
   if (match == null) return originalPath;
   final bookId = match.group(1)!.toUpperCase();
   final extension = match.group(2)!.toLowerCase();
