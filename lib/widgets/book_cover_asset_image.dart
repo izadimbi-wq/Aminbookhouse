@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../utils/cover_asset_path.dart';
 
-/// Displays a processed transparent cover when available, otherwise the
-/// untouched source image. Legacy double-dot paths are normalized first.
+/// Loads the exact cover path stored in the Excel-synchronized catalog.
 class BookCoverAssetImage extends StatelessWidget {
   const BookCoverAssetImage({
     required this.path,
@@ -20,23 +19,12 @@ class BookCoverAssetImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final sourcePath = normalizedCoverSourcePath(path);
-    final processedPath = processedCoverAssetPath(path);
-
     return Image.asset(
-      processedPath,
+      normalizedCoverSourcePath(path),
       width: width,
       height: height,
       fit: fit,
-      errorBuilder: (context, error, stackTrace) {
-        return Image.asset(
-          sourcePath,
-          width: width,
-          height: height,
-          fit: fit,
-          errorBuilder: (_, __, ___) => _placeholder(),
-        );
-      },
+      errorBuilder: (_, __, ___) => _placeholder(),
     );
   }
 
