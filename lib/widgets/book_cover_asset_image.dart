@@ -40,7 +40,7 @@ class BookCoverAssetImage extends StatelessWidget {
     );
   }
 
-  Widget _placeholder() {
+  Widget _buildAsset(List<String> paths, int index) {\n    if (index >= paths.length) return _placeholder();\n    return Image.asset(\n      paths[index],\n      width: width,\n      height: height,\n      fit: fit,\n      errorBuilder: (_, __, ___) => _buildAsset(paths, index + 1),\n    );\n  }\n\n  Widget _placeholder() {
     return Container(
       width: width,
       height: height,
