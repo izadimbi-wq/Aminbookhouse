@@ -1,10 +1,5 @@
 #!/usr/bin/env python3
-"""Generate a read-only batch preview of transparent cover derivatives.
-
-Uses the same production processor as Android release. Source cover files and
-catalog manifest are never modified. Outputs PNG derivatives, CSV/JSON reports,
-and paginated contact sheets for manual review.
-"""
+"""Read-only recursive preview of transparent cover derivatives by language folder."""
 from __future__ import annotations
 
 import csv
@@ -12,7 +7,7 @@ import json
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
-from process_book_covers import SUPPORTED, normalize_cover_filename, remove_outer_background
+from process_book_covers import SUPPORTED, normalize_cover_relative_path, remove_outer_background
 
 ROOT = Path("assets/Attachments/COVER")
 MANIFEST = Path("assets/data/catalog_windows_sync.json")
@@ -26,24 +21,21 @@ THUMB = (180, 230)
 def referenced_files() -> set[str]:
     data = json.loads(MANIFEST.read_text(encoding="utf-8"))
     prefix = "assets/Attachments/COVER/"
-    names: set[str] = set()
-    for record in data.get("records", []):
-        path = record.get("coverImagePath")
-        if isinstance(path, str) and path.startswith(prefix):
-            rel = path[len(prefix):]
-            if rel and "/" not in rel:
-                names.add(normalize_cover_filename(rel))
-    return names
+    return {
+        normalize_cover_relative_path(value[len(prefix):])
+        for record in data.get("records", [])
+        if isinstance((value := record.get("coverImagePath")), str) and value.startswith(prefix)
+    }
 
 
 def checkerboard(size: tuple[int, int]) -> Image.Image:
     bg = Image.new("RGB", size, (238, 238, 238))
-    d = ImageDraw.Draw(bg)
+    draw = ImageDraw.Draw(bg)
     cell = 12
     for y in range(0, size[1], cell):
         for x in range(0, size[0], cell):
             if (x // cell + y // cell) % 2:
-                d.rectangle((x, y, x + cell - 1, y + cell - 1), fill=(205, 205, 205))
+                draw.rectangle((x, y, x + cell - 1, y + cell - 1), fill=(205, 205, 205))
     return bg
 
 
@@ -60,58 +52,73 @@ def main() -> None:
     DERIVATIVES.mkdir(parents=True, exist_ok=True)
     SHEETS.mkdir(parents=True, exist_ok=True)
     refs = referenced_files()
-    sources = sorted(p for p in ROOT.iterdir() if p.is_file() and p.suffix.lower() in SUPPORTED)
+    sources = sorted(p for p in ROOT.rglob("*") if p.is_file() and p.suffix.lower() in SUPPORTED
+                     and "processed" not in p.relative_to(ROOT).parts)
     rows: list[dict[str, object]] = []
     approved: list[tuple[str, Image.Image, Image.Image]] = []
+    source_names = set()
 
     for path in sources:
-        catalog_status = "REFERENCED" if normalize_cover_filename(path.name) in refs else "UNREFERENCED"
+        relative = path.relative_to(ROOT).as_posix()
+        normalized = normalize_cover_relative_path(relative)
+        source_names.add(normalized)
+        catalog_status = "REFERENCED" if normalized in refs else "UNREFERENCED"
         try:
             with Image.open(path) as opened:
                 original = opened.convert("RGBA")
                 width, height = original.size
                 processed, status = remove_outer_background(original)
             if processed is None:
-                rows.append({"filename": path.name, "status": f"REVIEW: {status}", "catalog_status": catalog_status, "width": width, "height": height, "transparent_percent": 0, "output": ""})
+                rows.append({"filename": relative, "status": f"REVIEW: {status}", "catalog_status": catalog_status,
+                             "width": width, "height": height, "transparent_percent": 0, "output": ""})
                 continue
-            destination = DERIVATIVES / f"{path.stem.upper()}__{path.suffix.lower().lstrip('.')}.png"
+            destination = DERIVATIVES / path.relative_to(ROOT).parent / f"{path.stem.upper()}__{path.suffix.lower().lstrip('.')}.png"
+            destination.parent.mkdir(parents=True, exist_ok=True)
             processed.save(destination, format="PNG", optimize=True)
             with Image.open(destination) as check:
                 alpha = check.getchannel("A")
                 if check.mode != "RGBA" or alpha.getextrema()[0] == 255:
                     destination.unlink(missing_ok=True)
-                    rows.append({"filename": path.name, "status": "REVIEW: no transparent pixels", "catalog_status": catalog_status, "width": width, "height": height, "transparent_percent": 0, "output": ""})
+                    rows.append({"filename": relative, "status": "REVIEW: no transparent pixels",
+                                 "catalog_status": catalog_status, "width": width, "height": height,
+                                 "transparent_percent": 0, "output": ""})
                     continue
                 transparent = sum(1 for a in alpha.getdata() if a == 0)
                 total = alpha.width * alpha.height
             percent = round(100 * transparent / total, 2)
-            rows.append({"filename": path.name, "status": "PREVIEW_OK", "catalog_status": catalog_status, "width": width, "height": height, "transparent_percent": percent, "output": destination.name})
-            approved.append((path.name, original.copy(), processed.copy()))
+            output_rel = destination.relative_to(OUT).as_posix()
+            rows.append({"filename": relative, "status": "PREVIEW_OK", "catalog_status": catalog_status,
+                         "width": width, "height": height, "transparent_percent": percent, "output": output_rel})
+            approved.append((relative, original.copy(), processed.copy()))
         except Exception as exc:
-            rows.append({"filename": path.name, "status": f"REVIEW: {type(exc).__name__}: {exc}", "catalog_status": catalog_status, "width": "", "height": "", "transparent_percent": "", "output": ""})
+            rows.append({"filename": relative, "status": f"REVIEW: {type(exc).__name__}: {exc}",
+                         "catalog_status": catalog_status, "width": "", "height": "",
+                         "transparent_percent": "", "output": ""})
 
-    source_names = {normalize_cover_filename(p.name) for p in sources}
-    missing_referenced = sorted(refs - source_names)
-    for missing_name in missing_referenced:
-        rows.append({"filename": missing_name, "status": "MISSING_SOURCE", "catalog_status": "REFERENCED", "width": "", "height": "", "transparent_percent": "", "output": ""})
+    missing = sorted(refs - source_names)
+    for name in missing:
+        rows.append({"filename": name, "status": "MISSING_SOURCE", "catalog_status": "REFERENCED",
+                     "width": "", "height": "", "transparent_percent": "", "output": ""})
 
     csv_path = OUT / "cover-processing-report.csv"
-    with csv_path.open("w", newline="", encoding="utf-8-sig") as f:
-        writer = csv.DictWriter(f, fieldnames=["filename", "status", "catalog_status", "width", "height", "transparent_percent", "output"])
+    with csv_path.open("w", newline="", encoding="utf-8-sig") as handle:
+        writer = csv.DictWriter(handle, fieldnames=["filename", "status", "catalog_status", "width", "height",
+                                                     "transparent_percent", "output"])
         writer.writeheader()
         writer.writerows(rows)
-    (OUT / "cover-processing-summary.json").write_text(json.dumps({
+    summary = {
         "total_source_images": len(sources),
         "manifest_referenced_images": len(refs),
-        "missing_referenced_images": len(missing_referenced),
+        "missing_referenced_images": len(missing),
         "processed_preview_ok": sum(r["status"] == "PREVIEW_OK" for r in rows),
         "referenced_processed": sum(r["status"] == "PREVIEW_OK" and r["catalog_status"] == "REFERENCED" for r in rows),
         "unreferenced_processed": sum(r["status"] == "PREVIEW_OK" and r["catalog_status"] == "UNREFERENCED" for r in rows),
         "manual_review": sum(str(r["status"]).startswith("REVIEW:") for r in rows),
         "unreferenced_source_images": sum(r.get("catalog_status") == "UNREFERENCED" for r in rows),
         "originals_modified": False,
-        "processor": "scripts/process_book_covers.py (same as Android release)",
-    }, ensure_ascii=False, indent=2), encoding="utf-8")
+        "recursive_language_folder_scan": True,
+    }
+    (OUT / "cover-processing-summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
 
     font = ImageFont.load_default()
     for page_start in range(0, len(approved), PER_PAGE):
@@ -120,11 +127,9 @@ def main() -> None:
         sheet = Image.new("RGB", (4 * cell_w, 6 * cell_h), "white")
         draw = ImageDraw.Draw(sheet)
         for i, (name, before, after) in enumerate(page):
-            x = (i % 4) * cell_w
-            y = (i // 4) * cell_h
-            draw.text((x + 4, y + 3), name[:34], fill="black", font=font)
-            left = fit(before, THUMB)
-            right = fit(after, THUMB)
+            x, y = (i % 4) * cell_w, (i // 4) * cell_h
+            draw.text((x + 4, y + 3), name[:48], fill="black", font=font)
+            left, right = fit(before, THUMB), fit(after, THUMB)
             cb = checkerboard(THUMB)
             cb.paste(left, (0, 0), left.getchannel("A"))
             sheet.paste(cb, (x + 4, y + 22))
@@ -134,8 +139,7 @@ def main() -> None:
             draw.text((x + 4, y + 22 + THUMB[1]), "BEFORE", fill="black", font=font)
             draw.text((x + 2 * THUMB[0] + 16, y + 22 + THUMB[1]), "AFTER", fill="black", font=font)
         sheet.save(SHEETS / f"contact-sheet-{page_start // PER_PAGE + 1:02d}.jpg", quality=88)
-
-    print((OUT / "cover-processing-summary.json").read_text(encoding="utf-8"))
+    print(json.dumps(summary, ensure_ascii=False, indent=2))
     print(f"CSV report: {csv_path}")
     print(f"Contact sheets: {len(list(SHEETS.glob('*.jpg')))}")
 
