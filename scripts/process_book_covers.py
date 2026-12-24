@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Create conservative transparent PNG derivatives for covers, recursively by language folder.
 
-Originals are never modified. The output mirrors the source folder structure.
+Originals are never modified. JPEG/WebP/GIF derivatives mirror the language folders. PNG originals are left untouched for the separate alpha audit.
 """
 from __future__ import annotations
 
@@ -90,8 +90,8 @@ def process_folder(source: Path, output: Path, referenced_names: set[str] | None
     output.mkdir(parents=True, exist_ok=True)
     sources = sorted(p for p in source.rglob("*") if p.is_file()
                      and p.suffix.lower() in SUPPORTED
-                     and "processed" not in p.relative_to(source).parts
-                     and not (p.suffix.lower() == ".png" and p.stem.lower().endswith(("__jpeg", "__jpg", "__webp", "__gif"))))
+                     and p.suffix.lower() != ".png"
+                     and "processed" not in p.relative_to(source).parts)
     available = {normalize_cover_relative_path(p.relative_to(source).as_posix()) for p in sources}
     if referenced_names is not None:
         for missing in sorted(referenced_names - available):

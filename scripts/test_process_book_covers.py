@@ -25,13 +25,13 @@ class CoverProcessingTests(unittest.TestCase):
             nested.mkdir(parents=True)
             image = Image.new("RGB", (120, 160), "white")
             ImageDraw.Draw(image).rectangle((25, 15, 95, 145), fill=(30, 60, 90))
-            image.save(nested / "SQ0001.png")
+            image.save(nested / "SQ0001.jpeg")
 
-            count = process_folder(source, output, {"SQ/SQ0001.png"})
+            count = process_folder(source, output, {"SQ/SQ0001.jpeg"})
 
             self.assertEqual(count, 1)
-            self.assertTrue((output / "SQ" / "SQ0001__png.png").is_file())
-            self.assertTrue((nested / "SQ0001.png").is_file())
+            self.assertTrue((output / "SQ" / "SQ0001__jpeg.png").is_file())
+            self.assertTrue((nested / "SQ0001.jpeg").is_file())
 
     def test_removes_only_border_connected_background(self):
         image = Image.new("RGB", (240, 320), "white")
@@ -74,18 +74,18 @@ class CoverProcessingTests(unittest.TestCase):
             output = root / "processed"
             source.mkdir()
 
-            for name in ("cover.png", "unused.png"):
+            for name in ("cover.jpeg", "unused.jpeg"):
                 image = Image.new("RGB", (120, 160), "white")
                 ImageDraw.Draw(image).rectangle((25, 15, 95, 145), fill=(30, 60, 90))
                 image.save(source / name)
 
-            original_bytes = (source / "cover.png").read_bytes()
-            count = process_folder(source, output, {"cover.png"})
+            original_bytes = (source / "cover.jpeg").read_bytes()
+            count = process_folder(source, output, {"cover.jpeg"})
 
             self.assertEqual(count, 1)
-            self.assertTrue((output / "COVER__png.png").is_file())
-            self.assertFalse((output / "unused.png").exists())
-            self.assertEqual((source / "cover.png").read_bytes(), original_bytes)
+            self.assertTrue((output / "COVER__jpeg.png").is_file())
+            self.assertFalse((output / "unused.jpeg").exists())
+            self.assertEqual((source / "cover.jpeg").read_bytes(), original_bytes)
 
 
 if __name__ == "__main__":
