@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../utils/cover_asset_path.dart';
 
-/// Displays a processed transparent cover when available, otherwise the
-/// untouched source image. Legacy double-dot paths are normalized first.
+/// Loads the exact Excel-supplied path, retaining legacy derivative support.
 class BookCoverAssetImage extends StatelessWidget {
   const BookCoverAssetImage({
     required this.path,
@@ -20,37 +19,32 @@ class BookCoverAssetImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final sourcePath = normalizedCoverSourcePath(path);
-    final processedPath = processedCoverAssetPath(path);
+    final source = normalizedCoverSourcePath(path);
+    final processed = processedCoverAssetPath(path);
+    final candidates = <String>[processed, source].toSet().toList();
+    return _load(candidates, 0);
+  }
 
+  Widget _load(List<String> paths, int index) {
+    if (index >= paths.length) return _placeholder();
     return Image.asset(
-      processedPath,
+      paths[index],
       width: width,
       height: height,
       fit: fit,
-      errorBuilder: (context, error, stackTrace) {
-        return Image.asset(
-          sourcePath,
-          width: width,
-          height: height,
-          fit: fit,
-          errorBuilder: (_, __, ___) => _placeholder(),
-        );
-      },
+      errorBuilder: (_, __, ___) => _load(paths, index + 1),
     );
   }
 
-  Widget _placeholder() {
-    return Container(
-      width: width,
-      height: height,
-      color: const Color(0xFFE9E4D8),
-      alignment: Alignment.center,
-      child: const Icon(
-        Icons.menu_book_rounded,
-        color: Color(0xFF17324D),
-        size: 34,
-      ),
-    );
-  }
+  Widget _placeholder() => Container(
+        width: width,
+        height: height,
+        color: const Color(0xFFE9E4D8),
+        alignment: Alignment.center,
+        child: const Icon(
+          Icons.menu_book_rounded,
+          color: Color(0xFF17324D),
+          size: 34,
+        ),
+      );
 }

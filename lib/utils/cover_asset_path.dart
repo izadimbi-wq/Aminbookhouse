@@ -295,35 +295,41 @@ const Map<String, String> _legacyCoverFileNameMap = {
   "UR0067.jpeg": "UR0067.png",
 };
 
-/// Returns the generated transparent derivative for an attachment cover.
+/// Uses Excel's language-folder path unchanged; only legacy root files get derivatives.
 String processedCoverAssetPath(String originalPath) {
-  const sourceRoot = 'assets/Attachments/COVER/';
-  final normalizedPath = normalizedCoverSourcePath(originalPath);
-  if (!normalizedPath.startsWith(sourceRoot)) return originalPath;
-
-  final fileName = normalizedPath.substring(sourceRoot.length);
-  if (fileName.contains('/')) return originalPath;
-  final dot = fileName.lastIndexOf('.');
-  if (dot <= 0) return normalizedPath;
-
-  final stem = fileName.substring(0, dot);
-  final extension = fileName.substring(dot + 1).toLowerCase();
-  // Transparent and palette-optimized PNG covers stay in the main folder.
-  // Only legacy JPEG/WebP/GIF paths may use a generated derivative under processed/.
-  if (extension == 'png') return normalizedPath;
-  return '${sourceRoot}processed/${stem.toUpperCase()}__${extension}.png';
+  const root = 'assets/Attachments/COVER/';
+  final source = normalizedCoverSourcePath(originalPath);
+  if (!source.startsWith(root)) return originalPath;
+  final relative = source.substring(root.length);
+  if (relative.contains('/')) return source;
+  final dot = relative.lastIndexOf('.');
+  if (dot <= 0) return source;
+  final extension = relative.substring(dot + 1).toLowerCase();
+  if (extension == 'png') return source;
+  final stem = relative.substring(0, dot);
+  return '\${root}processed/\${stem.toUpperCase()}__\${extension}.png';
 }
 
-/// Resolves legacy numeric, duplicate-dot, and lowercase BookID paths.
+/// Normalizes legacy root-level names while preserving the path from Excel.
 String normalizedCoverSourcePath(String originalPath) {
-  const sourceRoot = 'assets/Attachments/COVER/';
-  if (!originalPath.startsWith(sourceRoot)) return originalPath;
-  final rawName = originalPath.substring(sourceRoot.length);
-  if (rawName.contains('/')) return originalPath;
-
-  final correctedDots = rawName.replaceFirst(RegExp(r'\.\.(?=[^.]+$)'), '.');
-  final mappedName = _legacyCoverFileNameMap[correctedDots] ?? correctedDots;
-  final match = RegExp(r'^([A-Za-z]{2,8}\d{4})(\.[^.]+)$').firstMatch(mappedName);
-  final normalizedName = match == null ? mappedName : '${match.group(1)!.toUpperCase()}${match.group(2)}';
-  return '${sourceRoot}${normalizedName}';
+  const root = 'assets/Attachments/COVER/';
+  if (!originalPath.startsWith(root)) return originalPath;
+  final segments = originalPath.substring(root.length).split('/');
+  if (segments.length > 2 ||
+      segments.any((part) => part.isEmpty || part == '.' || part == '..')) {
+    return originalPath;
+  }
+  final rawName = segments.last;
+  final corrected = rawName.replaceFirst(RegExp(r'\.\.(?=[^.]+$)'), '.');
+  final mapped = segments.length == 1
+      ? (_legacyCoverFileNameMap[corrected] ?? corrected)
+      : corrected;
+  final match = RegExp(r'^([A-Za-z]{2,8}\d{4})(\.[^.]+)$').firstMatch(mapped);
+  final name = match == null
+      ? mapped
+      : '\${match.group(1)!.toUpperCase()}\${match.group(2)}';
+  if (segments.length == 2) {
+    return '\${root}\${segments.first.toUpperCase()}/\${name}';
+  }
+  return '\${root}\${name}';
 }
