@@ -4,13 +4,34 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-from process_book_covers import normalize_cover_filename, process_folder, remove_outer_background
+from process_book_covers import normalize_cover_filename, normalize_cover_relative_path, process_folder, remove_outer_background
 
 
 class CoverProcessingTests(unittest.TestCase):
     def test_normalizes_duplicate_dot_manifest_paths(self):
         self.assertEqual(normalize_cover_filename('AR0002..jpeg'), 'AR0002.jpeg')
         self.assertEqual(normalize_cover_filename('ur0067..PNG'), 'UR0067.png')
+
+    def test_normalizes_language_folder_paths(self):
+        self.assertEqual(normalize_cover_relative_path("sq/sq0001..PNG"), "SQ/SQ0001.png")
+        self.assertEqual(normalize_cover_relative_path("cover_1052.png"), "cover_1052.png")
+
+    def test_process_folder_scans_language_folders_and_preserves_output_folder(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "source"
+            output = root / "processed"
+            nested = source / "SQ"
+            nested.mkdir(parents=True)
+            image = Image.new("RGB", (120, 160), "white")
+            ImageDraw.Draw(image).rectangle((25, 15, 95, 145), fill=(30, 60, 90))
+            image.save(nested / "SQ0001.png")
+
+            count = process_folder(source, output, {"SQ/SQ0001.png"})
+
+            self.assertEqual(count, 1)
+            self.assertTrue((output / "SQ" / "SQ0001__png.png").is_file())
+            self.assertTrue((nested / "SQ0001.png").is_file())
 
     def test_removes_only_border_connected_background(self):
         image = Image.new("RGB", (240, 320), "white")
