@@ -1,0 +1,979 @@
+# Cover attachment repository audit (provisional)
+
+Date: 2026-12-24
+Repository: `izadimbi-wq/Aminbookhouse`, branch `main`
+Excel source repository: `izadimbi-wq/Windows-aminbookhouse`
+Excel source file: `Aminbookhouse_Bibliographical_Import.xlsx`
+
+## Scope and safety
+
+This is a read-only inventory based on the Android repository tree and `assets/data/catalog_windows_sync.json`.
+The Excel workbook has **not yet been parsed and reconciled row-by-row**. Therefore "unreferenced" below means "not referenced by the current sync JSON", not confirmed unused.
+No cover file has been deleted, moved, renamed, or overwritten.
+
+## Inventory
+
+- Catalog records in sync JSON: 622
+- Records with a cover path: 468
+- Files under `assets/Attachments/COVER/`: 1104
+- Total stored size: 82.43 MiB
+- Exact-content duplicate groups by Git blob SHA: 71
+- Files participating in those duplicate groups: 142
+- Sync JSON cover paths missing from repository: 39
+- Files not referenced by sync JSON: 676
+
+## Exact duplicate groups
+
+These files have identical Git blob content (stronger than matching names). Keep/delete decisions still require Excel reference and canonical-path reconciliation.
+
+- SHA `8b137891791fe96927ad78e64b0aad7bded08bdc`
+  - `assets/Attachments/COVER/AR/AR0001.png`
+  - `assets/Attachments/COVER/EN/1`
+- SHA `95e697c94e191b8a0aa70f6c9a8b03aa9fd1f567`
+  - `assets/Attachments/COVER/AR0010.png`
+  - `assets/Attachments/COVER/AR0010__jpeg.png`
+- SHA `4bd825df03859b8d6641c796f7e56383442a2161`
+  - `assets/Attachments/COVER/AR0029.png`
+  - `assets/Attachments/COVER/AR0029__jpeg.png`
+- SHA `e6eeab30ed581103077831e328a34289d62d57e4`
+  - `assets/Attachments/COVER/AR0040.png`
+  - `assets/Attachments/COVER/AR0040__jpeg.png`
+- SHA `b56b22206b70728f855aedf4dc902416c5db93c5`
+  - `assets/Attachments/COVER/AR0043.png`
+  - `assets/Attachments/COVER/AR0043__jpeg.png`
+- SHA `634b6c92be47986a83d2fef9298ca70d4b726aca`
+  - `assets/Attachments/COVER/AR0050.png`
+  - `assets/Attachments/COVER/AR0050__jpeg.png`
+- SHA `8117326def12915ba7bfd15222eb360329312940`
+  - `assets/Attachments/COVER/AR0063.png`
+  - `assets/Attachments/COVER/AR0063__jpeg.png`
+- SHA `94953a0480fc7747b5f2f86744289ba9f2380aaa`
+  - `assets/Attachments/COVER/AR0066.png`
+  - `assets/Attachments/COVER/AR0066__jpeg.png`
+- SHA `f16f0c34dc38b28514c3c3809b985981ee7acf1b`
+  - `assets/Attachments/COVER/AR0070.png`
+  - `assets/Attachments/COVER/AR0070__jpeg.png`
+- SHA `d79377e3f10b7ae669b0b33fcc9430c8b5eea2bd`
+  - `assets/Attachments/COVER/AR0072.png`
+  - `assets/Attachments/COVER/AR0072__jpeg.png`
+- SHA `de5c84f5620547790c2bcf7abeed15dc4a4f6f0a`
+  - `assets/Attachments/COVER/AR0076.png`
+  - `assets/Attachments/COVER/AR0076__jpeg.png`
+- SHA `185cb4e737fe86e2d7afbbc0edc6b06766c8b476`
+  - `assets/Attachments/COVER/AR0103.png`
+  - `assets/Attachments/COVER/AR0103__jpeg.png`
+- SHA `8cf4272b9aea5f08c3b01367b2173e94ee78e859`
+  - `assets/Attachments/COVER/AR0112.png`
+  - `assets/Attachments/COVER/AR0112__jpeg.png`
+- SHA `f3e1e7973e160824ae76730c971a542b66295502`
+  - `assets/Attachments/COVER/AR0123.png`
+  - `assets/Attachments/COVER/AR0123__jpeg.png`
+- SHA `a7a8b09b856154d5e106d54b8e3880a7c7155bd2`
+  - `assets/Attachments/COVER/AR0127.png`
+  - `assets/Attachments/COVER/AR0127__jpeg.png`
+- SHA `3efe7f862dfc4205cb38f4d73781c3df3f25e820`
+  - `assets/Attachments/COVER/AR0144.png`
+  - `assets/Attachments/COVER/AR0144__jpeg.png`
+- SHA `98724e37b329f99171b298fc9dcaddae674e4cc7`
+  - `assets/Attachments/COVER/AR0157.png`
+  - `assets/Attachments/COVER/AR0157__jpeg.png`
+- SHA `6ea60672804b2adbd53f2698baf2aca0bd7ccc2b`
+  - `assets/Attachments/COVER/AR0188.png`
+  - `assets/Attachments/COVER/AR0188__jpeg.png`
+- SHA `777e9f265f81f6da6d6323c95c93f884a6043bfc`
+  - `assets/Attachments/COVER/AR0205.png`
+  - `assets/Attachments/COVER/AR0205__jpeg.png`
+- SHA `9787c18e8bb7156d57fd0a990e69f9a96857a46b`
+  - `assets/Attachments/COVER/AR0207.jpeg`
+  - `assets/Attachments/COVER/AR0207.jpg`
+- SHA `071308998a8c41ef084f08ee622787b998624142`
+  - `assets/Attachments/COVER/AR0207__jpeg.png`
+  - `assets/Attachments/COVER/AR0207__jpg.png`
+- SHA `1af785f4b08bf310f095021980e2fa4a29d6092d`
+  - `assets/Attachments/COVER/BN0002.png`
+  - `assets/Attachments/COVER/BN0002__jpeg.png`
+- SHA `5440d620edc2ad918c3ba32d64d42beeb68dae63`
+  - `assets/Attachments/COVER/BN0003.png`
+  - `assets/Attachments/COVER/BN0003__jpeg.png`
+- SHA `9fb5f01b0c27516933251da78ebd1d22638d79a1`
+  - `assets/Attachments/COVER/BS0001.png`
+  - `assets/Attachments/COVER/BS0001__jpeg.png`
+- SHA `3e629cec6c66d8df3064da653c5117c6d5d65d21`
+  - `assets/Attachments/COVER/BS0006.png`
+  - `assets/Attachments/COVER/BS0006__jpeg.png`
+- SHA `e323f89e60a9b946ab4f293dd094c359e964af12`
+  - `assets/Attachments/COVER/BS0007.png`
+  - `assets/Attachments/COVER/BS0007__jpeg.png`
+- SHA `5fd6028b8593d48ed3103b2e07ecf14cca72e71d`
+  - `assets/Attachments/COVER/DE0003.png`
+  - `assets/Attachments/COVER/DE0003__jpeg.png`
+- SHA `f2a99fdaaacb881fc5c5bb8bfc44611c3c95b106`
+  - `assets/Attachments/COVER/DE0004.png`
+  - `assets/Attachments/COVER/DE0004__jpeg.png`
+- SHA `ed801535f019946bc18142396545f88cf6767320`
+  - `assets/Attachments/COVER/EN0002.png`
+  - `assets/Attachments/COVER/EN0002__jpeg.png`
+- SHA `0f752dba6fa8644ced72003d73afdb9fe842f1b3`
+  - `assets/Attachments/COVER/EN0003.png`
+  - `assets/Attachments/COVER/EN0003__jpeg.png`
+- SHA `b5c3a9ae4d0cb0371bb438881bf106cb2dd8c281`
+  - `assets/Attachments/COVER/EN0005.png`
+  - `assets/Attachments/COVER/EN0005__jpeg.png`
+- SHA `11d26d0572ad31b467a8d74f0e161dd061fb4237`
+  - `assets/Attachments/COVER/EN0006.png`
+  - `assets/Attachments/COVER/EN0006__jpeg.png`
+- SHA `19e2d80953d48f30cfad0a5943b022d5d8c46324`
+  - `assets/Attachments/COVER/EN0010.png`
+  - `assets/Attachments/COVER/EN0010__jpeg.png`
+- SHA `55cde11456d1bdadc97f7ac74cb341ca80e4cbd0`
+  - `assets/Attachments/COVER/EN0015.png`
+  - `assets/Attachments/COVER/EN0015__jpeg.png`
+- SHA `9d31fbca6a71825b756b2425a7a6adf2d699e89f`
+  - `assets/Attachments/COVER/EN0019.jpeg`
+  - `assets/Attachments/COVER/EN0019.jpg`
+- SHA `d6e0a76854d06293cf6e3f05e3f4260e5dbe205c`
+  - `assets/Attachments/COVER/EN0019__jpeg.png`
+  - `assets/Attachments/COVER/EN0019__jpg.png`
+- SHA `13fd2c3694cc60e7c54fd21667a5b408d5c9fba7`
+  - `assets/Attachments/COVER/EN0046.png`
+  - `assets/Attachments/COVER/EN0046__jpeg.png`
+- SHA `1aae9a147ef537180e60bcc75939177db2a2af2c`
+  - `assets/Attachments/COVER/FR0001.png`
+  - `assets/Attachments/COVER/FR0001__jpeg.png`
+- SHA `0bdab8a5baa6a7fe890bdb7538c171fbbf7c706a`
+  - `assets/Attachments/COVER/FR0004.png`
+  - `assets/Attachments/COVER/FR0004__jpeg.png`
+- SHA `a0b40037caba1a12d1b16677561f944cc178d19c`
+  - `assets/Attachments/COVER/FR0005.png`
+  - `assets/Attachments/COVER/FR0005__jpeg.png`
+- SHA `d52cfbe5632050869901a06a2d1b16612b61fe9a`
+  - `assets/Attachments/COVER/FR0007.png`
+  - `assets/Attachments/COVER/FR0007__jpeg.png`
+- SHA `01166c296a435e2d1dda650e4e0f56998dc908e8`
+  - `assets/Attachments/COVER/FR0008.png`
+  - `assets/Attachments/COVER/FR0008__jpeg.png`
+- SHA `8897960ae1d7b3ce6019d4023ef1ad1f07d10f5b`
+  - `assets/Attachments/COVER/FR0009.png`
+  - `assets/Attachments/COVER/FR0009__jpeg.png`
+- SHA `a79e6728d17a2add317f8e257cde4efd4eeebac9`
+  - `assets/Attachments/COVER/FR0010.png`
+  - `assets/Attachments/COVER/FR0010__jpg.png`
+- SHA `e30113bf7836768c5009c35ddf53d70be3986abb`
+  - `assets/Attachments/COVER/HA0002.png`
+  - `assets/Attachments/COVER/HA0002__jpeg.png`
+- SHA `0765121583b78c2c6aa5913c9b872f970f5684ec`
+  - `assets/Attachments/COVER/IT0002.png`
+  - `assets/Attachments/COVER/IT0002__jpg.png`
+- SHA `ead01e951fef7076da2cc6b4c6c5fb911c32b088`
+  - `assets/Attachments/COVER/KK0001.png`
+  - `assets/Attachments/COVER/KK0001__jpeg.png`
+- SHA `6d505aada4db53d116b7367c65f3a9cdcca81838`
+  - `assets/Attachments/COVER/KS0001.png`
+  - `assets/Attachments/COVER/KS0001__jpeg.png`
+- SHA `f18b717b0bf99a195b046ea97750b0b88eb92009`
+  - `assets/Attachments/COVER/KS0002.png`
+  - `assets/Attachments/COVER/KS0002__jpeg.png`
+- SHA `c3f7f3b08a36122ec5147be9956e33ce3badc846`
+  - `assets/Attachments/COVER/KS0003.png`
+  - `assets/Attachments/COVER/KS0003__jpeg.png`
+- SHA `67ec35a5ccefc6f9fc7fc8d72d2927de2c275eb4`
+  - `assets/Attachments/COVER/KU0001.png`
+  - `assets/Attachments/COVER/KU0001__jpg.png`
+- SHA `c8ce65cae0e03e7ed0df5d7977b7466ea78ae8af`
+  - `assets/Attachments/COVER/MS0008.jpeg`
+  - `assets/Attachments/COVER/MS0008.jpg`
+- SHA `373c5b230645b269dacf66197fb4e1344d65f8e7`
+  - `assets/Attachments/COVER/MS0008__jpeg.png`
+  - `assets/Attachments/COVER/MS0008__jpg.png`
+- SHA `f6aedb324f73eb7f19da9db40eac31939d852ee9`
+  - `assets/Attachments/COVER/MS0016.png`
+  - `assets/Attachments/COVER/MS0016__jpg.png`
+- SHA `86ea95140d8850f2860aac70b1854ac4525d2315`
+  - `assets/Attachments/COVER/PS0002.png`
+  - `assets/Attachments/COVER/PS0002__jpeg.png`
+- SHA `fd20e59408d9e6dbec6da436293f8842f90513a4`
+  - `assets/Attachments/COVER/PS0003.jpeg`
+  - `assets/Attachments/COVER/PS0003.jpg`
+- SHA `4ff552a01a10677c973db5a6e231ad7056d0d9e6`
+  - `assets/Attachments/COVER/PS0003__jpeg.png`
+  - `assets/Attachments/COVER/PS0003__jpg.png`
+- SHA `dbd7fafdac0629075b6739fa21f783eaea5c4193`
+  - `assets/Attachments/COVER/PS0004.png`
+  - `assets/Attachments/COVER/PS0004__jpeg.png`
+- SHA `2f0b784d46b16d53f1c9d5a1551ee60bee11efbc`
+  - `assets/Attachments/COVER/PT0001.png`
+  - `assets/Attachments/COVER/PT0001__jpeg.png`
+- SHA `da48264e3b22e47cd323892666e703890a3c5cf2`
+  - `assets/Attachments/COVER/RU0002.png`
+  - `assets/Attachments/COVER/RU0002__jpeg.png`
+- SHA `5a967536c3484ffa3268a84c17bd3be7701f29ee`
+  - `assets/Attachments/COVER/SQ/SQ0001.png`
+  - `assets/Attachments/COVER/SQ0001.png`
+- SHA `5981a3405c4e259a6735a9f3ecbdbb739103cb00`
+  - `assets/Attachments/COVER/SQ/SQ0004.png`
+  - `assets/Attachments/COVER/SQ0004.png`
+- SHA `94c08470ad9bb7e5c058246a8682ae546362dd1e`
+  - `assets/Attachments/COVER/SQ/SQ0006.png`
+  - `assets/Attachments/COVER/SQ0006.png`
+- SHA `5986459e2d2b97f3979955de9aa3cc71c464fa29`
+  - `assets/Attachments/COVER/TR0002.png`
+  - `assets/Attachments/COVER/TR0002__jpeg.png`
+- SHA `3954b749d3eee63caf31ec01434583898957d9f7`
+  - `assets/Attachments/COVER/TR0006.png`
+  - `assets/Attachments/COVER/TR0006__jpeg.png`
+- SHA `3260df811028f6984c645276cc0e36d2a41e621d`
+  - `assets/Attachments/COVER/UR0011.png`
+  - `assets/Attachments/COVER/UR0011__jpeg.png`
+- SHA `0b1f971049fee3c4599c2ed7ab5304af816d47f1`
+  - `assets/Attachments/COVER/UR0013.png`
+  - `assets/Attachments/COVER/UR0013__jpeg.png`
+- SHA `db6421fd3466f364699c590045883c31fe725c06`
+  - `assets/Attachments/COVER/UR0020.png`
+  - `assets/Attachments/COVER/UR0020__jpeg.png`
+- SHA `0c2ee8ed7abbc88c21f14ab80fb71f6d5d2d03f8`
+  - `assets/Attachments/COVER/UR0042.png`
+  - `assets/Attachments/COVER/UR0042__jpeg.png`
+- SHA `9ab9ae2295295f7074167fd8d3585ff47369ad65`
+  - `assets/Attachments/COVER/UR0045.png`
+  - `assets/Attachments/COVER/UR0045__jpeg.png`
+- SHA `7145da9928cacc86e84de9515ba602e9738a43c7`
+  - `assets/Attachments/COVER/UR0060.png`
+  - `assets/Attachments/COVER/UR0060__jpeg.png`
+
+## Missing cover paths from sync JSON
+
+- `AR0005` → `assets/Attachments/COVER/AR0005.jpeg`
+- `AR0007` → `assets/Attachments/COVER/AR0007.jpeg`
+- `BS0005` → `assets/Attachments/COVER/BS0006.jpg`
+- `ES0009` → `assets/Attachments/COVER/ES0009.png`
+- `IT0001` → `assets/Attachments/COVER/IT/IT0001.png`
+- `IT0002` → `assets/Attachments/COVER/IT/IT0002.png`
+- `KK0001` → `assets/Attachments/COVER/KK/KK0001.png`
+- `KK0002` → `assets/Attachments/COVER/KK/KK0002.png`
+- `KU0001` → `assets/Attachments/COVER/MS/KU/KU0001.png`
+- `KS0001` → `assets/Attachments/COVER/KS/KS0001.png`
+- `KS0002` → `assets/Attachments/COVER/KS/KS0002.png`
+- `KS0003` → `assets/Attachments/COVER/KS/KS0003.png`
+- `MS0001` → `assets/Attachments/COVER/MS/MS0001.png`
+- `MS0002` → `assets/Attachments/COVER/MS/MS0002.png`
+- `MS0003` → `assets/Attachments/COVER/MS/MS0003.png`
+- `MS0004` → `assets/Attachments/COVER/MS/MS0004.png`
+- `MS0005` → `assets/Attachments/COVER/MS/MS0005.png`
+- `MS0006` → `assets/Attachments/COVER/MS/MS0006.png`
+- `MS0007` → `assets/Attachments/COVER/MS/MS0007.png`
+- `MS0008` → `assets/Attachments/COVER/MS/MS0008.png`
+- `MS0009` → `assets/Attachments/COVER/MS/MS0009.png`
+- `MS0010` → `assets/Attachments/COVER/MS/MS0010.png`
+- `MS0011` → `assets/Attachments/COVER/MS/MS0011.png`
+- `MS0012` → `assets/Attachments/COVER/MS/MS0012.png`
+- `MS0013` → `assets/Attachments/COVER/MS/MS0013.png`
+- `MS0014` → `assets/Attachments/COVER/MS/MS0014.png`
+- `MS0015` → `assets/Attachments/COVER/MS/MS0015.png`
+- `MS0016` → `assets/Attachments/COVER/MS/MS0016.png`
+- `MS0017` → `assets/Attachments/COVER/MS/MS0017.png`
+- `MS0018` → `assets/Attachments/COVER/MS/MS0018.png`
+- `MS0019` → `assets/Attachments/COVER/MS/MS0019.png`
+- `MS0020` → `assets/Attachments/COVER/MS/MS0020.png`
+- `MS0021` → `assets/Attachments/COVER/MS/MS0021.png`
+- `MS0022` → `assets/Attachments/COVER/MS/MS0022.png`
+- `MS0023` → `assets/Attachments/COVER/MS/MS0023.png`
+- `MS0024` → `assets/Attachments/COVER/MS/MS0024.png`
+- `MS0025` → `assets/Attachments/COVER/MS/MS0025.png`
+- `MS0026` → `assets/Attachments/COVER/MS/MS0026.png`
+- `ZH0001` → `assets/Attachments/COVER/ZH/ZH0001.png`
+
+## Files not referenced by sync JSON
+
+Count: 676. This list is not proof of obsolescence until compared against the Excel source and any other runtime references.
+
+- `assets/Attachments/COVER/AR/AR0001.png` (1 bytes)
+- `assets/Attachments/COVER/AR0005__jpeg.png` (32511 bytes)
+- `assets/Attachments/COVER/AR0007__jpeg.png` (34033 bytes)
+- `assets/Attachments/COVER/AR0010.png` (26574 bytes)
+- `assets/Attachments/COVER/AR0010__jpeg.png` (26574 bytes)
+- `assets/Attachments/COVER/AR0021.png` (131649 bytes)
+- `assets/Attachments/COVER/AR0021__jpeg.png` (133312 bytes)
+- `assets/Attachments/COVER/AR0022.png` (105019 bytes)
+- `assets/Attachments/COVER/AR0022__jpeg.png` (107333 bytes)
+- `assets/Attachments/COVER/AR0029.png` (37401 bytes)
+- `assets/Attachments/COVER/AR0029__jpeg.png` (37401 bytes)
+- `assets/Attachments/COVER/AR0032.png` (141534 bytes)
+- `assets/Attachments/COVER/AR0032__jpeg.png` (144719 bytes)
+- `assets/Attachments/COVER/AR0037.png` (122701 bytes)
+- `assets/Attachments/COVER/AR0037__jpeg.png` (124383 bytes)
+- `assets/Attachments/COVER/AR0040.png` (17848 bytes)
+- `assets/Attachments/COVER/AR0040__jpeg.png` (17848 bytes)
+- `assets/Attachments/COVER/AR0043.png` (27911 bytes)
+- `assets/Attachments/COVER/AR0043__jpeg.png` (27911 bytes)
+- `assets/Attachments/COVER/AR0050.png` (29264 bytes)
+- `assets/Attachments/COVER/AR0050__jpeg.png` (29264 bytes)
+- `assets/Attachments/COVER/AR0056.png` (134168 bytes)
+- `assets/Attachments/COVER/AR0056__jpeg.png` (141128 bytes)
+- `assets/Attachments/COVER/AR0063.png` (26057 bytes)
+- `assets/Attachments/COVER/AR0063__jpeg.png` (26057 bytes)
+- `assets/Attachments/COVER/AR0066.png` (38524 bytes)
+- `assets/Attachments/COVER/AR0066__jpeg.png` (38524 bytes)
+- `assets/Attachments/COVER/AR0070.png` (27513 bytes)
+- `assets/Attachments/COVER/AR0070__jpeg.png` (27513 bytes)
+- `assets/Attachments/COVER/AR0072.png` (22786 bytes)
+- `assets/Attachments/COVER/AR0072__jpeg.png` (22786 bytes)
+- `assets/Attachments/COVER/AR0076.png` (27026 bytes)
+- `assets/Attachments/COVER/AR0076__jpeg.png` (27026 bytes)
+- `assets/Attachments/COVER/AR0103.png` (27120 bytes)
+- `assets/Attachments/COVER/AR0103__jpeg.png` (27120 bytes)
+- `assets/Attachments/COVER/AR0112.png` (29868 bytes)
+- `assets/Attachments/COVER/AR0112__jpeg.png` (29868 bytes)
+- `assets/Attachments/COVER/AR0120.png` (113261 bytes)
+- `assets/Attachments/COVER/AR0120__jpeg.png` (118562 bytes)
+- `assets/Attachments/COVER/AR0123.png` (28556 bytes)
+- `assets/Attachments/COVER/AR0123__jpeg.png` (28556 bytes)
+- `assets/Attachments/COVER/AR0127.png` (35348 bytes)
+- `assets/Attachments/COVER/AR0127__jpeg.png` (35348 bytes)
+- `assets/Attachments/COVER/AR0144.png` (127532 bytes)
+- `assets/Attachments/COVER/AR0144__jpeg.png` (127532 bytes)
+- `assets/Attachments/COVER/AR0157.png` (27094 bytes)
+- `assets/Attachments/COVER/AR0157__jpeg.png` (27094 bytes)
+- `assets/Attachments/COVER/AR0161.jpeg` (138611 bytes)
+- `assets/Attachments/COVER/AR0161__jpeg.png` (117372 bytes)
+- `assets/Attachments/COVER/AR0162.png` (108680 bytes)
+- `assets/Attachments/COVER/AR0162__jpeg.png` (112084 bytes)
+- `assets/Attachments/COVER/AR0181.png` (140836 bytes)
+- `assets/Attachments/COVER/AR0181__jpeg.png` (149442 bytes)
+- `assets/Attachments/COVER/AR0188.png` (37003 bytes)
+- `assets/Attachments/COVER/AR0188__jpeg.png` (37003 bytes)
+- `assets/Attachments/COVER/AR0196.png` (115735 bytes)
+- `assets/Attachments/COVER/AR0196__jpeg.png` (116885 bytes)
+- `assets/Attachments/COVER/AR0198.png` (134588 bytes)
+- `assets/Attachments/COVER/AR0198__jpg.png` (137467 bytes)
+- `assets/Attachments/COVER/AR0199.png` (116978 bytes)
+- `assets/Attachments/COVER/AR0199__jpeg.png` (121836 bytes)
+- `assets/Attachments/COVER/AR0205.png` (26663 bytes)
+- `assets/Attachments/COVER/AR0205__jpeg.png` (26663 bytes)
+- `assets/Attachments/COVER/AR0207.jpg` (134354 bytes)
+- `assets/Attachments/COVER/AR0207.png` (131205 bytes)
+- `assets/Attachments/COVER/AR0207__jpeg.png` (134005 bytes)
+- `assets/Attachments/COVER/AR0207__jpg.png` (134005 bytes)
+- `assets/Attachments/COVER/AR0215.png` (117297 bytes)
+- `assets/Attachments/COVER/AR0215__jpeg.png` (121718 bytes)
+- `assets/Attachments/COVER/ARM/ARM0001.png` (75743 bytes)
+- `assets/Attachments/COVER/AZ0001.png` (106062 bytes)
+- `assets/Attachments/COVER/AZ0001__jpeg.png` (109777 bytes)
+- `assets/Attachments/COVER/BN0001.png` (141854 bytes)
+- `assets/Attachments/COVER/BN0001__jpg.png` (146904 bytes)
+- `assets/Attachments/COVER/BN0002.png` (93721 bytes)
+- `assets/Attachments/COVER/BN0002__jpeg.png` (93721 bytes)
+- `assets/Attachments/COVER/BN0003.png` (89033 bytes)
+- `assets/Attachments/COVER/BN0003__jpeg.png` (89033 bytes)
+- `assets/Attachments/COVER/BN0005.png` (177590 bytes)
+- `assets/Attachments/COVER/BN0005__jpg.png` (180701 bytes)
+- `assets/Attachments/COVER/BN0006.png` (135673 bytes)
+- `assets/Attachments/COVER/BN0006__jpg.png` (139114 bytes)
+- `assets/Attachments/COVER/BS0001.png` (78859 bytes)
+- `assets/Attachments/COVER/BS0001__jpeg.png` (78859 bytes)
+- `assets/Attachments/COVER/BS0002.png` (112914 bytes)
+- `assets/Attachments/COVER/BS0002__jpeg.png` (116788 bytes)
+- `assets/Attachments/COVER/BS0003.png` (134592 bytes)
+- `assets/Attachments/COVER/BS0003__jpeg.png` (135468 bytes)
+- `assets/Attachments/COVER/BS0004.png` (137470 bytes)
+- `assets/Attachments/COVER/BS0004__jpeg.png` (139023 bytes)
+- `assets/Attachments/COVER/BS0005.jpeg` (113068 bytes)
+- `assets/Attachments/COVER/BS0005.png` (143401 bytes)
+- `assets/Attachments/COVER/BS0005__jpeg.png` (145308 bytes)
+- `assets/Attachments/COVER/BS0006.png` (97496 bytes)
+- `assets/Attachments/COVER/BS0006__jpeg.png` (97496 bytes)
+- `assets/Attachments/COVER/BS0007.png` (81107 bytes)
+- `assets/Attachments/COVER/BS0007__jpeg.png` (81107 bytes)
+- `assets/Attachments/COVER/DE0001.png` (136544 bytes)
+- `assets/Attachments/COVER/DE0001__jpeg.png` (141013 bytes)
+- `assets/Attachments/COVER/DE0002.png` (106934 bytes)
+- `assets/Attachments/COVER/DE0002__jpeg.png` (108508 bytes)
+- `assets/Attachments/COVER/DE0003.png` (73063 bytes)
+- `assets/Attachments/COVER/DE0003__jpeg.png` (73063 bytes)
+- `assets/Attachments/COVER/DE0004.png` (71747 bytes)
+- `assets/Attachments/COVER/DE0004__jpeg.png` (71747 bytes)
+- `assets/Attachments/COVER/DE0005.png` (130109 bytes)
+- `assets/Attachments/COVER/DE0005__jpeg.png` (133687 bytes)
+- `assets/Attachments/COVER/DE0006.png` (126149 bytes)
+- `assets/Attachments/COVER/DE0006__jpeg.png` (129224 bytes)
+- `assets/Attachments/COVER/DE0007.png` (111738 bytes)
+- `assets/Attachments/COVER/DE0007__jpeg.png` (112501 bytes)
+- `assets/Attachments/COVER/DE0008.png` (141646 bytes)
+- `assets/Attachments/COVER/DE0008__jpeg.png` (145568 bytes)
+- `assets/Attachments/COVER/EL0001.png` (114086 bytes)
+- `assets/Attachments/COVER/EL0001__jpeg.png` (115502 bytes)
+- `assets/Attachments/COVER/EN/1` (1 bytes)
+- `assets/Attachments/COVER/EN0001.png` (147617 bytes)
+- `assets/Attachments/COVER/EN0001__jpeg.png` (148798 bytes)
+- `assets/Attachments/COVER/EN0002.png` (30215 bytes)
+- `assets/Attachments/COVER/EN0002__jpeg.png` (30215 bytes)
+- `assets/Attachments/COVER/EN0003.jpg` (220543 bytes)
+- `assets/Attachments/COVER/EN0003.png` (34744 bytes)
+- `assets/Attachments/COVER/EN0003__jpeg.png` (34744 bytes)
+- `assets/Attachments/COVER/EN0003__jpg.png` (188637 bytes)
+- `assets/Attachments/COVER/EN0004.png` (146103 bytes)
+- `assets/Attachments/COVER/EN0004__jpeg.png` (151479 bytes)
+- `assets/Attachments/COVER/EN0005.png` (100461 bytes)
+- `assets/Attachments/COVER/EN0005__jpeg.png` (100461 bytes)
+- `assets/Attachments/COVER/EN0006.png` (50241 bytes)
+- `assets/Attachments/COVER/EN0006__jpeg.png` (50241 bytes)
+- `assets/Attachments/COVER/EN0007.png` (134523 bytes)
+- `assets/Attachments/COVER/EN0007__jpeg.png` (138585 bytes)
+- `assets/Attachments/COVER/EN0008.png` (110727 bytes)
+- `assets/Attachments/COVER/EN0008__jpeg.png` (111115 bytes)
+- `assets/Attachments/COVER/EN0009.png` (142184 bytes)
+- `assets/Attachments/COVER/EN0009__jpeg.png` (144444 bytes)
+- `assets/Attachments/COVER/EN0010.png` (102156 bytes)
+- `assets/Attachments/COVER/EN0010__jpeg.png` (102156 bytes)
+- `assets/Attachments/COVER/EN0011.png` (148782 bytes)
+- `assets/Attachments/COVER/EN0011__jpeg.png` (153071 bytes)
+- `assets/Attachments/COVER/EN0012.png` (105801 bytes)
+- `assets/Attachments/COVER/EN0012__jpeg.png` (107773 bytes)
+- `assets/Attachments/COVER/EN0013.png` (119239 bytes)
+- `assets/Attachments/COVER/EN0013__jpeg.png` (120972 bytes)
+- `assets/Attachments/COVER/EN0014.png` (114008 bytes)
+- `assets/Attachments/COVER/EN0014__jpeg.png` (114179 bytes)
+- `assets/Attachments/COVER/EN0015.png` (91482 bytes)
+- `assets/Attachments/COVER/EN0015__jpeg.png` (91482 bytes)
+- `assets/Attachments/COVER/EN0016.png` (116009 bytes)
+- `assets/Attachments/COVER/EN0016__jpeg.png` (116802 bytes)
+- `assets/Attachments/COVER/EN0017.png` (150623 bytes)
+- `assets/Attachments/COVER/EN0017__jpeg.png` (153043 bytes)
+- `assets/Attachments/COVER/EN0018.png` (136678 bytes)
+- `assets/Attachments/COVER/EN0018__jpeg.png` (140698 bytes)
+- `assets/Attachments/COVER/EN0019.jpg` (175666 bytes)
+- `assets/Attachments/COVER/EN0019.png` (117214 bytes)
+- `assets/Attachments/COVER/EN0019__jpeg.png` (122435 bytes)
+- `assets/Attachments/COVER/EN0019__jpg.png` (122435 bytes)
+- `assets/Attachments/COVER/EN0020.png` (128687 bytes)
+- `assets/Attachments/COVER/EN0020__jpeg.png` (129971 bytes)
+- `assets/Attachments/COVER/EN0021.png` (130345 bytes)
+- `assets/Attachments/COVER/EN0021__jpeg.png` (133761 bytes)
+- `assets/Attachments/COVER/EN0022.png` (139362 bytes)
+- `assets/Attachments/COVER/EN0022__jpeg.png` (141472 bytes)
+- `assets/Attachments/COVER/EN0023.png` (122000 bytes)
+- `assets/Attachments/COVER/EN0023__jpeg.png` (123476 bytes)
+- `assets/Attachments/COVER/EN0024.png` (119042 bytes)
+- `assets/Attachments/COVER/EN0024__jpeg.png` (121538 bytes)
+- `assets/Attachments/COVER/EN0025.png` (103126 bytes)
+- `assets/Attachments/COVER/EN0025__jpeg.png` (104441 bytes)
+- `assets/Attachments/COVER/EN0026.png` (133321 bytes)
+- `assets/Attachments/COVER/EN0026__jpeg.png` (137265 bytes)
+- `assets/Attachments/COVER/EN0027.png` (107904 bytes)
+- `assets/Attachments/COVER/EN0027__jpeg.png` (108130 bytes)
+- `assets/Attachments/COVER/EN0028.png` (106069 bytes)
+- `assets/Attachments/COVER/EN0028__jpeg.png` (107291 bytes)
+- `assets/Attachments/COVER/EN0030.png` (152905 bytes)
+- `assets/Attachments/COVER/EN0030__jpeg.png` (153679 bytes)
+- `assets/Attachments/COVER/EN0031.png` (155570 bytes)
+- `assets/Attachments/COVER/EN0031__jpeg.png` (156094 bytes)
+- `assets/Attachments/COVER/EN0032.png` (124655 bytes)
+- `assets/Attachments/COVER/EN0032__jpeg.png` (125716 bytes)
+- `assets/Attachments/COVER/EN0033.png` (101418 bytes)
+- `assets/Attachments/COVER/EN0033__jpeg.png` (103966 bytes)
+- `assets/Attachments/COVER/EN0034.png` (133153 bytes)
+- `assets/Attachments/COVER/EN0034__jpeg.png` (137160 bytes)
+- `assets/Attachments/COVER/EN0035.png` (122733 bytes)
+- `assets/Attachments/COVER/EN0035__jpeg.png` (126133 bytes)
+- `assets/Attachments/COVER/EN0036.png` (108359 bytes)
+- `assets/Attachments/COVER/EN0036__jpeg.png` (110710 bytes)
+- `assets/Attachments/COVER/EN0037.png` (131464 bytes)
+- `assets/Attachments/COVER/EN0037__jpeg.png` (133608 bytes)
+- `assets/Attachments/COVER/EN0038.png` (251586 bytes)
+- `assets/Attachments/COVER/EN0038__jpeg.png` (257643 bytes)
+- `assets/Attachments/COVER/EN0039.png` (138768 bytes)
+- `assets/Attachments/COVER/EN0039__jpeg.png` (140465 bytes)
+- `assets/Attachments/COVER/EN0040.png` (140493 bytes)
+- `assets/Attachments/COVER/EN0040__jpeg.png` (144597 bytes)
+- `assets/Attachments/COVER/EN0041.png` (123279 bytes)
+- `assets/Attachments/COVER/EN0041__jpeg.png` (125802 bytes)
+- `assets/Attachments/COVER/EN0042.png` (130483 bytes)
+- `assets/Attachments/COVER/EN0042__jpeg.png` (134596 bytes)
+- `assets/Attachments/COVER/EN0043.png` (123836 bytes)
+- `assets/Attachments/COVER/EN0043__jpeg.png` (125395 bytes)
+- `assets/Attachments/COVER/EN0045.png` (172501 bytes)
+- `assets/Attachments/COVER/EN0045__jpeg.png` (172695 bytes)
+- `assets/Attachments/COVER/EN0046.png` (98769 bytes)
+- `assets/Attachments/COVER/EN0046__jpeg.png` (98769 bytes)
+- `assets/Attachments/COVER/ES0001.png` (140065 bytes)
+- `assets/Attachments/COVER/ES0001__jpeg.png` (142741 bytes)
+- `assets/Attachments/COVER/ES0002.png` (135973 bytes)
+- `assets/Attachments/COVER/ES0002__jpeg.png` (137166 bytes)
+- `assets/Attachments/COVER/ES0003.png` (117495 bytes)
+- `assets/Attachments/COVER/ES0003__jpg.png` (120408 bytes)
+- `assets/Attachments/COVER/ES0004.png` (103647 bytes)
+- `assets/Attachments/COVER/ES0004__jpeg.png` (106377 bytes)
+- `assets/Attachments/COVER/ES0005.png` (120547 bytes)
+- `assets/Attachments/COVER/ES0005__jpg.png` (122301 bytes)
+- `assets/Attachments/COVER/ES0006.png` (141484 bytes)
+- `assets/Attachments/COVER/ES0006__jpg.png` (142254 bytes)
+- `assets/Attachments/COVER/ES0008.png` (129060 bytes)
+- `assets/Attachments/COVER/ES0008__jpeg.png` (129347 bytes)
+- `assets/Attachments/COVER/FR0001.png` (86563 bytes)
+- `assets/Attachments/COVER/FR0001__jpeg.png` (86563 bytes)
+- `assets/Attachments/COVER/FR0002.png` (114679 bytes)
+- `assets/Attachments/COVER/FR0002__jpg.png` (115291 bytes)
+- `assets/Attachments/COVER/FR0003.png` (141736 bytes)
+- `assets/Attachments/COVER/FR0003__jpeg.png` (143178 bytes)
+- `assets/Attachments/COVER/FR0004.png` (87228 bytes)
+- `assets/Attachments/COVER/FR0004__jpeg.png` (87228 bytes)
+- `assets/Attachments/COVER/FR0005.png` (70067 bytes)
+- `assets/Attachments/COVER/FR0005__jpeg.png` (70067 bytes)
+- `assets/Attachments/COVER/FR0006.png` (107159 bytes)
+- `assets/Attachments/COVER/FR0006__jpg.png` (109532 bytes)
+- `assets/Attachments/COVER/FR0007.png` (63473 bytes)
+- `assets/Attachments/COVER/FR0007__jpeg.png` (63473 bytes)
+- `assets/Attachments/COVER/FR0008.png` (65550 bytes)
+- `assets/Attachments/COVER/FR0008__jpeg.png` (65550 bytes)
+- `assets/Attachments/COVER/FR0009.png` (70170 bytes)
+- `assets/Attachments/COVER/FR0009__jpeg.png` (70170 bytes)
+- `assets/Attachments/COVER/FR0010.png` (102157 bytes)
+- `assets/Attachments/COVER/FR0010__jpg.png` (102157 bytes)
+- `assets/Attachments/COVER/HA0001.png` (140665 bytes)
+- `assets/Attachments/COVER/HA0001__jpeg.png` (142565 bytes)
+- `assets/Attachments/COVER/HA0002.png` (98078 bytes)
+- `assets/Attachments/COVER/HA0002__jpeg.png` (98078 bytes)
+- `assets/Attachments/COVER/HA0003.png` (146455 bytes)
+- `assets/Attachments/COVER/HA0003__jpeg.png` (149407 bytes)
+- `assets/Attachments/COVER/HI0001.png` (134091 bytes)
+- `assets/Attachments/COVER/HI0001__jpeg.png` (137953 bytes)
+- `assets/Attachments/COVER/HI0002.png` (126222 bytes)
+- `assets/Attachments/COVER/HI0002__jpeg.png` (133562 bytes)
+- `assets/Attachments/COVER/HI0003.png` (127327 bytes)
+- `assets/Attachments/COVER/HI0003__jpeg.png` (132285 bytes)
+- `assets/Attachments/COVER/IT0001.jpg` (196772 bytes)
+- `assets/Attachments/COVER/IT0001.png` (213750 bytes)
+- `assets/Attachments/COVER/IT0001__jpg.png` (214550 bytes)
+- `assets/Attachments/COVER/IT0002.jpg` (119273 bytes)
+- `assets/Attachments/COVER/IT0002.png` (80060 bytes)
+- `assets/Attachments/COVER/IT0002__jpg.png` (80060 bytes)
+- `assets/Attachments/COVER/KK0001.jpeg` (120634 bytes)
+- `assets/Attachments/COVER/KK0001.png` (78899 bytes)
+- `assets/Attachments/COVER/KK0001__jpeg.png` (78899 bytes)
+- `assets/Attachments/COVER/KS0001.jpeg` (103782 bytes)
+- `assets/Attachments/COVER/KS0001.png` (102056 bytes)
+- `assets/Attachments/COVER/KS0001__jpeg.png` (102056 bytes)
+- `assets/Attachments/COVER/KS0002.jpeg` (92976 bytes)
+- `assets/Attachments/COVER/KS0002.png` (75716 bytes)
+- `assets/Attachments/COVER/KS0002__jpeg.png` (75716 bytes)
+- `assets/Attachments/COVER/KS0003.jpeg` (109073 bytes)
+- `assets/Attachments/COVER/KS0003.png` (94399 bytes)
+- `assets/Attachments/COVER/KS0003__jpeg.png` (94399 bytes)
+- `assets/Attachments/COVER/KU0001.jpg` (114058 bytes)
+- `assets/Attachments/COVER/KU0001.png` (96471 bytes)
+- `assets/Attachments/COVER/KU0001__jpg.png` (96471 bytes)
+- `assets/Attachments/COVER/MS0001.jpeg` (131863 bytes)
+- `assets/Attachments/COVER/MS0001.png` (121785 bytes)
+- `assets/Attachments/COVER/MS0001__jpeg.png` (123518 bytes)
+- `assets/Attachments/COVER/MS0002.jpeg` (161287 bytes)
+- `assets/Attachments/COVER/MS0002.png` (156666 bytes)
+- `assets/Attachments/COVER/MS0002__jpeg.png` (159282 bytes)
+- `assets/Attachments/COVER/MS0003.jpeg` (168092 bytes)
+- `assets/Attachments/COVER/MS0003.png` (154834 bytes)
+- `assets/Attachments/COVER/MS0003__jpeg.png` (161971 bytes)
+- `assets/Attachments/COVER/MS0004.jpeg` (125918 bytes)
+- `assets/Attachments/COVER/MS0004.png` (111759 bytes)
+- `assets/Attachments/COVER/MS0004__jpeg.png` (112057 bytes)
+- `assets/Attachments/COVER/MS0005.jpeg` (175606 bytes)
+- `assets/Attachments/COVER/MS0005.png` (149263 bytes)
+- `assets/Attachments/COVER/MS0005__jpeg.png` (150367 bytes)
+- `assets/Attachments/COVER/MS0006.jpeg` (174034 bytes)
+- `assets/Attachments/COVER/MS0006.png` (174939 bytes)
+- `assets/Attachments/COVER/MS0006__jpeg.png` (176894 bytes)
+- `assets/Attachments/COVER/MS0007.jpeg` (194344 bytes)
+- `assets/Attachments/COVER/MS0007.png` (158453 bytes)
+- `assets/Attachments/COVER/MS0007__jpeg.png` (166708 bytes)
+- `assets/Attachments/COVER/MS0008.jpeg` (130491 bytes)
+- `assets/Attachments/COVER/MS0008.jpg` (130491 bytes)
+- `assets/Attachments/COVER/MS0008.png` (116081 bytes)
+- `assets/Attachments/COVER/MS0008__jpeg.png` (118808 bytes)
+- `assets/Attachments/COVER/MS0008__jpg.png` (118808 bytes)
+- `assets/Attachments/COVER/MS0009.jpeg` (152019 bytes)
+- `assets/Attachments/COVER/MS0009.png` (135559 bytes)
+- `assets/Attachments/COVER/MS0009__jpeg.png` (138114 bytes)
+- `assets/Attachments/COVER/MS0010.jpeg` (125110 bytes)
+- `assets/Attachments/COVER/MS0010.png` (114956 bytes)
+- `assets/Attachments/COVER/MS0010__jpeg.png` (117288 bytes)
+- `assets/Attachments/COVER/MS0011.jpg` (198046 bytes)
+- `assets/Attachments/COVER/MS0011.png` (148071 bytes)
+- `assets/Attachments/COVER/MS0011__jpg.png` (150326 bytes)
+- `assets/Attachments/COVER/MS0012.jpg` (143932 bytes)
+- `assets/Attachments/COVER/MS0012.png` (138068 bytes)
+- `assets/Attachments/COVER/MS0012__jpg.png` (139684 bytes)
+- `assets/Attachments/COVER/MS0013.jpeg` (183046 bytes)
+- `assets/Attachments/COVER/MS0013.png` (142853 bytes)
+- `assets/Attachments/COVER/MS0013__jpeg.png` (146510 bytes)
+- `assets/Attachments/COVER/MS0014.jpeg` (124664 bytes)
+- `assets/Attachments/COVER/MS0014.png` (124529 bytes)
+- `assets/Attachments/COVER/MS0014__jpeg.png` (125159 bytes)
+- `assets/Attachments/COVER/MS0015.jpeg` (147782 bytes)
+- `assets/Attachments/COVER/MS0015.png` (136183 bytes)
+- `assets/Attachments/COVER/MS0015__jpeg.png` (141433 bytes)
+- `assets/Attachments/COVER/MS0016.jpg` (96366 bytes)
+- `assets/Attachments/COVER/MS0016.png` (86657 bytes)
+- `assets/Attachments/COVER/MS0016__jpg.png` (86657 bytes)
+- `assets/Attachments/COVER/MS0017.jpeg` (132503 bytes)
+- `assets/Attachments/COVER/MS0017.png` (110517 bytes)
+- `assets/Attachments/COVER/MS0017__jpeg.png` (112879 bytes)
+- `assets/Attachments/COVER/MS0018.jpg` (174826 bytes)
+- `assets/Attachments/COVER/MS0018.png` (167594 bytes)
+- `assets/Attachments/COVER/MS0018__jpg.png` (169319 bytes)
+- `assets/Attachments/COVER/MS0019.jpeg` (171259 bytes)
+- `assets/Attachments/COVER/MS0019.png` (155985 bytes)
+- `assets/Attachments/COVER/MS0019__jpeg.png` (160389 bytes)
+- `assets/Attachments/COVER/MS0020.jpeg` (144400 bytes)
+- `assets/Attachments/COVER/MS0020.png` (138235 bytes)
+- `assets/Attachments/COVER/MS0020__jpeg.png` (139569 bytes)
+- `assets/Attachments/COVER/MS0021.jpg` (198717 bytes)
+- `assets/Attachments/COVER/MS0021.png` (143844 bytes)
+- `assets/Attachments/COVER/MS0021__jpg.png` (150948 bytes)
+- `assets/Attachments/COVER/MS0022.jpg` (187148 bytes)
+- `assets/Attachments/COVER/MS0022.png` (130126 bytes)
+- `assets/Attachments/COVER/MS0022__jpg.png` (137188 bytes)
+- `assets/Attachments/COVER/MS0023.jpg` (206444 bytes)
+- `assets/Attachments/COVER/MS0023.png` (163766 bytes)
+- `assets/Attachments/COVER/MS0023__jpg.png` (165853 bytes)
+- `assets/Attachments/COVER/MS0024.jpg` (183660 bytes)
+- `assets/Attachments/COVER/MS0024.png` (168190 bytes)
+- `assets/Attachments/COVER/MS0024__jpg.png` (169968 bytes)
+- `assets/Attachments/COVER/MS0025.jpeg` (114598 bytes)
+- `assets/Attachments/COVER/MS0025.png` (108661 bytes)
+- `assets/Attachments/COVER/MS0025__jpeg.png` (109984 bytes)
+- `assets/Attachments/COVER/MS0026.jpeg` (180379 bytes)
+- `assets/Attachments/COVER/MS0026.png` (158624 bytes)
+- `assets/Attachments/COVER/MS0026__jpeg.png` (164436 bytes)
+- `assets/Attachments/COVER/PS0001.jpeg` (150040 bytes)
+- `assets/Attachments/COVER/PS0001.png` (137509 bytes)
+- `assets/Attachments/COVER/PS0001__jpeg.png` (140802 bytes)
+- `assets/Attachments/COVER/PS0002.jpeg` (105588 bytes)
+- `assets/Attachments/COVER/PS0002.png` (96010 bytes)
+- `assets/Attachments/COVER/PS0002__jpeg.png` (96010 bytes)
+- `assets/Attachments/COVER/PS0003.jpeg` (167577 bytes)
+- `assets/Attachments/COVER/PS0003.jpg` (167577 bytes)
+- `assets/Attachments/COVER/PS0003.png` (159540 bytes)
+- `assets/Attachments/COVER/PS0003__jpeg.png` (159882 bytes)
+- `assets/Attachments/COVER/PS0003__jpg.png` (159882 bytes)
+- `assets/Attachments/COVER/PS0004.jpeg` (138562 bytes)
+- `assets/Attachments/COVER/PS0004.png` (93417 bytes)
+- `assets/Attachments/COVER/PS0004__jpeg.png` (93417 bytes)
+- `assets/Attachments/COVER/PT0001.jpeg` (146477 bytes)
+- `assets/Attachments/COVER/PT0001.jpg` (131887 bytes)
+- `assets/Attachments/COVER/PT0001.png` (21905 bytes)
+- `assets/Attachments/COVER/PT0001__jpeg.png` (21905 bytes)
+- `assets/Attachments/COVER/PT0001__jpg.png` (115583 bytes)
+- `assets/Attachments/COVER/README.md` (702 bytes)
+- `assets/Attachments/COVER/RU0001.png` (155258 bytes)
+- `assets/Attachments/COVER/RU0001__jpeg.png` (156746 bytes)
+- `assets/Attachments/COVER/RU0002.png` (83413 bytes)
+- `assets/Attachments/COVER/RU0002__jpeg.png` (83413 bytes)
+- `assets/Attachments/COVER/RU0003.png` (101160 bytes)
+- `assets/Attachments/COVER/RU0003__jpeg.png` (102772 bytes)
+- `assets/Attachments/COVER/RU0004.png` (173527 bytes)
+- `assets/Attachments/COVER/RU0004__jpeg.png` (177184 bytes)
+- `assets/Attachments/COVER/RU0005.png` (120670 bytes)
+- `assets/Attachments/COVER/RU0005__jpg.png` (124280 bytes)
+- `assets/Attachments/COVER/RU0006.png` (114390 bytes)
+- `assets/Attachments/COVER/RU0006__jpeg.png` (115813 bytes)
+- `assets/Attachments/COVER/SQ/SQ0006.png` (25952 bytes)
+- `assets/Attachments/COVER/SQ0001.png` (30006 bytes)
+- `assets/Attachments/COVER/SQ0002.png` (35355 bytes)
+- `assets/Attachments/COVER/SQ0003.png` (37363 bytes)
+- `assets/Attachments/COVER/SQ0004.png` (32343 bytes)
+- `assets/Attachments/COVER/SQ0005.png` (30344 bytes)
+- `assets/Attachments/COVER/SQ0006.png` (25952 bytes)
+- `assets/Attachments/COVER/SQ0007.png` (29172 bytes)
+- `assets/Attachments/COVER/SQ0008.png` (32549 bytes)
+- `assets/Attachments/COVER/SQ0009.png` (33146 bytes)
+- `assets/Attachments/COVER/SQ0010.png` (31622 bytes)
+- `assets/Attachments/COVER/SQ0011.png` (28611 bytes)
+- `assets/Attachments/COVER/SV0001.png` (109071 bytes)
+- `assets/Attachments/COVER/SV0001__jpeg.png` (109168 bytes)
+- `assets/Attachments/COVER/SW0002.png` (158757 bytes)
+- `assets/Attachments/COVER/SW0002__jpeg.png` (159442 bytes)
+- `assets/Attachments/COVER/SW0006.png` (120553 bytes)
+- `assets/Attachments/COVER/SW0006__jpeg.png` (122042 bytes)
+- `assets/Attachments/COVER/SW0010.png` (133534 bytes)
+- `assets/Attachments/COVER/SW0010__jpeg.png` (136588 bytes)
+- `assets/Attachments/COVER/TH0001.jpeg` (180223 bytes)
+- `assets/Attachments/COVER/TH0001.png` (129467 bytes)
+- `assets/Attachments/COVER/TH0001__jpeg.png` (130754 bytes)
+- `assets/Attachments/COVER/TR0002.png` (100256 bytes)
+- `assets/Attachments/COVER/TR0002__jpeg.png` (100256 bytes)
+- `assets/Attachments/COVER/TR0003.png` (132085 bytes)
+- `assets/Attachments/COVER/TR0003__jpeg.png` (135308 bytes)
+- `assets/Attachments/COVER/TR0004.png` (112306 bytes)
+- `assets/Attachments/COVER/TR0004__jpeg.png` (112987 bytes)
+- `assets/Attachments/COVER/TR0005.png` (104221 bytes)
+- `assets/Attachments/COVER/TR0005__jpeg.png` (105898 bytes)
+- `assets/Attachments/COVER/TR0006.png` (100491 bytes)
+- `assets/Attachments/COVER/TR0006__jpeg.png` (100491 bytes)
+- `assets/Attachments/COVER/TR0012.png` (120701 bytes)
+- `assets/Attachments/COVER/TR0012__jpeg.png` (121302 bytes)
+- `assets/Attachments/COVER/TR0014.png` (121755 bytes)
+- `assets/Attachments/COVER/TR0014__jpeg.png` (124639 bytes)
+- `assets/Attachments/COVER/UR0003.png` (144797 bytes)
+- `assets/Attachments/COVER/UR0003__jpeg.png` (147461 bytes)
+- `assets/Attachments/COVER/UR0010.png` (103377 bytes)
+- `assets/Attachments/COVER/UR0010__jpeg.png` (104067 bytes)
+- `assets/Attachments/COVER/UR0011.png` (88198 bytes)
+- `assets/Attachments/COVER/UR0011__jpeg.png` (88198 bytes)
+- `assets/Attachments/COVER/UR0013.png` (96513 bytes)
+- `assets/Attachments/COVER/UR0013__jpeg.png` (96513 bytes)
+- `assets/Attachments/COVER/UR0020.png` (76270 bytes)
+- `assets/Attachments/COVER/UR0020__jpeg.png` (76270 bytes)
+- `assets/Attachments/COVER/UR0025.png` (178246 bytes)
+- `assets/Attachments/COVER/UR0025__jpeg.png` (180591 bytes)
+- `assets/Attachments/COVER/UR0040.png` (101254 bytes)
+- `assets/Attachments/COVER/UR0040__jpeg.png` (102805 bytes)
+- `assets/Attachments/COVER/UR0042.png` (101424 bytes)
+- `assets/Attachments/COVER/UR0042__jpeg.png` (101424 bytes)
+- `assets/Attachments/COVER/UR0044.png` (108501 bytes)
+- `assets/Attachments/COVER/UR0044__jpeg.png` (110831 bytes)
+- `assets/Attachments/COVER/UR0045.png` (99042 bytes)
+- `assets/Attachments/COVER/UR0045__jpeg.png` (99042 bytes)
+- `assets/Attachments/COVER/UR0050.png` (104774 bytes)
+- `assets/Attachments/COVER/UR0050__jpeg.png` (107657 bytes)
+- `assets/Attachments/COVER/UR0054.png` (105435 bytes)
+- `assets/Attachments/COVER/UR0054__jpeg.png` (107872 bytes)
+- `assets/Attachments/COVER/UR0060.png` (95942 bytes)
+- `assets/Attachments/COVER/UR0060__jpeg.png` (95942 bytes)
+- `assets/Attachments/COVER/ZH0001.png` (23839 bytes)
+- `assets/Attachments/COVER/arm0001.png` (151026 bytes)
+- `assets/Attachments/COVER/cover_1015.png` (29159 bytes)
+- `assets/Attachments/COVER/cover_1016.png` (20885 bytes)
+- `assets/Attachments/COVER/cover_1024.png` (30536 bytes)
+- `assets/Attachments/COVER/cover_1025.png` (29740 bytes)
+- `assets/Attachments/COVER/cover_1033.png` (23815 bytes)
+- `assets/Attachments/COVER/cover_1034.png` (31672 bytes)
+- `assets/Attachments/COVER/cover_1036.png` (30316 bytes)
+- `assets/Attachments/COVER/cover_1037.png` (32493 bytes)
+- `assets/Attachments/COVER/cover_1040.png` (30717 bytes)
+- `assets/Attachments/COVER/cover_1042.png` (23959 bytes)
+- `assets/Attachments/COVER/cover_1076.png` (37244 bytes)
+- `assets/Attachments/COVER/cover_1077.png` (18748 bytes)
+- `assets/Attachments/COVER/cover_1080.png` (19373 bytes)
+- `assets/Attachments/COVER/cover_1081.png` (38734 bytes)
+- `assets/Attachments/COVER/cover_1090.png` (33382 bytes)
+- `assets/Attachments/COVER/cover_1091.png` (31179 bytes)
+- `assets/Attachments/COVER/cover_1093.png` (34872 bytes)
+- `assets/Attachments/COVER/cover_1094.png` (23336 bytes)
+- `assets/Attachments/COVER/cover_1097.png` (39113 bytes)
+- `assets/Attachments/COVER/cover_1098.png` (24272 bytes)
+- `assets/Attachments/COVER/cover_1100.png` (33737 bytes)
+- `assets/Attachments/COVER/cover_1101.png` (35528 bytes)
+- `assets/Attachments/COVER/cover_1103.png` (26858 bytes)
+- `assets/Attachments/COVER/cover_1104.png` (32511 bytes)
+- `assets/Attachments/COVER/cover_1108.png` (36862 bytes)
+- `assets/Attachments/COVER/cover_1109.png` (25635 bytes)
+- `assets/Attachments/COVER/cover_1112.png` (31252 bytes)
+- `assets/Attachments/COVER/cover_1113.png` (26594 bytes)
+- `assets/Attachments/COVER/cover_1116.png` (23707 bytes)
+- `assets/Attachments/COVER/cover_1119.png` (26697 bytes)
+- `assets/Attachments/COVER/cover_1122.png` (25443 bytes)
+- `assets/Attachments/COVER/cover_1127.png` (40553 bytes)
+- `assets/Attachments/COVER/cover_1128.png` (38810 bytes)
+- `assets/Attachments/COVER/cover_1130.png` (42966 bytes)
+- `assets/Attachments/COVER/cover_1131.png` (39043 bytes)
+- `assets/Attachments/COVER/cover_1133.png` (30142 bytes)
+- `assets/Attachments/COVER/cover_1134.png` (41977 bytes)
+- `assets/Attachments/COVER/cover_1136.png` (40301 bytes)
+- `assets/Attachments/COVER/cover_1137.png` (30428 bytes)
+- `assets/Attachments/COVER/cover_1139.png` (43864 bytes)
+- `assets/Attachments/COVER/cover_1140.png` (41175 bytes)
+- `assets/Attachments/COVER/cover_1142.png` (33794 bytes)
+- `assets/Attachments/COVER/cover_1143.png` (35229 bytes)
+- `assets/Attachments/COVER/cover_1146.png` (30792 bytes)
+- `assets/Attachments/COVER/cover_1149.png` (39262 bytes)
+- `assets/Attachments/COVER/cover_1151.png` (42321 bytes)
+- `assets/Attachments/COVER/cover_1152.png` (36802 bytes)
+- `assets/Attachments/COVER/cover_1154.png` (40727 bytes)
+- `assets/Attachments/COVER/cover_1401.png` (30538 bytes)
+- `assets/Attachments/COVER/cover_1402.png` (31119 bytes)
+- `assets/Attachments/COVER/cover_1408.png` (32169 bytes)
+- `assets/Attachments/COVER/cover_1416.png` (25646 bytes)
+- `assets/Attachments/COVER/cover_1424.png` (30865 bytes)
+- `assets/Attachments/COVER/cover_1440.png` (23862 bytes)
+- `assets/Attachments/COVER/cover_1441.png` (29773 bytes)
+- `assets/Attachments/COVER/cover_1443.png` (26679 bytes)
+- `assets/Attachments/COVER/cover_1444.png` (30368 bytes)
+- `assets/Attachments/COVER/cover_1446.png` (35482 bytes)
+- `assets/Attachments/COVER/cover_1447.png` (37117 bytes)
+- `assets/Attachments/COVER/cover_1450.png` (29549 bytes)
+- `assets/Attachments/COVER/cover_1459.png` (35777 bytes)
+- `assets/Attachments/COVER/cover_1463.png` (28988 bytes)
+- `assets/Attachments/COVER/cover_1469.png` (22301 bytes)
+- `assets/Attachments/COVER/cover_1470.png` (27421 bytes)
+- `assets/Attachments/COVER/cover_1472.png` (18895 bytes)
+- `assets/Attachments/COVER/cover_1473.png` (26517 bytes)
+- `assets/Attachments/COVER/cover_1476.png` (20654 bytes)
+- `assets/Attachments/COVER/cover_1477.png` (19153 bytes)
+- `assets/Attachments/COVER/cover_1480.png` (19323 bytes)
+- `assets/Attachments/COVER/cover_1481.png` (24101 bytes)
+- `assets/Attachments/COVER/cover_1483.png` (30618 bytes)
+- `assets/Attachments/COVER/cover_1484.png` (38361 bytes)
+- `assets/Attachments/COVER/cover_1496.png` (31913 bytes)
+- `assets/Attachments/COVER/cover_1498.png` (31874 bytes)
+- `assets/Attachments/COVER/cover_1504.png` (37560 bytes)
+- `assets/Attachments/COVER/cover_1508.png` (32814 bytes)
+- `assets/Attachments/COVER/cover_1509.png` (25968 bytes)
+- `assets/Attachments/COVER/cover_1511.png` (27564 bytes)
+- `assets/Attachments/COVER/cover_1514.png` (28937 bytes)
+- `assets/Attachments/COVER/cover_1515.png` (21101 bytes)
+- `assets/Attachments/COVER/cover_1517.png` (25262 bytes)
+- `assets/Attachments/COVER/cover_1520.png` (26718 bytes)
+- `assets/Attachments/COVER/cover_459.png` (30153 bytes)
+- `assets/Attachments/COVER/cover_460.png` (31707 bytes)
+- `assets/Attachments/COVER/cover_462.png` (31043 bytes)
+- `assets/Attachments/COVER/cover_463.png` (29759 bytes)
+- `assets/Attachments/COVER/cover_466.png` (33991 bytes)
+- `assets/Attachments/COVER/cover_469.png` (21037 bytes)
+- `assets/Attachments/COVER/cover_471.png` (42508 bytes)
+- `assets/Attachments/COVER/cover_472.png` (27116 bytes)
+- `assets/Attachments/COVER/cover_475.png` (32861 bytes)
+- `assets/Attachments/COVER/cover_477.png` (29136 bytes)
+- `assets/Attachments/COVER/cover_478.png` (27343 bytes)
+- `assets/Attachments/COVER/cover_486.png` (26427 bytes)
+- `assets/Attachments/COVER/cover_487.png` (47953 bytes)
+- `assets/Attachments/COVER/cover_490.png` (30757 bytes)
+- `assets/Attachments/COVER/cover_492.png` (31497 bytes)
+- `assets/Attachments/COVER/cover_494.png` (44200 bytes)
+- `assets/Attachments/COVER/cover_503.png` (31512 bytes)
+- `assets/Attachments/COVER/cover_505.png` (36306 bytes)
+- `assets/Attachments/COVER/cover_506.png` (42657 bytes)
+- `assets/Attachments/COVER/cover_508.png` (34173 bytes)
+- `assets/Attachments/COVER/cover_509.png` (33894 bytes)
+- `assets/Attachments/COVER/cover_511.png` (23821 bytes)
+- `assets/Attachments/COVER/cover_512.png` (34930 bytes)
+- `assets/Attachments/COVER/cover_514.png` (30317 bytes)
+- `assets/Attachments/COVER/cover_515.png` (40344 bytes)
+- `assets/Attachments/COVER/cover_517.png` (31987 bytes)
+- `assets/Attachments/COVER/cover_520.png` (34027 bytes)
+- `assets/Attachments/COVER/cover_521.png` (32301 bytes)
+- `assets/Attachments/COVER/cover_523.png` (33452 bytes)
+- `assets/Attachments/COVER/cover_524.png` (35931 bytes)
+- `assets/Attachments/COVER/cover_527.png` (32569 bytes)
+- `assets/Attachments/COVER/cover_529.png` (26728 bytes)
+- `assets/Attachments/COVER/cover_536.png` (24024 bytes)
+- `assets/Attachments/COVER/cover_539.png` (20008 bytes)
+- `assets/Attachments/COVER/cover_540.png` (25822 bytes)
+- `assets/Attachments/COVER/cover_543.png` (35714 bytes)
+- `assets/Attachments/COVER/cover_552.png` (34375 bytes)
+- `assets/Attachments/COVER/cover_555.png` (35070 bytes)
+- `assets/Attachments/COVER/cover_562.png` (32336 bytes)
+- `assets/Attachments/COVER/cover_564.png` (27641 bytes)
+- `assets/Attachments/COVER/cover_567.png` (40462 bytes)
+- `assets/Attachments/COVER/cover_570.png` (31638 bytes)
+- `assets/Attachments/COVER/cover_571.png` (22806 bytes)
+- `assets/Attachments/COVER/cover_574.png` (29458 bytes)
+- `assets/Attachments/COVER/cover_580.png` (30462 bytes)
+- `assets/Attachments/COVER/cover_582.png` (41355 bytes)
+- `assets/Attachments/COVER/cover_583.png` (34388 bytes)
+- `assets/Attachments/COVER/cover_585.png` (33061 bytes)
+- `assets/Attachments/COVER/cover_600.png` (31998 bytes)
+- `assets/Attachments/COVER/cover_603.png` (40444 bytes)
+- `assets/Attachments/COVER/cover_604.png` (23142 bytes)
+- `assets/Attachments/COVER/cover_610.png` (35855 bytes)
+- `assets/Attachments/COVER/cover_616.png` (23997 bytes)
+- `assets/Attachments/COVER/cover_618.png` (34213 bytes)
+- `assets/Attachments/COVER/cover_621.png` (28615 bytes)
+- `assets/Attachments/COVER/cover_622.png` (31771 bytes)
+- `assets/Attachments/COVER/cover_632.png` (25861 bytes)
+- `assets/Attachments/COVER/cover_633.png` (52113 bytes)
+- `assets/Attachments/COVER/cover_635.png` (47360 bytes)
+- `assets/Attachments/COVER/cover_641.png` (47241 bytes)
+- `assets/Attachments/COVER/cover_643.png` (35933 bytes)
+- `assets/Attachments/COVER/cover_649.png` (47754 bytes)
+- `assets/Attachments/COVER/cover_652.png` (40702 bytes)
+- `assets/Attachments/COVER/cover_658.png` (34785 bytes)
+- `assets/Attachments/COVER/cover_659.png` (34454 bytes)
+- `assets/Attachments/COVER/cover_661.png` (34504 bytes)
+- `assets/Attachments/COVER/cover_667.png` (33763 bytes)
+- `assets/Attachments/COVER/cover_692.png` (41413 bytes)
+- `assets/Attachments/COVER/cover_695.png` (21340 bytes)
+- `assets/Attachments/COVER/cover_697.png` (29564 bytes)
+- `assets/Attachments/COVER/cover_703.png` (23945 bytes)
+- `assets/Attachments/COVER/cover_704.png` (27818 bytes)
+- `assets/Attachments/COVER/cover_710.png` (26559 bytes)
+- `assets/Attachments/COVER/cover_716.png` (23160 bytes)
+- `assets/Attachments/COVER/cover_721.png` (30988 bytes)
+- `assets/Attachments/COVER/cover_724.png` (22893 bytes)
+- `assets/Attachments/COVER/cover_725.png` (31683 bytes)
+- `assets/Attachments/COVER/cover_730.png` (27503 bytes)
+- `assets/Attachments/COVER/cover_731.png` (31214 bytes)
+- `assets/Attachments/COVER/cover_733.png` (39815 bytes)
+- `assets/Attachments/COVER/cover_734.png` (45695 bytes)
+- `assets/Attachments/COVER/cover_739.png` (49745 bytes)
+- `assets/Attachments/COVER/cover_745.png` (24616 bytes)
+- `assets/Attachments/COVER/cover_746.png` (31957 bytes)
+- `assets/Attachments/COVER/cover_748.png` (37900 bytes)
+- `assets/Attachments/COVER/cover_751.png` (29259 bytes)
+- `assets/Attachments/COVER/cover_752.png` (22230 bytes)
+- `assets/Attachments/COVER/cover_755.png` (26122 bytes)
+- `assets/Attachments/COVER/cover_773.png` (33378 bytes)
+- `assets/Attachments/COVER/cover_775.png` (41875 bytes)
+- `assets/Attachments/COVER/cover_781.png` (27907 bytes)
+- `assets/Attachments/COVER/cover_784.png` (40846 bytes)
+- `assets/Attachments/COVER/cover_790.png` (26832 bytes)
+- `assets/Attachments/COVER/cover_796.png` (23158 bytes)
+- `assets/Attachments/COVER/cover_797.png` (22371 bytes)
+- `assets/Attachments/COVER/cover_799.png` (22588 bytes)
+- `assets/Attachments/COVER/cover_800.png` (23523 bytes)
+- `assets/Attachments/COVER/cover_802.png` (29477 bytes)
+- `assets/Attachments/COVER/cover_803.png` (29919 bytes)
+- `assets/Attachments/COVER/cover_805.png` (23142 bytes)
+- `assets/Attachments/COVER/cover_806.png` (22841 bytes)
+- `assets/Attachments/COVER/cover_812.png` (27846 bytes)
+- `assets/Attachments/COVER/cover_814.png` (31527 bytes)
+- `assets/Attachments/COVER/cover_815.png` (28668 bytes)
+- `assets/Attachments/COVER/cover_817.png` (29502 bytes)
+- `assets/Attachments/COVER/cover_818.png` (26536 bytes)
+- `assets/Attachments/COVER/cover_820.png` (30207 bytes)
+- `assets/Attachments/COVER/cover_821.png` (27106 bytes)
+- `assets/Attachments/COVER/cover_823.png` (27667 bytes)
+- `assets/Attachments/COVER/cover_824.png` (29194 bytes)
+- `assets/Attachments/COVER/cover_826.png` (32209 bytes)
+- `assets/Attachments/COVER/cover_827.png` (31580 bytes)
+- `assets/Attachments/COVER/cover_829.png` (26039 bytes)
+- `assets/Attachments/COVER/cover_830.png` (32444 bytes)
+- `assets/Attachments/COVER/cover_837.png` (27908 bytes)
+- `assets/Attachments/COVER/cover_838.png` (28265 bytes)
+- `assets/Attachments/COVER/cover_840.png` (29042 bytes)
+- `assets/Attachments/COVER/cover_841.png` (27481 bytes)
+- `assets/Attachments/COVER/cover_843.png` (30077 bytes)
+- `assets/Attachments/COVER/cover_844.png` (29878 bytes)
+- `assets/Attachments/COVER/cover_852.png` (31658 bytes)
+- `assets/Attachments/COVER/cover_853.png` (29552 bytes)
+- `assets/Attachments/COVER/cover_855.png` (25355 bytes)
+- `assets/Attachments/COVER/cover_861.png` (34943 bytes)
+- `assets/Attachments/COVER/cover_875.png` (23837 bytes)
+- `assets/Attachments/COVER/cover_895.png` (30917 bytes)
+- `assets/Attachments/COVER/cover_896.png` (26233 bytes)
+- `assets/Attachments/COVER/cover_905.png` (57496 bytes)
+- `assets/Attachments/COVER/cover_911.png` (32655 bytes)
+- `assets/Attachments/COVER/cover_946.png` (27812 bytes)
+- `assets/Attachments/COVER/cover_949.png` (30056 bytes)
+- `assets/Attachments/COVER/cover_950.png` (28525 bytes)
+- `assets/Attachments/COVER/cover_952.png` (32001 bytes)
+- `assets/Attachments/COVER/cover_956.png` (31238 bytes)
+- `assets/Attachments/COVER/cover_965.png` (29788 bytes)
+- `assets/Attachments/COVER/cover_967.png` (31000 bytes)
+- `assets/Attachments/COVER/cover_976.png` (42083 bytes)
+- `assets/Attachments/COVER/cover_985.png` (31946 bytes)
+- `assets/Attachments/COVER/cover_989.png` (22630 bytes)
+- `assets/Attachments/COVER/cover_991.png` (33342 bytes)
+- `assets/Attachments/COVER/cover_992.png` (30131 bytes)
+- `assets/Attachments/COVER/cover_ur0067.png` (136477 bytes)
+
+## Very small / suspicious files
+
+- `assets/Attachments/COVER/AR/AR0001.png` — 1 bytes
+- `assets/Attachments/COVER/EN/1` — 1 bytes
+
+## Next safe steps
+
+1. Parse the Excel workbook and extract its authoritative Book ID, languageCode, and cover path/attachment columns.
+2. Build one canonical mapping per Book ID; report conflicting paths and duplicate IDs.
+3. Compare exact hashes and visually similar images; do not treat different encodings as duplicates without visual/content checks.
+4. Stage all moves and path updates on a separate branch.
+5. Run Android asset-manifest checks and verify every Excel-linked cover resolves.
+6. Only then remove confirmed redundant files, retaining a reversible audit/backup.
+
