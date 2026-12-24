@@ -90,7 +90,8 @@ def process_folder(source: Path, output: Path, referenced_names: set[str] | None
     output.mkdir(parents=True, exist_ok=True)
     sources = sorted(p for p in source.rglob("*") if p.is_file()
                      and p.suffix.lower() in SUPPORTED
-                     and "processed" not in p.relative_to(source).parts)
+                     and "processed" not in p.relative_to(source).parts
+                     and not (p.suffix.lower() == ".png" and p.stem.lower().endswith(("__jpeg", "__jpg", "__webp", "__gif"))))
     available = {normalize_cover_relative_path(p.relative_to(source).as_posix()) for p in sources}
     if referenced_names is not None:
         for missing in sorted(referenced_names - available):

@@ -53,7 +53,8 @@ def main() -> None:
     SHEETS.mkdir(parents=True, exist_ok=True)
     refs = referenced_files()
     sources = sorted(p for p in ROOT.rglob("*") if p.is_file() and p.suffix.lower() in SUPPORTED
-                     and "processed" not in p.relative_to(ROOT).parts)
+                     and "processed" not in p.relative_to(ROOT).parts
+                     and not (p.suffix.lower() == ".png" and p.stem.lower().endswith(("__jpeg", "__jpg", "__webp", "__gif"))))
     rows: list[dict[str, object]] = []
     approved: list[tuple[str, Image.Image, Image.Image]] = []
     source_names = set()
@@ -95,10 +96,31 @@ def main() -> None:
                          "catalog_status": catalog_status, "width": "", "height": "",
                          "transparent_percent": "", "output": ""})
 
-    missing = sorted(refs - source_names)
-    for name in missing:
+    resolved_refs = set(source_names)
+    for name in sorted(refs - source_names):
+        original = ROOT / name
+        extension = original.suffix.lower().lstrip(".")
+        derivative = original.parent / (original.stem.upper() + "__" + extension + ".png")
+        if extension != "png" and derivative.is_file():
+            try:
+                with Image.open(derivative) as opened:
+                    image = opened.convert("RGBA")
+                    alpha = image.getchannel("A")
+                    amin, amax = alpha.getextrema()
+                    if amin < 255 and amax > 0:
+                        transparent = sum(1 for value in alpha.getdata() if value == 0)
+                        percent = round(100 * transparent / (alpha.width * alpha.height), 2)
+                        rows.append({"filename": name, "status": "EXISTING_TRANSPARENT_DERIVATIVE",
+                                     "catalog_status": "REFERENCED", "width": image.width, "height": image.height,
+                                     "transparent_percent": percent,
+                                     "output": derivative.relative_to(ROOT).as_posix()})
+                        resolved_refs.add(name)
+                        continue
+            except Exception:
+                pass
         rows.append({"filename": name, "status": "MISSING_SOURCE", "catalog_status": "REFERENCED",
                      "width": "", "height": "", "transparent_percent": "", "output": ""})
+    missing = sorted(refs - resolved_refs)
 
     csv_path = OUT / "cover-processing-report.csv"
     with csv_path.open("w", newline="", encoding="utf-8-sig") as handle:
