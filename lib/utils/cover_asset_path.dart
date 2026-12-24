@@ -1,5 +1,5 @@
-/// Confirmed legacy filenames mapped to their BookID asset names.
-/// This preserves compatibility with older on-device database paths.
+/// Legacy mapping retained only for old on-device paths.
+/// Current Excel coverImagePath values are authoritative and are returned unchanged.
 const Map<String, String> _legacyCoverFileNameMap = {
   "cover_1018.png": "UR0047.png",
   "cover_1019.png": "UR0066.png",
@@ -295,35 +295,20 @@ const Map<String, String> _legacyCoverFileNameMap = {
   "UR0067.jpeg": "UR0067.png",
 };
 
-/// Returns the generated transparent derivative for an attachment cover.
-String processedCoverAssetPath(String originalPath) {
-  const sourceRoot = 'assets/Attachments/COVER/';
-  final normalizedPath = normalizedCoverSourcePath(originalPath);
-  if (!normalizedPath.startsWith(sourceRoot)) return originalPath;
-
-  final fileName = normalizedPath.substring(sourceRoot.length);
-  if (fileName.contains('/')) return originalPath;
-  final dot = fileName.lastIndexOf('.');
-  if (dot <= 0) return normalizedPath;
-
-  final stem = fileName.substring(0, dot);
-  final extension = fileName.substring(dot + 1).toLowerCase();
-  // Transparent and palette-optimized PNG covers stay in the main folder.
-  // Only legacy JPEG/WebP/GIF paths may use a generated derivative under processed/.
-  if (extension == 'png') return normalizedPath;
-  return '${sourceRoot}processed/${stem.toUpperCase()}__${extension}.png';
-}
-
-/// Resolves legacy numeric, duplicate-dot, and lowercase BookID paths.
+/// Use the exact cover path supplied by Excel/catalog.
+/// Only old root-level numeric cover names are resolved for backward compatibility.
 String normalizedCoverSourcePath(String originalPath) {
   const sourceRoot = 'assets/Attachments/COVER/';
   if (!originalPath.startsWith(sourceRoot)) return originalPath;
-  final rawName = originalPath.substring(sourceRoot.length);
-  if (rawName.contains('/')) return originalPath;
 
-  final correctedDots = rawName.replaceFirst(RegExp(r'\.\.(?=[^.]+$)'), '.');
-  final mappedName = _legacyCoverFileNameMap[correctedDots] ?? correctedDots;
-  final match = RegExp(r'^([A-Za-z]{2,8}\d{4})(\.[^.]+)$').firstMatch(mappedName);
-  final normalizedName = match == null ? mappedName : '${match.group(1)!.toUpperCase()}${match.group(2)}';
-  return '${sourceRoot}${normalizedName}';
+  final relative = originalPath.substring(sourceRoot.length);
+  if (relative.contains('/')) return originalPath;
+
+  final mappedName = _legacyCoverFileNameMap[relative];
+  if (mappedName == null) return originalPath;
+
+  final match = RegExp(r'^([A-Za-z]{2,8})\d{4}(\.[^.]+)$').firstMatch(mappedName);
+  if (match == null) return originalPath;
+  final language = match.group(1)!.toUpperCase();
+  return '$sourceRoot$language/$mappedName';
 }
