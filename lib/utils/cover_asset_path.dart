@@ -302,7 +302,7 @@ String processedCoverAssetPath(String originalPath) {
   if (!normalizedPath.startsWith(sourceRoot)) return originalPath;
 
   final fileName = normalizedPath.substring(sourceRoot.length);
-  if (fileName.contains('/')) return originalPath;
+  if (fileName.contains('/')) return normalizedPath;
   final dot = fileName.lastIndexOf('.');
   if (dot <= 0) return normalizedPath;
 
@@ -319,11 +319,16 @@ String normalizedCoverSourcePath(String originalPath) {
   const sourceRoot = 'assets/Attachments/COVER/';
   if (!originalPath.startsWith(sourceRoot)) return originalPath;
   final rawName = originalPath.substring(sourceRoot.length);
-  if (rawName.contains('/')) return originalPath;
-
-  final correctedDots = rawName.replaceFirst(RegExp(r'\.\.(?=[^.]+$)'), '.');
+  final rawFileName = rawName.split('/').last;
+  final correctedDots = rawFileName.replaceFirst(RegExp(r'\.\.(?=[^.]+$)'), '.');
   final mappedName = _legacyCoverFileNameMap[correctedDots] ?? correctedDots;
-  final match = RegExp(r'^([A-Za-z]{2,8}\d{4})(\.[^.]+)$').firstMatch(mappedName);
-  final normalizedName = match == null ? mappedName : '${match.group(1)!.toUpperCase()}${match.group(2)}';
-  return '${sourceRoot}${normalizedName}';
+  final match = RegExp(r'^([A-Za-z]{2,8}\d{4})(\.[^.]+)
+}
+).firstMatch(mappedName);
+  if (match == null) return originalPath;
+
+  final bookId = match.group(1)!.toUpperCase();
+  final extension = match.group(2)!.toLowerCase();
+  final language = RegExp(r'^([A-Z]{2,8})').firstMatch(bookId)!.group(1)!;
+  return '${sourceRoot}${language}/${bookId}${extension}';
 }
