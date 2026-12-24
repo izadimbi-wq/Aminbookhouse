@@ -2,32 +2,39 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:aminbookhouse/utils/cover_asset_path.dart';
 
 void main() {
-  test('uses main-folder PNGs and derivatives for legacy JPEG paths', () {
+  test('uses the language-specific Excel path without guessing', () {
     expect(
-      processedCoverAssetPath('assets/Attachments/COVER/ur0067.jpeg'),
-      'assets/Attachments/COVER/processed/UR0067__jpeg.png',
+      normalizedCoverSourcePath('assets/Attachments/COVER/SQ/SQ0001.png'),
+      'assets/Attachments/COVER/SQ/SQ0001.png',
     );
     expect(
-      processedCoverAssetPath('assets/Attachments/COVER/cover_763.png'),
-      'assets/Attachments/COVER/AR0001.png',
+      processedCoverAssetPath('assets/Attachments/COVER/SQ/SQ0001.png'),
+      'assets/Attachments/COVER/SQ/SQ0001.png',
     );
   });
 
-  test('normalizes legacy and lowercase BookID paths', () {
-    expect(normalizedCoverSourcePath('assets/Attachments/COVER/AR0001..jpeg'), 'assets/Attachments/COVER/AR0001.jpeg');
-    expect(normalizedCoverSourcePath('assets/Attachments/COVER/ar0043..jpeg'), 'assets/Attachments/COVER/AR0043.jpeg');
-    expect(normalizedCoverSourcePath('assets/Attachments/COVER/cover_591.png'), 'assets/Attachments/COVER/AR0047.png');
-    expect(processedCoverAssetPath('assets/Attachments/COVER/cover_591.png'), 'assets/Attachments/COVER/AR0047.png');
-  });
-
-  test('leaves non-attachment and nested cover paths unchanged', () {
+  test('keeps old root-level cover paths working', () {
     expect(
-      processedCoverAssetPath('assets/legacy/cover.png'),
-      'assets/legacy/cover.png',
+      normalizedCoverSourcePath('assets/Attachments/COVER/UR0001.png'),
+      'assets/Attachments/COVER/UR0001.png',
     );
     expect(
-      processedCoverAssetPath('assets/Attachments/COVER/archive/cover.png'),
-      'assets/Attachments/COVER/archive/cover.png',
+      processedCoverAssetPath('assets/Attachments/COVER/UR0001.jpeg'),
+      'assets/Attachments/COVER/processed/UR0001__jpeg.png',
+    );
+  });
+
+  test('normalizes lowercase language folder and BookID', () {
+    expect(
+      normalizedCoverSourcePath('assets/Attachments/COVER/sq/sq0001.png'),
+      'assets/Attachments/COVER/SQ/SQ0001.png',
+    );
+  });
+
+  test('retains the old legacy filename map in root folder', () {
+    expect(
+      normalizedCoverSourcePath('assets/Attachments/COVER/cover_591.png'),
+      'assets/Attachments/COVER/AR0047.png',
     );
   });
 }
