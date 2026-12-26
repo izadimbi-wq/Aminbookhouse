@@ -26,7 +26,7 @@ class _AdminMobileScreenState extends State<AdminMobileScreen> {
     'KS': 'ku-sor', 'SQ': 'sq', 'DE': 'de', 'ES': 'es', 'IT': 'it',
     'SV': 'sv', 'MS': 'ms', 'BN': 'bn', 'BS': 'bs', 'AZ': 'az',
     'TH': 'th', 'ZH': 'zh', 'RU': 'ru', 'FR': 'fr', 'HI': 'hi',
-    'PT': 'pt', 'EL': 'el', 'ARM': 'hy',
+    'PT': 'pt', 'EL': 'el', 'ARM': 'arm',
   };
 
   static const List<(String, String)> _textFields = [
