@@ -9,7 +9,6 @@ on:
       - 'lib/main_admin.dart'
       - 'lib/screens/admin_mobile_screen.dart'
       - 'lib/services/admin_mobile_auth.dart'
-      - 'lib/services/admin_github_service.dart'
       - 'lib/data/catalog_database.dart'
       - 'lib/models/book.dart'
       - 'pubspec.yaml'
