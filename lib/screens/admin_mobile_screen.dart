@@ -189,7 +189,7 @@ class _AdminMobileScreenState extends State<AdminMobileScreen> {
     if (ok == true) {
       try {
         final bookId = id.text.trim().toUpperCase();
-        final match = RegExp(r'^([A-Z]{2,8})-?(\d{4});
+        final match = RegExp(r'^([A-Z]{2,8})-?(\d{4})$').firstMatch(bookId);
         if (match == null) throw const FormatException('Book ID معتبر نیست؛ مانند UR0001 وارد کنید.');
         final languageCode = _prefixToLanguage[match.group(1)];
         if (languageCode == null) throw const FormatException('پیشوند این زبان در فهرست زبان‌های برنامه تعریف نشده است.');
