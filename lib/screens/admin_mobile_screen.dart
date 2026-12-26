@@ -1,3 +1,7 @@
+import 'dart:io';
+import 'package:image_picker/image_picker.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:sqflite/sqflite.dart';
 import '../data/catalog_database.dart';
@@ -335,6 +339,73 @@ class _AdminMobileScreenState extends State<AdminMobileScreen> {
     }
   }
 
+  Future<void> _editCover(Map<String, Object?> row) async {
+    final bookId = row['catalog_id']?.toString().trim().toUpperCase() ?? '';
+    if (bookId.isEmpty) return;
+    try {
+      final picked = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 86,
+        maxWidth: 1800,
+        maxHeight: 2600,
+      );
+      if (picked == null) return;
+      final appDirectory = await getApplicationDocumentsDirectory();
+      final coverDirectory = Directory(p.join(appDirectory.path, 'covers'));
+      await coverDirectory.create(recursive: true);
+      final extension = p.extension(picked.path).toLowerCase();
+      final safeExtension = {'.jpg', '.jpeg', '.png', '.webp'}.contains(extension)
+          ? extension
+          : '.jpg';
+      final destination = File(p.join(coverDirectory.path, '$bookId$safeExtension'));
+      if (await destination.exists()) await destination.delete();
+      await File(picked.path).copy(destination.path);
+      final db = await CatalogDatabase.instance.database;
+      await db.update(
+        'editions',
+        {'cover_image_path': destination.path},
+        where: 'catalog_id = ?',
+        whereArgs: [bookId],
+      );
+      await _load();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تصویر جلد ذخیره شد.')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('ذخیره جلد ناموفق بود: $e')),
+        );
+      }
+    }
+  }
+
+  Future<void> _removeCover(Map<String, Object?> row) async {
+    final bookId = row['catalog_id']?.toString() ?? '';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('حذف تصویر جلد'),
+        content: Text('تصویر جلد $bookId حذف شود؟'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('انصراف')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('حذف')),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    final db = await CatalogDatabase.instance.database;
+    await db.update(
+      'editions',
+      {'cover_image_path': null},
+      where: 'catalog_id = ?',
+      whereArgs: [bookId],
+    );
+    await _load();
+  }
+
   Future<void> _configureGitHubToken() async {
     final controller = TextEditingController();
     final current = await AdminGitHubService.instance.hasToken();
@@ -453,7 +524,24 @@ class _AdminMobileScreenState extends State<AdminMobileScreen> {
                           return ListTile(
                             title: Text((row['title'] ?? '').toString()),
                             subtitle: Text('${row['catalog_id']} • $author'),
-                            trailing: const Icon(Icons.edit_outlined),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  tooltip: 'انتخاب یا جایگزینی جلد',
+                                  onPressed: () => _editCover(row),
+                                  icon: const Icon(Icons.add_photo_alternate_outlined),
+                                ),
+                                IconButton(
+                                  tooltip: 'حذف جلد',
+                                  onPressed: row['cover_image_path'] == null
+                                      ? null
+                                      : () => _removeCover(row),
+                                  icon: const Icon(Icons.delete_outline),
+                                ),
+                                const Icon(Icons.edit_outlined),
+                              ],
+                            ),
                             onTap: () => _editRecord(row),
                           );
                         },
