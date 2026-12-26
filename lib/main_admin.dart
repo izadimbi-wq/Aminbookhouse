@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'screens/admin_mobile_screen.dart';
+import 'data/catalog_database.dart';
 import 'services/admin_mobile_auth.dart';
 
 // Entry point for the separately installable administrative edition.
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  CatalogDatabase.configureAdminEdition();
   runApp(const AdminEditionApp());
 }
 
