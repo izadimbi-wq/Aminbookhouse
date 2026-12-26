@@ -47,6 +47,7 @@ class CatalogDatabase {
 
   static const Map<String, String> _languagePrefixes = {
     'ar': 'AR',
+    'arm': 'ARM',
     'en': 'EN',
     'fa': 'FA',
     'ur': 'UR',
