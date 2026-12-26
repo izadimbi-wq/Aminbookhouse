@@ -466,7 +466,7 @@ class _AdminMobileScreenState extends State<AdminMobileScreen> {
                           final coverExists = coverPath != null && File(coverPath).existsSync();
                           return ListTile(
                             leading: coverExists
-                                ? ClipRRect(borderRadius: BorderRadius.circular(4), child: Image.file(File(coverPath!), width: 42, height: 58, fit: BoxFit.cover))
+                                ? ClipRRect(borderRadius: BorderRadius.circular(4), child: Image.file(File(coverPath), width: 42, height: 58, fit: BoxFit.cover))
                                 : const Icon(Icons.book_outlined, size: 36),
                             title: Text((row['title'] ?? '').toString()),
                             subtitle: Text('${row['catalog_id']} • $author'),
