@@ -361,6 +361,12 @@ class _AdminMobileScreenState extends State<AdminMobileScreen> {
       if (await destination.exists()) await destination.delete();
       await File(picked.path).copy(destination.path);
       final db = await CatalogDatabase.instance.database;
+      final previous = await db.query('editions', columns: ['cover_image_path'], where: 'catalog_id = ?', whereArgs: [bookId], limit: 1);
+      final previousPath = previous.isEmpty ? null : previous.first['cover_image_path']?.toString();
+      if (previousPath != null && previousPath != destination.path) {
+        final previousFile = File(previousPath);
+        if (await previousFile.exists()) await previousFile.delete();
+      }
       await db.update(
         'editions',
         {'cover_image_path': destination.path},
@@ -397,12 +403,18 @@ class _AdminMobileScreenState extends State<AdminMobileScreen> {
     );
     if (confirmed != true) return;
     final db = await CatalogDatabase.instance.database;
+    final existing = await db.query('editions', columns: ['cover_image_path'], where: 'catalog_id = ?', whereArgs: [bookId], limit: 1);
+    final oldPath = existing.isEmpty ? null : existing.first['cover_image_path']?.toString();
     await db.update(
       'editions',
       {'cover_image_path': null},
       where: 'catalog_id = ?',
       whereArgs: [bookId],
     );
+    if (oldPath != null) {
+      final oldFile = File(oldPath);
+      if (await oldFile.exists()) await oldFile.delete();
+    }
     await _load();
   }
 
@@ -521,7 +533,12 @@ class _AdminMobileScreenState extends State<AdminMobileScreen> {
                         itemBuilder: (_, i) {
                           final row = _rows[i];
                           final author = row['author'] ?? row['translator'] ?? '';
+                          final coverPath = row['cover_image_path']?.toString();
+                          final coverExists = coverPath != null && File(coverPath).existsSync();
                           return ListTile(
+                            leading: coverExists
+                                ? ClipRRect(borderRadius: BorderRadius.circular(4), child: Image.file(File(coverPath), width: 42, height: 58, fit: BoxFit.cover))
+                                : const Icon(Icons.book_outlined, size: 36),
                             title: Text((row['title'] ?? '').toString()),
                             subtitle: Text('${row['catalog_id']} • $author'),
                             trailing: Row(
