@@ -356,7 +356,7 @@ class _AdminMobileScreenState extends State<AdminMobileScreen> {
       final safeExtension = {'.jpg', '.jpeg', '.png', '.webp'}.contains(extension)
           ? extension
           : '.jpg';
-      final destination = File(p.join(coverDirectory.path, '$bookId$safeExtension'));
+      final destination = File(p.join(coverDirectory.path, '$bookId-${DateTime.now().microsecondsSinceEpoch}$safeExtension'));
       if (await destination.exists()) await destination.delete();
       await File(picked.path).copy(destination.path);
       final db = await CatalogDatabase.instance.database;
@@ -466,7 +466,7 @@ class _AdminMobileScreenState extends State<AdminMobileScreen> {
                           final coverExists = coverPath != null && File(coverPath).existsSync();
                           return ListTile(
                             leading: coverExists
-                                ? ClipRRect(borderRadius: BorderRadius.circular(4), child: Image.file(File(coverPath), width: 42, height: 58, fit: BoxFit.cover))
+                                ? ClipRRect(borderRadius: BorderRadius.circular(4), child: Image.file(File(coverPath!), width: 42, height: 58, fit: BoxFit.cover))
                                 : const Icon(Icons.book_outlined, size: 36),
                             title: Text((row['title'] ?? '').toString()),
                             subtitle: Text('${row['catalog_id']} • $author'),
