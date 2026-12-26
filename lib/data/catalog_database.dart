@@ -33,6 +33,13 @@ class CatalogDatabase {
   static final CatalogDatabase instance = CatalogDatabase._();
   static const _databaseName = 'aminbookhouse_catalog.db';
   static const _databaseVersion = 16;
+  static bool _adminEdition = false;
+
+  /// Enables admin-only first-install seeding without replaying the bundled
+  /// Windows snapshot over administrator edits on later app launches.
+  static void configureAdminEdition() {
+    _adminEdition = true;
+  }
 
   static const String _bengaliEditionId = 'bn-edition-769e13e5c29f';
   static const String _bengaliAudiobook =
@@ -171,7 +178,28 @@ Compiler: Mohammad Ali Azarshab
         },
       );
 
-      await CatalogWindowsSync.apply(openedDatabase);
+      if (!_adminEdition) {
+        await CatalogWindowsSync.apply(openedDatabase);
+      } else {
+        await openedDatabase.execute(
+          'CREATE TABLE IF NOT EXISTS app_metadata '
+          '(key TEXT PRIMARY KEY, value TEXT NOT NULL)',
+        );
+        final initialized = await openedDatabase.query(
+          'app_metadata',
+          columns: ['value'],
+          where: 'key = ?',
+          whereArgs: ['admin_initial_snapshot_applied'],
+          limit: 1,
+        );
+        if (initialized.isEmpty) {
+          await CatalogWindowsSync.apply(openedDatabase);
+          await openedDatabase.insert('app_metadata', {
+            'key': 'admin_initial_snapshot_applied',
+            'value': DateTime.now().toUtc().toIso8601String(),
+          });
+        }
+      }
       await _ensureEditionColumns(openedDatabase);
       await _repairAttachmentPaths(openedDatabase);
 
