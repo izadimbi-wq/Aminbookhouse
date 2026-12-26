@@ -362,16 +362,16 @@ class _AdminMobileScreenState extends State<AdminMobileScreen> {
       final db = await CatalogDatabase.instance.database;
       final previous = await db.query('editions', columns: ['cover_image_path'], where: 'catalog_id = ?', whereArgs: [bookId], limit: 1);
       final previousPath = previous.isEmpty ? null : previous.first['cover_image_path']?.toString();
-      if (previousPath != null && previousPath != destination.path) {
-        final previousFile = File(previousPath);
-        if (await previousFile.exists()) await previousFile.delete();
-      }
       await db.update(
         'editions',
         {'cover_image_path': destination.path},
         where: 'catalog_id = ?',
         whereArgs: [bookId],
       );
+      if (previousPath != null && previousPath != destination.path) {
+        final previousFile = File(previousPath);
+        if (await previousFile.exists()) await previousFile.delete();
+      }
       await _load();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
