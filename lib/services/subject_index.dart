@@ -425,8 +425,7 @@ final List<_CategoryRule> _normalizedRules = List<_CategoryRule>.unmodifiable(
 String _clean(String value) =>
     value.replaceAll(RegExp(r'^#+'), '').trim();
 
-/// Splits bibliographic Subjects, not category assignments.
-/// Slash is intentionally NOT a delimiter here.
+/// Splits bibliographic subjects on slash and the supported legacy separators.
 List<String> _splitSubjects(String? raw) {
   if (raw == null || raw.trim().isEmpty) return const [];
 
