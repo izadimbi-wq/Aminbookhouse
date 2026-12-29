@@ -1,5 +1,6 @@
 
 import '../models/book.dart';
+import '../utils/slash_separated_values.dart';
 import 'pdf_source.dart';
 
 class SubjectCategory {
@@ -429,7 +430,9 @@ String _clean(String value) =>
 List<String> _splitSubjects(String? raw) {
   if (raw == null || raw.trim().isEmpty) return const [];
 
-  final parts = raw.split(RegExp(r'[,،;؛|،\n\r]+'));
+  final parts = SlashSeparatedValues.parse(raw).expand(
+    (segment) => segment.split(RegExp(r'[,،;؛|،\n\r]+')),
+  );
   final result = <String>[];
   final seen = <String>{};
 
@@ -448,7 +451,7 @@ List<String> _splitSubjects(String? raw) {
 List<String> _splitCategoryLabels(String? raw) {
   if (raw == null || raw.trim().isEmpty) return const [];
 
-  final parts = raw.split('/');
+  final parts = SlashSeparatedValues.parse(raw);
   final result = <String>[];
   final seen = <String>{};
 
