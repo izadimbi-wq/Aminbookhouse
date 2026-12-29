@@ -5,6 +5,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:sqflite/sqflite.dart';
 import '../data/catalog_database.dart';
+import '../utils/slash_separated_values.dart';
 
 class AdminMobileScreen extends StatefulWidget {
   const AdminMobileScreen({super.key});
@@ -124,25 +125,6 @@ class _AdminMobileScreenState extends State<AdminMobileScreen> {
     ];
   }
 
-  // Slash-separated metadata is stored in a normalized form so every
-  // downstream reader can treat each segment as an independent value.
-  static const Set<String> _slashSeparatedFields = {
-    'author',
-    'translator',
-    'editor',
-    'publisher',
-    'subjects',
-    'subject_categories',
-  };
-
-  String _normalizeSlashSeparated(String value) {
-    return value
-        .split('/')
-        .map((part) => part.trim())
-        .where((part) => part.isNotEmpty)
-        .join(' / ');
-  }
-
   Map<String, Object?> _valuesFromControllers(
     Map<String, TextEditingController> controllers,
   ) {
@@ -162,9 +144,7 @@ class _AdminMobileScreenState extends State<AdminMobileScreen> {
         }
         values[key] = parsed;
       } else {
-        values[key] = _slashSeparatedFields.contains(key)
-            ? _normalizeSlashSeparated(value)
-            : value;
+        values[key] = SlashSeparatedValues.normalizeField(key, value);
       }
     }
     return values;
