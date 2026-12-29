@@ -144,6 +144,7 @@ class _AdminMobileScreenState extends State<AdminMobileScreen> {
         }
         values[key] = parsed;
       } else {
+        // Keep one canonical delimiter format while parsing values centrally.
         values[key] = SlashSeparatedValues.normalizeField(key, value);
       }
     }
