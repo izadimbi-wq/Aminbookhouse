@@ -125,6 +125,22 @@ void main() {
     );
   });
 
+
+  test('splits slash-separated bibliographic subjects independently', () {
+    const book = Book(
+      id: 'test-slash-subjects',
+      title: 'A Book',
+      subjects: 'فلسطین/ سیاست /فلسطین// اقتصاد',
+    );
+
+    final index = classifyBooks(const [book]);
+    final allTitles = index.allSubjects.map((subject) => subject.title).toSet();
+
+    expect(allTitles, containsAll(['فلسطین', 'سیاست', 'اقتصاد']));
+    expect(allTitles.where((title) => title == 'فلسطین'), hasLength(1));
+  });
+
+
   test('supports multiple imported subjects', () {
     const book = Book(
       id: 'test-multiple',
